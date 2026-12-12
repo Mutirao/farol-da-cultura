@@ -9,12 +9,14 @@ WORKDIR /repo
 RUN npm install --global pnpm@12.18.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/tsconfig/package.json packages/tsconfig/package.json
+COPY packages/compat-csv/package.json packages/compat-csv/package.json
 COPY packages/tokens/package.json packages/tokens/package.json
 COPY packages/ui-native/package.json packages/ui-native/package.json
 COPY packages/i18n/package.json packages/i18n/package.json
 COPY apps/app/package.json apps/app/package.json
 COPY apps/painel/package.json apps/painel/package.json
 COPY workers/coleta/package.json workers/coleta/package.json
+COPY workers/sympla/package.json workers/sympla/package.json
 RUN pnpm install --frozen-lockfile --strict-peer-dependencies
 
 FROM deps AS build

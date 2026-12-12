@@ -1,6 +1,8 @@
-// Confirmação da incorporação (S0.6): para cada vínculo `registrado`, lê o registro na API
-// da instância pelo ID no Mapas, compara título e início com o evento coletado e grava o
-// resultado com public.confirmar_incorporacao (só service_role). Não escreve na agenda.
+// Confirmação da incorporação (S0.6/U3.3): para cada vínculo `registrado`, lê o
+// registro na API da instância pelo ID no Mapas, compara título e início com o
+// evento coletado e grava com public.confirmar_incorporacao_destino (só
+// service_role), protegendo contra corrida TOCTOU se o destino mudar entre a
+// leitura e a gravação. Não escreve na agenda.
 import { z } from "zod";
 import { FONTE, resolverBase } from "./mapaCultural.ts";
 
@@ -52,6 +54,7 @@ export type Contagens = {
   vinculos: number;
   confirmados: number;
   divergentes: number;
+  alterados_durante_conferencia: number;
   ausentes: number;
   outra_base: number;
   mapas_id_invalido: number;
@@ -73,7 +76,7 @@ export function normalizarTitulo(titulo: string): string {
 const minuto = (instante: Temporal.Instant) =>
   Math.floor(instante.epochMilliseconds / 60_000);
 
-function iniciosDoRegistro(registro: Registro): Set<number> {
+function iniciosDoRegistro(registro: Registro, fuso: string): Set<number> {
   const inicios = new Set<number>();
   for (const ocorrencia of registro.occurrences ?? []) {
     const { startsOn, startsAt } = ocorrencia.rule ?? {};
@@ -82,7 +85,7 @@ function iniciosDoRegistro(registro: Registro): Set<number> {
       inicios.add(
         minuto(
           Temporal.PlainDateTime.from(`${startsOn}T${startsAt}`)
-            .toZonedDateTime(FUSO)
+            .toZonedDateTime(fuso)
             .toInstant(),
         ),
       );
@@ -97,10 +100,11 @@ function iniciosDoRegistro(registro: Registro): Set<number> {
 export function confere(
   evento: { title: string; starts_at: string },
   registro: Registro,
+  fuso: string = FUSO,
 ): boolean {
   return (
     normalizarTitulo(evento.title) === normalizarTitulo(registro.name) &&
-    iniciosDoRegistro(registro).has(
+    iniciosDoRegistro(registro, fuso).has(
       minuto(Temporal.Instant.from(evento.starts_at)),
     )
   );
@@ -127,11 +131,15 @@ export async function confirmar({
   supabaseUrl,
   chave,
   base = process.env.MAPA_CULTURAL_BASE,
+  fonte = FONTE,
+  fuso = FUSO,
   buscar = fetch,
 }: {
   supabaseUrl: string;
   chave: string;
   base?: string | undefined;
+  fonte?: string;
+  fuso?: string;
   buscar?: typeof fetch;
 }): Promise<Contagens> {
   const instancia = resolverBase(base);
@@ -151,6 +159,7 @@ export async function confirmar({
     vinculos: 0,
     confirmados: 0,
     divergentes: 0,
+    alterados_durante_conferencia: 0,
     ausentes: 0,
     outra_base: 0,
     mapas_id_invalido: 0,
@@ -181,10 +190,16 @@ export async function confirmar({
   );
 
   // Fase 1: só leitura na instância.
-  const resultados: { event_id: number; confere: boolean }[] = [];
+  const resultados: {
+    event_id: number;
+    instancia: string;
+    base: string;
+    mapas_id: string;
+    confere: boolean;
+  }[] = [];
   for (const vinculo of vinculos) {
     // Só a base desta sincronização; outra base pede a sua própria instância.
-    if (vinculo.base !== FONTE) {
+    if (vinculo.base !== fonte) {
       contagens.outra_base++;
       continue;
     }
@@ -231,20 +246,39 @@ export async function confirmar({
     }
     resultados.push({
       event_id: vinculo.event_id,
-      confere: confere({ ...evento, starts_at: evento.starts_at }, registro),
+      instancia: vinculo.instancia,
+      base: vinculo.base,
+      mapas_id: vinculo.mapas_id,
+      confere: confere(
+        { ...evento, starts_at: evento.starts_at },
+        registro,
+        fuso,
+      ),
     });
   }
 
-  // Fase 2: grava o resultado de cada conferência.
-  for (const { event_id, confere: p_confere } of resultados) {
-    const { estado } = Confirmado.parse(
-      await json(
-        await supabase("/rest/v1/rpc/confirmar_incorporacao", {
-          method: "POST",
-          body: JSON.stringify({ p_event_id: event_id, p_confere }),
+  // Fase 2: grava o resultado de cada conferência exigindo o mesmo destino
+  // lido na fase 1 (evita confirmar um mapas_id alterado no intervalo).
+  for (const r of resultados) {
+    const resposta = await supabase(
+      "/rest/v1/rpc/confirmar_incorporacao_destino",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          p_event_id: r.event_id,
+          p_instancia: r.instancia,
+          p_base: r.base,
+          p_mapas_id: r.mapas_id,
+          p_confere: r.confere,
         }),
-        "confirmar_incorporacao",
-      ),
+      },
+    );
+    if (resposta.status === 409) {
+      contagens.alterados_durante_conferencia++;
+      continue;
+    }
+    const { estado } = Confirmado.parse(
+      await json(resposta, "confirmar_incorporacao_destino"),
     );
     if (estado === "confirmado") contagens.confirmados++;
     else contagens.divergentes++;

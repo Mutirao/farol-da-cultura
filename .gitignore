@@ -11,3 +11,7 @@ coverage/
 # Segredos (SEG-01): nenhum .env entra no repositório, exceto o modelo.
 .env*
 !.env.example
+
+# Documentos locais de proposta/pesquisa bruta na raiz (não versionar PDFs nem OCR bruto).
+/*.pdf
+/farol.md

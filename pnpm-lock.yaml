@@ -370,6 +370,21 @@ importers:
         specifier: 'catalog:'
         version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@7.3.8(@types/node@26.6.6)(lightningcss@1.33.0)(terser@5.51.2))
 
+  packages/compat-csv:
+    devDependencies:
+      '@farol/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@7.3.8(@types/node@26.6.6)(lightningcss@1.33.0)(terser@5.51.2))
+
   packages/i18n:
     dependencies:
       expo:

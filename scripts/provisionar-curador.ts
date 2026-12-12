@@ -297,8 +297,8 @@ if (executadoDiretamente) {
     );
     process.exit(2);
   }
-  // biome-ignore lint/suspicious/noUndeclaredEnvVars: variável de ambiente operacional fornecida pelo operador humano no contexto servidor.
   const urlBanco =
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: variável de ambiente operacional fornecida pelo operador humano no contexto servidor.
     process.env.FAROL_DATABASE_URL ??
     "postgres://postgres:postgres@127.0.0.1:54322/postgres";
 

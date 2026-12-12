@@ -37,9 +37,16 @@ function supabaseFalso(
   vinculos: Vinculo[],
   eventos: Evento[],
   instanciaFalsa?: (url: URL) => Response,
+  responderConfirmacao?: (corpo: Record<string, unknown>) => Response,
 ) {
   const chamadas: { url: URL; corpo?: unknown }[] = [];
-  const confirmacoes: { p_event_id: number; p_confere: boolean }[] = [];
+  const confirmacoes: {
+    p_event_id: number;
+    p_instancia: string;
+    p_base: string;
+    p_mapas_id: string;
+    p_confere: boolean;
+  }[] = [];
   const buscar: typeof fetch = async (entrada, init) => {
     const url = new URL(String(entrada));
     const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -53,8 +60,9 @@ function supabaseFalso(
     if (url.pathname === "/rest/v1/events") {
       return Response.json(eventos);
     }
-    if (url.pathname === "/rest/v1/rpc/confirmar_incorporacao") {
+    if (url.pathname === "/rest/v1/rpc/confirmar_incorporacao_destino") {
       confirmacoes.push(corpo);
+      if (responderConfirmacao) return responderConfirmacao(corpo);
       return Response.json({
         event_id: corpo.p_event_id,
         estado: corpo.p_confere ? "confirmado" : "divergente",
@@ -105,7 +113,15 @@ describe("confirmar", () => {
       base: instancia.url,
       buscar: falso.buscar,
     });
-    expect(falso.confirmacoes).toEqual([{ p_event_id: 1, p_confere: true }]);
+    expect(falso.confirmacoes).toEqual([
+      {
+        p_event_id: 1,
+        p_instancia: "ceara",
+        p_base: "mapa-cultural-ce",
+        p_mapas_id: "9001",
+        p_confere: true,
+      },
+    ]);
     expect(contagens).toMatchObject({ vinculos: 1, confirmados: 1 });
     const consulta = falso.chamadas.find((c) =>
       c.url.href.startsWith(instancia.url),
@@ -139,9 +155,27 @@ describe("confirmar", () => {
       buscar: falso.buscar,
     });
     expect(falso.confirmacoes).toEqual([
-      { p_event_id: 1, p_confere: false },
-      { p_event_id: 2, p_confere: false },
-      { p_event_id: 3, p_confere: true },
+      {
+        p_event_id: 1,
+        p_instancia: "ceara",
+        p_base: "mapa-cultural-ce",
+        p_mapas_id: "9001",
+        p_confere: false,
+      },
+      {
+        p_event_id: 2,
+        p_instancia: "ceara",
+        p_base: "mapa-cultural-ce",
+        p_mapas_id: "9001",
+        p_confere: false,
+      },
+      {
+        p_event_id: 3,
+        p_instancia: "ceara",
+        p_base: "mapa-cultural-ce",
+        p_mapas_id: "9002",
+        p_confere: true,
+      },
     ]);
     expect(contagens).toMatchObject({ confirmados: 1, divergentes: 2 });
   });
@@ -189,12 +223,61 @@ describe("confirmar", () => {
       vinculos: 4,
       confirmados: 0,
       divergentes: 0,
+      alterados_durante_conferencia: 0,
       ausentes: 0,
       outra_base: 1,
       mapas_id_invalido: 1,
       sem_evento: 1,
       sem_inicio: 1,
     });
+  });
+
+  it("409 (TOCTOU: destino mudou durante a conferência) conta sem derrubar o resto", async () => {
+    const falso = supabaseFalso(
+      [vinculo({ event_id: 1 }), vinculo({ event_id: 2, mapas_id: "9002" })],
+      [
+        evento({ id: 1 }),
+        evento({
+          id: 2,
+          title: "Mostra de Teatro de Teste",
+          starts_at: "2030-01-19T22:30:00Z",
+        }),
+      ],
+      undefined,
+      (corpo) =>
+        corpo.p_event_id === 1
+          ? Response.json({ code: "PT409" }, { status: 409 })
+          : Response.json({ event_id: 2, estado: "confirmado" }),
+    );
+    const contagens = await confirmar({
+      supabaseUrl: SUPABASE,
+      chave: "chave-de-teste",
+      base: instancia.url,
+      buscar: falso.buscar,
+    });
+    expect(contagens).toMatchObject({
+      vinculos: 2,
+      alterados_durante_conferencia: 1,
+      confirmados: 1,
+      divergentes: 0,
+    });
+  });
+
+  it("respeita fonte e fuso explícitos para outra instância", async () => {
+    // 16:00 em America/Manaus (-04:00) = 20:00 UTC.
+    const falso = supabaseFalso(
+      [vinculo({ event_id: 1, instancia: "manaus", base: "mapa-cultural-am" })],
+      [evento({ id: 1, starts_at: "2030-01-10T20:00:00+00:00" })],
+    );
+    const contagens = await confirmar({
+      supabaseUrl: SUPABASE,
+      chave: "chave-de-teste",
+      base: instancia.url,
+      fonte: "mapa-cultural-am",
+      fuso: "America/Manaus",
+      buscar: falso.buscar,
+    });
+    expect(contagens).toMatchObject({ confirmados: 1, outra_base: 0 });
   });
 
   it.each(["https://exemplo.test", "http://10.0.0.1"])(
