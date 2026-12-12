@@ -86,17 +86,20 @@ export type Lote = {
   eventos: Evento[];
 };
 
-/** Janela em dias inteiros de Fortaleza: a fonte recebe os dias, o banco recebe [de, ate). */
-export function janela(agora: Temporal.Instant = Temporal.Now.instant()) {
-  const hoje = agora.toZonedDateTimeISO(FUSO).toPlainDate();
+/** Janela em dias inteiros no fuso da instância: a fonte recebe os dias, o banco recebe [de, ate). */
+export function janela(
+  agora: Temporal.Instant = Temporal.Now.instant(),
+  fuso: string = FUSO,
+) {
+  const hoje = agora.toZonedDateTimeISO(fuso).toPlainDate();
   const ultimoDia = hoje.add({ days: DIAS_DA_JANELA });
   return {
     primeiroDia: hoje.toString(),
     ultimoDia: ultimoDia.toString(),
-    de: hoje.toZonedDateTime(FUSO).toInstant().toString(),
+    de: hoje.toZonedDateTime(fuso).toInstant().toString(),
     ate: ultimoDia
       .add({ days: 1 })
-      .toZonedDateTime(FUSO)
+      .toZonedDateTime(fuso)
       .toInstant()
       .toString(),
   };
@@ -273,7 +276,7 @@ const urlHttps = (valor: string | null | undefined) =>
 export function normalizar(
   linhas: unknown[],
   janelaDoLote: Lote["janela"],
-  { somenteJanela = false } = {},
+  { somenteJanela = false, fuso = FUSO } = {},
 ): { lote: Lote; rejeitadas: Record<string, number> } {
   const espacos = new Map<string, Espaco>();
   const eventos = new Map<string, Evento>();
@@ -303,7 +306,7 @@ export function normalizar(
       inicio = Temporal.PlainDateTime.from(
         `${linha.starts_on}T${linha.starts_at}`,
       )
-        .toZonedDateTime(FUSO)
+        .toZonedDateTime(fuso)
         .toInstant();
     } catch {
       rejeitar("data inválida");

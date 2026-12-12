@@ -8,11 +8,17 @@
 > **Limite vigente, 2026-11-17:** o [ADR-0009](0009-ecossistema-institucional.md)
 > amplia o produto para múltiplas instâncias/cidades e preserva Mapas Culturais
 > como referência institucional. Este ADR descreve o importador Ceará existente,
-> não um contrato genérico para qualquer fonte. O guard atual aceita somente
-> `mapa-cultural-ce`; a alternativa histórica de alimentar a mesma RPC com
-> raspagem foi superada. Coleta externa precisa ser incorporada e confirmada na
-> API da instância antes de entrar na agenda pública. Não ampliar o snapshot
-> sem revisão de cobertura/identidade e testes por recorte.
+> não um contrato genérico para qualquer fonte. A alternativa histórica de
+> alimentar a mesma RPC com raspagem foi superada. Coleta externa precisa ser
+> incorporada e confirmada na API da instância antes de entrar na agenda pública.
+>
+> **Revisão 2026-11-30:** o guard de `importar_agenda` deixa de aceitar somente
+> `mapa-cultural-ce` e passa a aceitar qualquer fonte registrada como
+> **full-coverage** em tabela de configuração (entrada por migração, com
+> cobertura integral comprovada, contrato e testes pgTAP). A RPC segue não sendo
+> genérica de publicação de scraping: fonte de cobertura parcial não pode ser
+> registrada e usa RPC de coleta própria, sem delete por janela. Não ampliar o
+> snapshot sem revisão de cobertura/identidade e testes por recorte.
 
 ## Contexto
 

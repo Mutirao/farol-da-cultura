@@ -441,4 +441,30 @@ describe("MAPA_CULTURAL_BASE", () => {
       await instancia.fechar();
     }
   });
+
+  it("janela e normalizar respeitam fuso IANA explícito para outra instância", () => {
+    const periodo = janela(
+      Temporal.Instant.from("2030-01-10T03:30:00Z"),
+      "America/Manaus",
+    );
+    // 03:30 UTC ainda é 09/01 23:30 em Manaus (-04:00).
+    expect(periodo.primeiroDia).toBe("2030-01-09");
+    expect(periodo.de).toBe("2030-01-09T04:00:00Z");
+
+    const { lote } = normalizar(
+      [
+        {
+          event_id: 1,
+          occurrence_id: 1,
+          starts_on: "2030-01-10",
+          starts_at: "16:00",
+          name: "Show em Manaus",
+          rule: { duration: 60, price: "Gratuito" },
+        },
+      ],
+      { de: "2030-01-09T04:00:00Z", ate: "2030-02-01T04:00:00Z" },
+      { fuso: "America/Manaus" },
+    );
+    expect(lote.eventos[0]?.datas[0]?.inicio).toBe("2030-01-10T20:00:00Z");
+  });
 });

@@ -9,11 +9,19 @@ Importa a agenda do Mapa Cultural do Ceará para o Supabase (tarefa M7 de
 Este pacote executa a **sincronização da agenda**: lê informações já presentes
 na API da instância e atualiza a projeção de leitura do Farol. Não incorpora
 raspagem no Mapas nem publica diretamente registros externos em preparação.
-O guard da RPC é restrito a `mapa-cultural-ce`; não reutilizar o snapshot para
-Sympla, outra instância ou outra cobertura sem contrato e testes próprios.
+O guard da RPC consulta `public.instancias_oficiais` (fontes full-coverage
+registradas e ativas; `mapa-cultural-ce` é a primeira, ver migração
+`20261120000300_instancias_e_cobertura_integral.sql` e pgTAP `013`). Não
+reutilizar o snapshot para Sympla ou outra fonte de cobertura parcial — essas
+seguem para RPC de coleta própria, sem delete por janela. Fonte nova só entra
+na tabela via migração com cobertura integral comprovada, contrato e testes
+pgTAP próprios; subsites (`slug <> base`) são impedidos estruturalmente de
+ativar `cobertura_integral`.
 
-O escopo do produto inclui múltiplos scrapers, instâncias e cidades; este
-importador ainda é o piloto Ceará, com fuso e janela fixados no código.
+O escopo do produto inclui múltiplos scrapers, instâncias e cidades; `janela`,
+`normalizar` e `confirmar` já aceitam `fuso` e `fonte` explícitos (padrão Ceará
+/ `America/Fortaleza`), e `confirmar.ts` usa `confirmar_incorporacao_destino`
+para evitar corrida TOCTOU.
 Bases compartilhadas, identidades e recortes precisam ser explicitados antes
 da expansão. Ver [ontologia e fluxo](../../docs/ONTOLOGIA-E-FLUXO.md) e
 [plano unificado](../../docs/PLANO-UNIFICADO-2026-11-16.md).
