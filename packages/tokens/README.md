@@ -19,6 +19,16 @@ O `dist/` é versionado; o VERIFY confere que não há drift.
 - `src/render.ts` / `src/generate.ts`: geram o CSS (`:root`, `.dark`, `.high-contrast`,
   `@theme inline`, escala `--radius-*`, `--spacing`) e o `native.ts`.
 
+## Marca nova (Figma de 12/2026)
+
+`palette.farol` (`blue300`/`blue500`/`blue700`, `yellow`, `plum`, `orange`,
+`green400`/`green500`/`green700`, `lilac`, `cream`) e os tokens semânticos, todos com
+contraste validado nos três modos: `hero`/`hero-foreground` (cabeçalho azul),
+`sun`/`sun-foreground` (amarelo de destaque), `brand-ink` (títulos), `brand-link` (links e
+datas; também a semente do tint dos controles nativos), `free-foreground` ("Gratuito") e
+`splash-*` (boas-vindas, iguais no claro e no escuro porque a marca vertical só existe com
+tinta escura). `primary` continua o teal legado até o design confirmar a troca total.
+
 ## Uso
 
 ```css

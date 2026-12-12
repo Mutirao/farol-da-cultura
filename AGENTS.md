@@ -13,7 +13,7 @@ Guia operacional do monorepo. Fonte de verdade para convenções; `CLAUDE.md` im
 
 ## Estrutura do monorepo
 
-- `apps/app/` — aplicativo público Expo SDK 58 (4 abas nativas: agenda, mapa, favoritos, conta). Raiz do router: `src/app/`. Escopo do produto: Android, iOS e web (ADR-0009); `app.config.ts` habilita as três plataformas e a web tem favoritos próprios no navegador (trilha U8).
+- `apps/app/` — aplicativo público Expo SDK 58 (5 abas nativas: início, agenda, mapa, favoritos, perfil; boas-vindas `/splash` só na primeira abertura nativa; identidade azul/amarelo/ameixa do Figma de 12/2026 em `@farol/tokens`). Raiz do router: `src/app/`. Escopo do produto: Android, iOS e web (ADR-0009); `app.config.ts` habilita as três plataformas e a web tem favoritos próprios no navegador (trilha U8).
 - `apps/painel/` — painel administrativo separado: React-admin 5 + ra-supabase 4 (D6 revisada, ADR-0008). Tem login por código, lista de coletados, aprovação individual/em lote com gate de versão, exportação CSV compatível com o Mapas (29 colunas, `mapas-eventos-v1`) com download histórico, cobertura por fonte (`resumo_cobertura_fontes`), instâncias oficiais e estado do vínculo coletado ↔ institucional.
 - `packages/compat-csv/` — `@farol/compat-csv`: renderer puro do CSV de 29 colunas compatível com o Mapas Culturais (`mapas-eventos-v1`), com paridade SHA-256 testada contra a RPC SQL `gerar_exportacao_mapas`.
 - `packages/tokens/` — `@farol/tokens`: paleta, contraste testado, gera `dist/native.ts` e `dist/theme.css`.

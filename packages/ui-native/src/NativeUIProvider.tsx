@@ -13,7 +13,8 @@ export function NativeUIProvider({
   return (
     <Host
       colorScheme={mode}
-      seedColor={colors[mode].primary}
+      // Azul da marca (Figma de 12/2026): tint no iOS e semente do Material 3. `primary` segue o teal legado dos tokens.
+      seedColor={colors[mode].brandLink}
       matchContents={matchContents}
       style={matchContents ? undefined : { flex: 1 }}
     >

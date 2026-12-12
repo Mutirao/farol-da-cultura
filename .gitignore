@@ -14,4 +14,6 @@ coverage/
 
 # Documentos locais de proposta/pesquisa bruta na raiz (não versionar PDFs nem OCR bruto).
 /*.pdf
+/*.jpeg
+/*.jpg
 /farol.md

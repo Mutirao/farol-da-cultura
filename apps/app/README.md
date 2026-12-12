@@ -7,9 +7,15 @@ SDK 58, com alvos Android, iOS e web (ver "Web" abaixo). O painel
 administrativo é outra aplicação e não substitui esse alvo público. A hospedagem
 do build web acompanha o modelo do painel, com artefato e domínio próprios.
 
-Estado atual: agenda com busca e filtros, detalhes de
-eventos e espaços, favoritos locais, locais abertos no app de mapas e Conta com
-termos, privacidade e Sobre. Ainda não tem mapa embutido, login ou notificações.
+Estado atual: cinco abas (Início, Agenda, Mapa, Favoritos, Perfil) na identidade
+visual do Figma de 12/2026. Boas-vindas (`/splash`) só na primeira abertura
+nativa; Início com busca, atalhos e seções por perto; Agenda com chips dos
+filtros ativos e folha de filtros; evento com ingresso, rotas por carro,
+transporte público, bicicleta e a pé, e convite editável (WhatsApp, copiar link);
+favoritos locais; locais abertos no app de mapas; Perfil com termos, privacidade
+e Sobre. Ainda não tem mapa embutido, login ou notificações. As telas novas foram
+conferidas no navegador e em testes de unidade; falta conferi-las em aparelho
+Android e iOS.
 Os textos vêm de `@farol/i18n` (i18next,
 expo-localization, fallback pt-BR); o tint vem de `@farol/tokens/native`,
 exportado de `packages/tokens/dist/native.ts`.

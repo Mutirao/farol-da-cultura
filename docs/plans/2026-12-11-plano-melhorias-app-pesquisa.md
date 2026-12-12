@@ -47,6 +47,18 @@ As 8 propostas e sua aderência declarada `[relatório]`:
 
 Cada etapa = um PR por tarefa (regra do `AGENTS.md`), com branch próprio. As "pedras" listadas entram **no mesmo PR** da tela que as contém; não viram backlog separado.
 
+**Estado em 12/12/2026** (código e testes de unidade; telas conferidas no navegador, **ainda não em aparelho iOS/Android**). A identidade visual nova do Lab.Público (Figma: splash, Início, azul/amarelo/ameixa) foi aplicada ao `apps/app` junto com E1/E2, sem mudar o escopo deste plano.
+
+| Tarefa | Estado       | O que existe / o que falta                                                                                                                                                        |
+| ------ | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1.1   | Feita (app)  | Campo em pílula com rótulo e `×` na Início e na Agenda, busca tolerante a acento e a 1 erro. Falta busca no Mapa.                                                                 |
+| E1.2   | Feita (app)  | Chips dos filtros ativos (removíveis), multi-seleção de categorias, dia específico, preço, distância, localização pedida por gesto, botão `Ver N eventos`. Falta o mesmo no Mapa. |
+| E1.3   | Aberta       | "N sessões" por evento e marcador do Mapa não foram tratados.                                                                                                                     |
+| E1.4   | Parcial      | Data/hora com hierarquia, preço, classificação e fonte oficial no topo. Lote, pagamento e contato da produção seguem sem dado (D1.3).                                             |
+| E2.1   | Parcial      | `Como chegar` com carro, transporte público, bicicleta e a pé, horário de ida e volta e `Copiar endereço`. Faltam mapa em tela cheia e aviso de localização antiga (Mapa-4).      |
+| E2.2   | Feita (app)  | `Chamar amigos`: mensagem editável, WhatsApp, copiar link e folha do sistema. O link é o da web (`EXPO_PUBLIC_WEB_URL`, HTTPS) ou, sem ele, o da fonte oficial.                   |
+| E3/E4  | Não iniciada | Seguir e socializar exigem conta ou contrato de dado (D3, D3.1); o app continua sem login.                                                                                        |
+
 ### E1 — Achar e decidir (propostas 1 + 2, "Agora")
 
 Toca as mesmas telas: Agenda (lista+busca+filtros), Mapa, Evento, Espaço. É o único bloco com P1 em todas as frentes de evidência.

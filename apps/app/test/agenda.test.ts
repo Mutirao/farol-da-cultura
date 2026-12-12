@@ -1,14 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  alternarCategoria,
   alternarFavorito,
+  aplicarData,
+  aplicarPeriodo,
   buscarAgenda,
   buscarInstanciasPublicas,
   chaveEvento,
+  chipsDeFiltros,
   correspondeBusca,
+  duracaoMinutos,
   type Evento,
   EventoSchema,
   eventoJaIniciou,
   FavoritosSchema,
+  type Filtros,
   filtrar,
   filtrosDeParametros,
   filtrosIniciais,
@@ -17,6 +23,13 @@ import {
   INSTANCIAS_PADRAO,
   limitesPeriodo,
   proximosFavoritos,
+  rotuloDataHora,
+  rotuloDia,
+  rotuloDiaCompleto,
+  rotuloDuracao,
+  rotuloHora,
+  rotuloQuando,
+  semFiltro,
   urlConviteEvento,
   urlEventoInstitucional,
 } from "../src/agenda/dados";
@@ -412,6 +425,201 @@ describe("Eixo 1/2: busca tolerante, em breve, convite web e avaliação pós-in
     expect(eventoJaIniciou(evento, new Date("2030-01-10T22:00:00Z"))).toBe(
       true,
     );
+  });
+});
+
+describe("Figma: rótulos de data/hora, chips de filtros e filtros múltiplos", () => {
+  // AGORA = 2030-01-10 17:00 em Fortaleza (quinta-feira).
+  it("rotuloDia: Hoje, Amanhã e dia da semana abreviado", () => {
+    expect(rotuloDia("2030-01-10T22:00:00Z", AGORA)).toBe("Hoje");
+    expect(rotuloDia("2030-01-11T13:00:00Z", AGORA)).toBe("Amanhã");
+    expect(rotuloDia("2030-01-12T22:00:00Z", AGORA)).toBe("Sáb. 12/jan");
+    // 02h UTC de 11/01 ainda é 22h do dia 10 em Fortaleza.
+    expect(rotuloDia("2030-01-11T02:00:00Z", AGORA)).toBe("Hoje");
+  });
+
+  it("rotuloDataHora é absoluto: não vira Hoje/Amanhã (serve a convites lidos depois)", () => {
+    expect(rotuloDataHora("2030-01-10T22:30:00Z")).toBe("Qui. 10/jan · 19h30");
+    expect(rotuloDataHora("2030-01-11T13:00:00Z")).toBe("Sex. 11/jan · 10h");
+  });
+
+  it("rotuloDiaCompleto traz dia da semana por extenso no fuso de Fortaleza", () => {
+    expect(rotuloDiaCompleto("2030-01-10T22:00:00Z")).toBe(
+      "Quinta-feira, 10 de janeiro",
+    );
+    // 01h UTC de 11/01 ainda é 22h de 10/01 em Fortaleza.
+    expect(rotuloDiaCompleto("2030-01-11T01:00:00Z")).toBe(
+      "Quinta-feira, 10 de janeiro",
+    );
+  });
+
+  it("rotuloHora e rotuloQuando seguem o padrão dos cartões", () => {
+    expect(rotuloHora("2030-01-10T17:00:00Z")).toBe("14h");
+    expect(rotuloHora("2030-01-10T22:30:00Z")).toBe("19h30");
+    expect(
+      rotuloQuando("2030-01-10T17:00:00Z", "2030-01-10T21:00:00Z", AGORA),
+    ).toBe("Hoje · 14h às 18h");
+    expect(rotuloQuando("2030-01-12T22:00:00Z", null, AGORA)).toBe(
+      "Sáb. 12/jan · 19h",
+    );
+    // Fim em outro dia (ou igual ao início) não vira "às".
+    expect(
+      rotuloQuando("2030-01-10T22:00:00Z", "2030-01-11T22:00:00Z", AGORA),
+    ).toBe("Hoje · 19h");
+    expect(
+      rotuloQuando("2030-01-10T22:00:00Z", "2030-01-10T22:00:00Z", AGORA),
+    ).toBe("Hoje · 19h");
+  });
+
+  it("rotuloQuando de evento em curso desde um dia anterior diz até quando vai", () => {
+    // Começou ontem (09/01, 10h) — AGORA é 10/01 17h em Fortaleza.
+    const ontem = "2030-01-09T13:00:00Z";
+    expect(rotuloQuando(ontem, "2030-01-10T23:00:00Z", AGORA)).toBe(
+      "Hoje · até 20h",
+    );
+    expect(rotuloQuando(ontem, "2030-01-11T22:00:00Z", AGORA)).toBe(
+      "Até amanhã",
+    );
+    expect(rotuloQuando(ontem, "2030-01-20T22:00:00Z", AGORA)).toBe(
+      "Até Dom. 20/jan",
+    );
+    // Sem fim, ou já terminado, mantém o rótulo de início.
+    expect(rotuloQuando(ontem, null, AGORA)).toBe("Qua. 09/jan · 10h");
+  });
+
+  it("duração só existe entre 1 minuto e 24 h", () => {
+    expect(duracaoMinutos("2030-01-10T22:00:00Z", "2030-01-10T23:30:00Z")).toBe(
+      90,
+    );
+    expect(duracaoMinutos("2030-01-10T22:00:00Z", null)).toBeNull();
+    expect(
+      duracaoMinutos("2030-01-10T22:00:00Z", "2030-01-10T22:00:00Z"),
+    ).toBeNull();
+    expect(
+      duracaoMinutos("2030-01-10T22:00:00Z", "2030-01-20T22:00:00Z"),
+    ).toBeNull();
+    expect(rotuloDuracao(45)).toBe("45 min");
+    expect(rotuloDuracao(120)).toBe("2h");
+    expect(rotuloDuracao(90)).toBe("1h30");
+    expect(rotuloDuracao(65)).toBe("1h05");
+  });
+
+  const rotulos = {
+    periodo: { fimdesemana: "Fim de semana", hoje: "Hoje" },
+    ingresso: { gratuito: "Gratuito", pago: "Pago" },
+    distancia: (km: number) => `Até ${km} km`,
+    data: (dia: string) => `Dia ${dia}`,
+  };
+
+  it("chipsDeFiltros lista um chip por filtro ativo e semFiltro remove cada um", () => {
+    expect(chipsDeFiltros(filtrosIniciais, rotulos)).toEqual([]);
+    const filtros: Filtros = {
+      ...filtrosIniciais,
+      busca: "teatro",
+      periodo: "fimdesemana",
+      categorias: ["Teatro", "Dança"],
+      ingresso: "gratuito",
+      municipio: "Fortaleza",
+      distanciaKm: 5,
+    };
+    expect(chipsDeFiltros(filtros, rotulos).map((c) => c.chave)).toEqual([
+      "periodo",
+      "categoria:Teatro",
+      "categoria:Dança",
+      "ingresso",
+      "municipio",
+      "distancia",
+    ]);
+    // Data específica substitui o chip de período.
+    expect(
+      chipsDeFiltros({ ...filtros, data: "2030-01-12" }, rotulos)[0],
+    ).toEqual({ chave: "data", rotulo: "Dia 2030-01-12" });
+
+    let restante = filtros;
+    for (const chip of chipsDeFiltros(filtros, rotulos)) {
+      restante = semFiltro(restante, chip.chave);
+    }
+    expect(chipsDeFiltros(restante, rotulos)).toEqual([]);
+    // A busca textual não vira chip nem é limpa por semFiltro.
+    expect(restante.busca).toBe("teatro");
+  });
+
+  it("alternarCategoria combina categorias e filtrar usa qualquer uma delas", () => {
+    let filtros = alternarCategoria(filtrosIniciais, "Teatro");
+    expect(filtrar([evento], filtros, AGORA)).toHaveLength(0);
+    filtros = alternarCategoria(filtros, "Música");
+    expect(filtros.categorias).toEqual(["Teatro", "Música"]);
+    expect(filtrar([evento], filtros, AGORA)).toHaveLength(1);
+    filtros = alternarCategoria(filtros, "Música");
+    expect(filtrar([evento], filtros, AGORA)).toHaveLength(0);
+  });
+
+  it("filtro de distância exige origem e coordenadas; sem origem não filtra", () => {
+    // Espaço em (-3.7, -38.5); origem ~1,5 km ao norte.
+    const origemPerto = { latitude: -3.6865, longitude: -38.5 };
+    const origemLonge = { latitude: -3.2, longitude: -38.5 };
+    const f = { ...filtrosIniciais, distanciaKm: 2 };
+    expect(filtrar([evento], f, AGORA, origemPerto)).toHaveLength(1);
+    expect(filtrar([evento], f, AGORA, origemLonge)).toHaveLength(0);
+    expect(filtrar([evento], f, AGORA, null)).toHaveLength(1);
+    const semCoord = {
+      ...evento,
+      datas: [
+        {
+          ...primeiraData,
+          espaco: { ...espaco, latitude: null, longitude: null },
+        },
+      ],
+    };
+    expect(filtrar([semCoord], f, AGORA, origemPerto)).toHaveLength(0);
+  });
+
+  it("parâmetros de rota aceitam busca, distância válida e período hoje_amanha", () => {
+    expect(
+      filtrosDeParametros({
+        busca: "teatro",
+        periodo: "hoje_amanha",
+        distancia: "5",
+      }),
+    ).toEqual({
+      ...filtrosIniciais,
+      busca: "teatro",
+      periodo: "hoje_amanha",
+      futuro: true,
+      distanciaKm: 5,
+    });
+    expect(filtrosDeParametros({ distancia: "7" }).distanciaKm).toBeNull();
+    // hoje_amanha cobre hoje e amanhã, mas não depois de amanhã.
+    const [de, ate] = limitesPeriodo("hoje_amanha", AGORA);
+    expect(ate - de).toBe(2 * 86_400_000);
+  });
+
+  it('"futuro" esconde o que já terminou hoje, mas mantém o que está em andamento', () => {
+    const hoje = (inicio: string, fim: string | null): Evento => ({
+      ...evento,
+      datas: [{ ...primeiraData, inicio, fim }],
+    });
+    // AGORA = 17:00 em Fortaleza.
+    const terminou = hoje("2030-01-10T12:00:00Z", "2030-01-10T14:00:00Z"); // 09h–11h
+    const andamento = hoje("2030-01-10T19:00:00Z", "2030-01-10T23:00:00Z"); // 16h–20h
+    const futuro = hoje("2030-01-10T23:00:00Z", null); // 20h
+    const todos = [terminou, andamento, futuro];
+    const base = { ...filtrosIniciais, periodo: "hoje" };
+    expect(filtrar(todos, base, AGORA)).toHaveLength(3);
+    expect(filtrar(todos, { ...base, futuro: true }, AGORA)).toHaveLength(2);
+    // aplicarPeriodo liga \"futuro\" para hoje e desliga para os demais; aplicarData o desliga.
+    expect(aplicarPeriodo(filtrosIniciais, "hoje").futuro).toBe(true);
+    expect(aplicarPeriodo(filtrosIniciais, "hoje_amanha").futuro).toBe(true);
+    expect(aplicarPeriodo(filtrosIniciais, "semana").futuro).toBe(false);
+    expect(
+      aplicarData(aplicarPeriodo(filtrosIniciais, "hoje"), "2030-01-12"),
+    ).toMatchObject({
+      data: "2030-01-12",
+      futuro: false,
+    });
+    expect(
+      aplicarPeriodo({ ...filtrosIniciais, data: "2030-01-12" }, "mes").data,
+    ).toBe("");
   });
 });
 

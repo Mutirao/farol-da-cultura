@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mensagemConvite } from "../src/agenda/convite";
+import { mensagemConvite, urlWhatsApp } from "../src/agenda/convite";
 
 describe("mensagemConvite", () => {
   it("monta o convite com chamada, quando, local, ingresso e link", () => {
@@ -42,5 +42,19 @@ describe("mensagemConvite", () => {
     expect(
       mensagemConvite("Bora? Olha esse evento:", ["Festival de dança"]),
     ).toBe(["Bora? Olha esse evento:", "Festival de dança"].join("\n"));
+  });
+});
+
+describe("urlWhatsApp", () => {
+  it("codifica quebras de linha, acentos e o link na mensagem", () => {
+    const url = urlWhatsApp(
+      "Bora? Sexta tem Gato Preto\nhttps://app.farol.app/evento/1?src=convite",
+    );
+    expect(url.startsWith("https://wa.me/?text=")).toBe(true);
+    expect(url).toContain("%0A");
+    expect(url).not.toContain(" ");
+    expect(decodeURIComponent(url.slice("https://wa.me/?text=".length))).toBe(
+      "Bora? Sexta tem Gato Preto\nhttps://app.farol.app/evento/1?src=convite",
+    );
   });
 });

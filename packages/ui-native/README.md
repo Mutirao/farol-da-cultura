@@ -21,7 +21,7 @@ BottomSheet universal aceita conteúdo React Native).
 ## Composição e tint
 
 Envolva os controles em `NativeUIProvider`, uma ponte `Host` universal. Seu
-`seedColor` vem de `colors[light|dark].primary` de `@farol/tokens/native`, export
+`seedColor` vem de `colors[light|dark].brandLink` (azul da marca) de `@farol/tokens/native`, export
 que resolve exatamente `packages/tokens/dist/native.ts`. No iOS propaga tint;
 no Android gera a paleta Material 3. Não há cores literais nos wrappers.
 `ListSection` contém seu próprio FieldGroup rolável; não o coloque em outro
@@ -35,9 +35,11 @@ volta ao nativo; só sincroniza mudanças externas (como limpar a busca).
 medição em release seguem pendentes. Não há benchmark aprovado nesta entrega.
 
 No dev build Android testado, Host dentro de uma janela nativa de Sheet causou
-`RootViewUtil.getRootView` ao tocar nos seletores. Por isso os filtros da agenda
-ficam na própria tela, não dentro de Sheet. A demo antiga continua pendente de
-validação; este pacote não promete corrigir a limitação nativa do SDK.
+`RootViewUtil.getRootView` ao tocar nos seletores. Por isso nenhum controle
+`@expo/ui` vai dentro de janela nativa: os filtros da agenda e o convite do evento
+abrem em `Modal` do React Native (`FolhaInferior`, em `apps/app/src/agenda`) e só
+usam chips e botões React Native. A demo antiga continua pendente de validação;
+este pacote não promete corrigir a limitação nativa do SDK.
 
 ## Exceção por plataforma: prop ausente
 

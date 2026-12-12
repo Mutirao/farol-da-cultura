@@ -38,6 +38,17 @@
   --brand: oklch(0.594 0.1039 212.828);
   --brand-accent: oklch(0.6498 0.1919 42.081);
   --highlight: oklch(0.5363 0.1539 43.134);
+  --hero: oklch(0.5036 0.2147 264.043);
+  --hero-foreground: oklch(1 0 0);
+  --sun: oklch(0.8488 0.1736 86.934);
+  --sun-foreground: oklch(0.196 0.0853 318.153);
+  --brand-ink: oklch(0.196 0.0853 318.153);
+  --brand-link: oklch(0.5036 0.2147 264.043);
+  --free-foreground: oklch(0.488 0.1297 148.953);
+  --splash-background: oklch(0.9714 0.0111 31.066);
+  --splash-foreground: oklch(0.196 0.0853 318.153);
+  --splash-button: oklch(0.196 0.0853 318.153);
+  --splash-button-foreground: oklch(1 0 0);
   --disabled: oklch(0.683 0 0);
 }
 
@@ -76,6 +87,17 @@
   --brand: oklch(0.594 0.1039 212.828);
   --brand-accent: oklch(0.6498 0.1919 42.081);
   --highlight: oklch(0.6498 0.1919 42.081);
+  --hero: oklch(0.4077 0.1744 264.238);
+  --hero-foreground: oklch(1 0 0);
+  --sun: oklch(0.8488 0.1736 86.934);
+  --sun-foreground: oklch(0.196 0.0853 318.153);
+  --brand-ink: oklch(0.9851 0 0);
+  --brand-link: oklch(0.7023 0.155 264.472);
+  --free-foreground: oklch(0.8003 0.1821 151.711);
+  --splash-background: oklch(0.9714 0.0111 31.066);
+  --splash-foreground: oklch(0.196 0.0853 318.153);
+  --splash-button: oklch(0.196 0.0853 318.153);
+  --splash-button-foreground: oklch(1 0 0);
   --disabled: oklch(0.683 0 0);
 }
 
@@ -114,6 +136,17 @@
   --brand: oklch(0.4286 0.0742 210.373);
   --brand-accent: oklch(0.5363 0.1539 43.134);
   --highlight: oklch(0.5363 0.1539 43.134);
+  --hero: oklch(0.4077 0.1744 264.238);
+  --hero-foreground: oklch(1 0 0);
+  --sun: oklch(0.8488 0.1736 86.934);
+  --sun-foreground: oklch(0 0 0);
+  --brand-ink: oklch(0 0 0);
+  --brand-link: oklch(0.4077 0.1744 264.238);
+  --free-foreground: oklch(0.488 0.1297 148.953);
+  --splash-background: oklch(1 0 0);
+  --splash-foreground: oklch(0 0 0);
+  --splash-button: oklch(0 0 0);
+  --splash-button-foreground: oklch(1 0 0);
   --disabled: oklch(0.683 0 0);
 }
 
@@ -160,5 +193,16 @@
   --color-brand: var(--brand);
   --color-brand-accent: var(--brand-accent);
   --color-highlight: var(--highlight);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-link: var(--brand-link);
+  --color-free-foreground: var(--free-foreground);
+  --color-splash-background: var(--splash-background);
+  --color-splash-foreground: var(--splash-foreground);
+  --color-splash-button: var(--splash-button);
+  --color-splash-button-foreground: var(--splash-button-foreground);
   --color-disabled: var(--disabled);
 }

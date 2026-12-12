@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type Coordenada, distanciaEvento } from "./distancia";
 
 const id = z.number().int().positive().safe();
 const instante = z.string().refine((v) => Number.isFinite(Date.parse(v)));
@@ -44,7 +45,7 @@ export type Espaco = z.infer<typeof EspacoSchema>;
 const urlBaseGoogleMaps = "https://www.google.com/maps/search/?api=1&query=";
 const urlBaseDirecoesMaps =
   "https://www.google.com/maps/dir/?api=1&destination=";
-export type ModoRota = "walking" | "transit" | "driving";
+export type ModoRota = "walking" | "transit" | "bicycling" | "driving";
 
 function destinoEspaco(espaco: Espaco): string | null {
   if (espaco.latitude !== null && espaco.longitude !== null)
@@ -195,18 +196,25 @@ export type Filtros = {
   periodo: string;
   data: string;
   categoria: string;
+  categorias: string[];
   ingresso: string;
   municipio: string;
   acessibilidade: string;
+  distanciaKm: number | null;
+  /** Esconde o que já terminou hoje ("Hoje", "Hoje e amanhã"): corta o início da janela em `agora`. */
+  futuro: boolean;
 };
 export const filtrosIniciais: Filtros = {
   busca: "",
   periodo: "proximos",
   data: "",
   categoria: "",
+  categorias: [],
   ingresso: "",
   municipio: "",
   acessibilidade: "",
+  distanciaKm: null,
+  futuro: false,
 };
 
 export function semAcento(texto: string) {
@@ -247,6 +255,7 @@ export function limitesPeriodo(
   // Fortaleza não adota horário de verão: início do dia local = 03h UTC.
   const hoje = Date.UTC(n("year"), n("month") - 1, n("day"), 3);
   if (periodo === "hoje") return [hoje, hoje + dia];
+  if (periodo === "hoje_amanha") return [hoje, hoje + 2 * dia];
   if (periodo === "amanha") return [hoje + dia, hoje + 2 * dia];
   if (periodo === "semana") return [hoje, hoje + 7 * dia];
   if (periodo === "mes") return [hoje, hoje + 30 * dia];
@@ -263,26 +272,51 @@ const periodosValidos = [
   "proximos",
   "embreve",
   "hoje",
+  "hoje_amanha",
   "amanha",
   "semana",
   "mes",
   "fimdesemana",
 ];
 const ingressosValidos = ["", "gratuito", "pago"];
+export const DISTANCIAS_KM = [2, 5, 10] as const;
+const distanciasValidas: readonly number[] = DISTANCIAS_KM;
+
+/** "Hoje" e "Hoje e amanhã" só mostram o que ainda não terminou. */
+function periodoSoFuturo(periodo: string) {
+  return periodo === "hoje" || periodo === "hoje_amanha";
+}
+
+/** Escolhe um período pronto e descarta a data específica. */
+export function aplicarPeriodo(filtros: Filtros, periodo: string): Filtros {
+  return { ...filtros, periodo, data: "", futuro: periodoSoFuturo(periodo) };
+}
+
+/** Escolhe um dia específico (YYYY-MM-DD), que prevalece sobre o período pronto. */
+export function aplicarData(filtros: Filtros, dia: string): Filtros {
+  return { ...filtros, data: dia, futuro: false };
+}
 
 /** Monta filtros a partir de parâmetros de rota, ignorando valores inválidos. */
 export function filtrosDeParametros(parametros: {
+  busca?: string;
   periodo?: string;
   ingresso?: string;
+  distancia?: string;
 }): Filtros {
+  const dist = Number(parametros.distancia);
+  const periodo = periodosValidos.includes(parametros.periodo ?? "")
+    ? (parametros.periodo as string)
+    : filtrosIniciais.periodo;
   return {
     ...filtrosIniciais,
-    periodo: periodosValidos.includes(parametros.periodo ?? "")
-      ? (parametros.periodo as string)
-      : filtrosIniciais.periodo,
+    busca: typeof parametros.busca === "string" ? parametros.busca : "",
+    periodo,
+    futuro: periodoSoFuturo(periodo),
     ingresso: ingressosValidos.includes(parametros.ingresso ?? "")
       ? (parametros.ingresso ?? "")
       : filtrosIniciais.ingresso,
+    distanciaKm: distanciasValidas.includes(dist) ? dist : null,
   };
 }
 
@@ -313,7 +347,8 @@ export function datasFiltradas(
   filtros: Filtros,
   agora: Date,
 ): DataEvento[] {
-  const [de, ate] = limitesPeriodo(filtros.periodo, agora, filtros.data);
+  const [de0, ate] = limitesPeriodo(filtros.periodo, agora, filtros.data);
+  const de = filtros.futuro ? Math.max(de0, agora.getTime()) : de0;
   return evento.datas
     .filter((data) => {
       const inicio = Date.parse(data.inicio);
@@ -381,19 +416,33 @@ export function correspondeBusca(texto: string, busca: string): boolean {
   });
 }
 
+/** Categorias ativas: lista múltipla ou, por compatibilidade, a categoria única. */
+export function categoriasDoFiltro(filtros: Filtros): string[] {
+  if (filtros.categorias.length > 0) return filtros.categorias;
+  return filtros.categoria ? [filtros.categoria] : [];
+}
+
 export function filtrar(
   eventos: Evento[],
   filtros: Filtros,
   agora = new Date(),
+  origem: Coordenada | null = null,
 ): Evento[] {
   const busca = filtros.busca.trim();
+  const categoriasAtivas = categoriasDoFiltro(filtros);
   return eventos
     .flatMap((evento) => {
       if (
-        filtros.categoria &&
-        !evento.categorias.some((c) => c.categorias.nome === filtros.categoria)
+        categoriasAtivas.length > 0 &&
+        !evento.categorias.some((c) =>
+          categoriasAtivas.includes(c.categorias.nome),
+        )
       )
         return [];
+      if (filtros.distanciaKm !== null && origem) {
+        const km = distanciaEvento(evento, origem);
+        if (km === null || km > filtros.distanciaKm) return [];
+      }
       const datas = datasFiltradas(evento, filtros, agora);
       const texto = [
         evento.nome,
@@ -428,6 +477,198 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", {
   minute: "2-digit",
 });
 export const formatarData = (iso: string) => dataHora.format(new Date(iso));
+
+// ---- Rótulos de data/hora (Figma: "Hoje · 14h às 18h", "Sex. 14/nov · 19h") ----
+
+const horaLocal = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Fortaleza",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const semanaCurta = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Fortaleza",
+  weekday: "short",
+});
+const diaMesCurto = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Fortaleza",
+  day: "2-digit",
+  month: "short",
+});
+const maiuscula = (texto: string) =>
+  texto.charAt(0).toLocaleUpperCase("pt-BR") + texto.slice(1);
+
+const diaExtenso = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Fortaleza",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+/** "Sexta-feira, 7 de dezembro" (dia civil de Fortaleza). */
+export const rotuloDiaCompleto = (iso: string) =>
+  maiuscula(diaExtenso.format(new Date(iso)));
+
+export type RotulosDia = { hoje: string; amanha: string; ate: string };
+const ROTULOS_DIA: RotulosDia = { hoje: "Hoje", amanha: "Amanhã", ate: "Até" };
+
+/** "Sex. 14/nov", sempre absoluto (convites são lidos depois, "amanhã" envelhece). */
+export function rotuloDiaAbsoluto(iso: string): string {
+  const data = new Date(iso);
+  const partes = diaMesCurto.formatToParts(data);
+  const numero = partes.find((p) => p.type === "day")?.value ?? "";
+  const mes = (partes.find((p) => p.type === "month")?.value ?? "").replace(
+    ".",
+    "",
+  );
+  return `${maiuscula(semanaCurta.format(data))} ${numero}/${mes}`;
+}
+
+/** "Hoje", "Amanhã" ou "Sex. 14/nov", no dia civil de Fortaleza. */
+export function rotuloDia(
+  iso: string,
+  agora = new Date(),
+  rotulos: RotulosDia = ROTULOS_DIA,
+): string {
+  const dia = diaLocalDe(iso);
+  if (dia === diaLocalDe(agora.toISOString())) return rotulos.hoje;
+  // Fortaleza não adota horário de verão: +24 h é sempre o dia seguinte.
+  const amanha = new Date(agora.getTime() + 86_400_000).toISOString();
+  if (dia === diaLocalDe(amanha)) return rotulos.amanha;
+  return rotuloDiaAbsoluto(iso);
+}
+
+/** "Sex. 14/nov · 19h30", absoluto. */
+export const rotuloDataHora = (iso: string) =>
+  `${rotuloDiaAbsoluto(iso)} · ${rotuloHora(iso)}`;
+
+/** "14h" ou "19h30". */
+export function rotuloHora(iso: string): string {
+  const partes = horaLocal.formatToParts(new Date(iso));
+  const hora = Number(partes.find((p) => p.type === "hour")?.value);
+  const minuto = partes.find((p) => p.type === "minute")?.value ?? "00";
+  return minuto === "00" ? `${hora}h` : `${hora}h${minuto}`;
+}
+
+/**
+ * "Hoje · 14h às 18h" (fim no mesmo dia), "Sex. 14/nov · 19h" ou, para o que já
+ * está em curso desde um dia anterior (exposição, temporada), até quando vai:
+ * "Hoje · até 21h", "Até amanhã", "Até Dom. 22/dez".
+ */
+export function rotuloQuando(
+  inicio: string,
+  fim: string | null,
+  agora = new Date(),
+  rotulos: RotulosDia = ROTULOS_DIA,
+): string {
+  const hoje = diaLocalDe(agora.toISOString());
+  if (fim !== null && diaLocalDe(inicio) < hoje && diaLocalDe(fim) >= hoje) {
+    if (diaLocalDe(fim) === hoje)
+      return `${rotulos.hoje} · ${rotulos.ate.toLocaleLowerCase("pt-BR")} ${rotuloHora(fim)}`;
+    const dia = rotuloDia(fim, agora, rotulos);
+    return `${rotulos.ate} ${dia === rotulos.amanha ? dia.toLocaleLowerCase("pt-BR") : dia}`;
+  }
+  const dia = rotuloDia(inicio, agora, rotulos);
+  const abre = rotuloHora(inicio);
+  const mesmoDia =
+    fim !== null &&
+    Date.parse(fim) > Date.parse(inicio) &&
+    diaLocalDe(fim) === diaLocalDe(inicio);
+  return `${dia} · ${mesmoDia && fim ? `${abre} às ${rotuloHora(fim)}` : abre}`;
+}
+
+/** Duração entre 1 minuto e 24 h; fora disso (ou sem fim) não é duração de sessão. */
+export function duracaoMinutos(
+  inicio: string,
+  fim: string | null,
+): number | null {
+  if (!fim) return null;
+  const minutos = Math.round((Date.parse(fim) - Date.parse(inicio)) / 60_000);
+  return minutos >= 1 && minutos <= 24 * 60 ? minutos : null;
+}
+
+/** "45 min", "2h" ou "1h30". */
+export function rotuloDuracao(minutos: number): string {
+  if (minutos < 60) return `${minutos} min`;
+  const resto = minutos % 60;
+  return `${Math.floor(minutos / 60)}h${resto ? String(resto).padStart(2, "0") : ""}`;
+}
+
+// ---- Chips de filtros ativos (Figma: "Fim de semana ×", "Até 5 km ×") ----
+
+export type ChipFiltro = { chave: string; rotulo: string };
+export type RotulosFiltros = {
+  periodo: Record<string, string>;
+  ingresso: Record<string, string>;
+  distancia: (km: number) => string;
+  data: (diaIso: string) => string;
+};
+
+/** Um chip por filtro ativo; a busca textual fica no próprio campo, não vira chip. */
+export function chipsDeFiltros(
+  filtros: Filtros,
+  rotulos: RotulosFiltros,
+): ChipFiltro[] {
+  const chips: ChipFiltro[] = [];
+  if (filtros.data) {
+    chips.push({ chave: "data", rotulo: rotulos.data(filtros.data) });
+  } else if (filtros.periodo !== filtrosIniciais.periodo) {
+    chips.push({
+      chave: "periodo",
+      rotulo: rotulos.periodo[filtros.periodo] ?? filtros.periodo,
+    });
+  }
+  for (const nome of categoriasDoFiltro(filtros)) {
+    chips.push({ chave: `categoria:${nome}`, rotulo: nome });
+  }
+  if (filtros.ingresso) {
+    chips.push({
+      chave: "ingresso",
+      rotulo: rotulos.ingresso[filtros.ingresso] ?? filtros.ingresso,
+    });
+  }
+  if (filtros.municipio) {
+    chips.push({ chave: "municipio", rotulo: filtros.municipio });
+  }
+  if (filtros.acessibilidade) {
+    chips.push({ chave: "acessibilidade", rotulo: filtros.acessibilidade });
+  }
+  if (filtros.distanciaKm !== null) {
+    chips.push({
+      chave: "distancia",
+      rotulo: rotulos.distancia(filtros.distanciaKm),
+    });
+  }
+  return chips;
+}
+
+/** Remove o filtro de um chip, devolvendo novos filtros. */
+export function semFiltro(filtros: Filtros, chave: string): Filtros {
+  if (chave === "data") return { ...filtros, data: "" };
+  if (chave === "periodo")
+    return { ...filtros, periodo: filtrosIniciais.periodo, futuro: false };
+  if (chave.startsWith("categoria:")) {
+    const nome = chave.slice("categoria:".length);
+    return {
+      ...filtros,
+      categoria: filtros.categoria === nome ? "" : filtros.categoria,
+      categorias: filtros.categorias.filter((c) => c !== nome),
+    };
+  }
+  if (chave === "ingresso") return { ...filtros, ingresso: "" };
+  if (chave === "municipio") return { ...filtros, municipio: "" };
+  if (chave === "acessibilidade") return { ...filtros, acessibilidade: "" };
+  if (chave === "distancia") return { ...filtros, distanciaKm: null };
+  return filtros;
+}
+
+/** Liga/desliga uma categoria na seleção múltipla (descarta a categoria única legada). */
+export function alternarCategoria(filtros: Filtros, nome: string): Filtros {
+  const atuais = categoriasDoFiltro(filtros);
+  const categorias = atuais.includes(nome)
+    ? atuais.filter((c) => c !== nome)
+    : [...atuais, nome];
+  return { ...filtros, categoria: "", categorias };
+}
 
 export const FavoritosSchema = z.array(z.string().min(1)).max(10_000);
 export function alternarFavorito(chaves: string[], chave: string): string[] {

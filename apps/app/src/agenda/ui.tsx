@@ -1,5 +1,5 @@
 import { t } from "@farol/i18n";
-import { colors, radius, spacing } from "@farol/tokens/native";
+import { radius, spacing } from "@farol/tokens/native";
 import { Button, Collection, NativeUIProvider } from "@farol/ui-native";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Pressable,
   Text,
-  useColorScheme,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -17,21 +16,26 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useAgenda } from "./AgendaProvider";
+import { conviteDoEvento, rotuloPreco, rotulosDia } from "./compartilhar";
+import { BotaoIcone } from "./componentes";
+import { useCores } from "./cores";
 import {
+  chaveEvento,
+  type DataEvento,
   datasFiltradas,
   type Evento,
   type Filtros,
-  formatarData,
+  rotuloQuando,
 } from "./dados";
 import {
   type Coordenada,
   distanciaEvento,
   formatarDistancia,
 } from "./distancia";
+import { RESERVA_ABAS_WEB } from "./layout";
+import { compartilharMensagem } from "./links";
 
-export function useCores() {
-  return colors[useColorScheme() === "dark" ? "dark" : "light"];
-}
+export { useCores } from "./cores";
 
 export function Tela({
   titulo,
@@ -46,7 +50,11 @@ export function Tela({
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
-      style={{ flex: 1, backgroundColor: cores.background }}
+      style={{
+        flex: 1,
+        paddingTop: RESERVA_ABAS_WEB,
+        backgroundColor: cores.background,
+      }}
     >
       <View style={{ padding: spacing["4"], gap: spacing["2"] }}>
         <Text
@@ -145,11 +153,19 @@ export function ListaEventos({
 }) {
   const { recarregar } = useAgenda();
   const cores = useCores();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const largura = width - insets.left - insets.right;
   const renderItem = useCallback(
     (evento: Evento) => (
-      <CartaoEvento evento={evento} filtros={filtros} origem={origem} />
+      <CartaoEvento
+        evento={evento}
+        filtros={filtros}
+        origem={origem}
+        largura={largura}
+      />
     ),
-    [filtros, origem],
+    [filtros, origem, largura],
   );
   if (!eventos.length)
     return (
@@ -172,94 +188,253 @@ export function ListaEventos({
   );
 }
 
-function CartaoEvento({
+/** Evento sem datas no filtro atual não aparece nas listas; esta é a data do cartão. */
+function dataDoCartao(evento: Evento, filtros: Filtros) {
+  return datasFiltradas(evento, filtros, new Date())[0];
+}
+
+function useAcoesDoEvento(evento: Evento) {
+  const { favoritos, favoritar, favoritosProntos, salvando, sitesPorFonte } =
+    useAgenda();
+  return {
+    salvo: favoritos.includes(chaveEvento(evento)),
+    alternarSalvo: () => {
+      if (favoritosProntos && !salvando) void favoritar(chaveEvento(evento));
+    },
+    compartilhar: (data: DataEvento | undefined) =>
+      void compartilharMensagem(conviteDoEvento(evento, data, sitesPorFonte)),
+  };
+}
+
+/**
+ * Cartão em linha (Início e Agenda): imagem à esquerda; quando, onde, preço e as
+ * ações Compartilhar/Salvar ficam fora do link do cartão (sem botão dentro de link).
+ */
+export function CartaoEvento({
   evento,
   filtros,
   origem = null,
+  largura,
 }: {
   evento: Evento;
   filtros: Filtros;
   origem?: Coordenada | null;
+  largura?: number;
 }) {
   const cores = useCores();
-  const data = datasFiltradas(evento, filtros, new Date())[0];
+  const { salvo, alternarSalvo, compartilhar } = useAcoesDoEvento(evento);
+  const data = dataDoCartao(evento, filtros);
   const distancia = origem ? distanciaEvento(evento, origem) : null;
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const quando = data
+    ? rotuloQuando(data.inicio, data.fim, new Date(), rotulosDia())
+    : t("detalhe.semDatas");
+  const local = [
+    data?.espaco?.nome ?? t("detalhe.semEspaco"),
+    distancia !== null ? formatarDistancia(distancia) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const gratuito = data?.gratuito === true;
   return (
-    <Link
-      href={{ pathname: "/evento/[id]", params: { id: evento.id } }}
-      asChild
+    <View
+      style={{
+        // A ponte de reciclagem precisa da largura explícita para quebrar títulos longos.
+        width: largura,
+        paddingHorizontal: spacing["4"],
+        paddingVertical: spacing["3"],
+      }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${t("agenda.abrir", { nome: evento.nome })}. ${data ? formatarData(data.inicio) : ""}${distancia !== null ? `. ${formatarDistancia(distancia)}` : ""}`}
+      <View
         style={{
-          // A ponte de reciclagem precisa da largura explícita para quebrar títulos longos.
-          width: width - insets.left - insets.right,
-          backgroundColor: cores.card,
+          paddingBottom: spacing["3"],
           borderBottomWidth: 1,
           borderColor: cores.border,
-          padding: spacing["4"],
-          gap: spacing["2"],
         }}
       >
-        <Text
-          style={{ color: cores.highlight, fontWeight: "700", fontSize: 14 }}
+        <Link
+          href={{ pathname: "/evento/[id]", params: { id: evento.id } }}
+          asChild
         >
-          {data ? formatarData(data.inicio) : t("detalhe.semDatas")}
-        </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t("agenda.abrir", { nome: evento.nome })}. ${quando}. ${local}. ${rotuloPreco(data)}`}
+            style={{ flexDirection: "row", gap: spacing["3"] }}
+          >
+            {evento.imagem_url ? (
+              <Image
+                source={{ uri: evento.imagem_url }}
+                recyclingKey={String(evento.id)}
+                contentFit="cover"
+                transition={0}
+                accessible={false}
+                style={{
+                  width: 112,
+                  height: 112,
+                  borderRadius: radius["2xl"],
+                  backgroundColor: cores.muted,
+                }}
+              />
+            ) : null}
+            <View style={{ flex: 1, gap: spacing["1"] }}>
+              <Text
+                numberOfLines={3}
+                style={{
+                  fontSize: 17,
+                  lineHeight: 22,
+                  fontWeight: "800",
+                  color: cores.brandInk,
+                }}
+              >
+                {evento.nome}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 15,
+                  fontWeight: "600",
+                  color: cores.brandLink,
+                }}
+              >
+                {quando}
+              </Text>
+              <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
+                {local}
+              </Text>
+              <Text
+                style={{
+                  // Reserva o espaço dos dois botões (2 x 44 pt) da linha de baixo.
+                  marginRight: 88,
+                  marginTop: spacing["1"],
+                  fontSize: 15,
+                  fontWeight: gratuito ? "700" : "600",
+                  color: gratuito ? cores.freeForeground : cores.cardForeground,
+                }}
+              >
+                {rotuloPreco(data)}
+              </Text>
+            </View>
+          </Pressable>
+        </Link>
         <View
           style={{
+            position: "absolute",
+            right: 0,
+            bottom: spacing["2"],
             flexDirection: "row",
-            gap: spacing["3"],
-            alignItems: "flex-start",
           }}
         >
-          {evento.imagem_url ? (
-            <Image
-              source={{ uri: evento.imagem_url }}
-              recyclingKey={String(evento.id)}
-              contentFit="cover"
-              transition={0}
-              accessible={false}
-              style={{
-                width: 88,
-                height: 100,
-                borderRadius: radius.md,
-                backgroundColor: cores.muted,
-              }}
-            />
-          ) : null}
-          <View style={{ flex: 1, gap: spacing["2"] }}>
-            <Text
-              style={{
-                fontSize: 18,
-                fontWeight: "600",
-                color: cores.cardForeground,
-              }}
-            >
-              {evento.nome}
-            </Text>
-            <Text style={{ fontSize: 14, color: cores.primary }}>
-              {evento.categorias.map((c) => c.categorias.nome).join(" · ")}
-            </Text>
-            <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
-              {data?.espaco?.nome ?? t("detalhe.semEspaco")}
-            </Text>
-            <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
-              {data?.gratuito === true
-                ? t("agenda.gratuito")
-                : (data?.preco ?? t("detalhe.semPreco"))}
-            </Text>
-            {distancia !== null ? (
-              <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
-                {formatarDistancia(distancia)}
-              </Text>
-            ) : null}
-          </View>
+          <BotaoIcone
+            icone="compartilhar"
+            rotulo={`${t("detalhe.compartilhar")}: ${evento.nome}`}
+            aoPressionar={() => compartilhar(data)}
+            cor={cores.foreground}
+          />
+          <BotaoIcone
+            icone={salvo ? "coracaoCheio" : "coracao"}
+            rotulo={`${salvo ? t("detalhe.desfavoritar") : t("detalhe.favoritar")}: ${evento.nome}`}
+            aoPressionar={alternarSalvo}
+            cor={salvo ? cores.destructive : cores.foreground}
+            selecionado={salvo}
+          />
         </View>
-      </Pressable>
-    </Link>
+      </View>
+    </View>
+  );
+}
+
+/** Cartão vertical do carrossel "Neste fim de semana": imagem em cima, coração sobre ela. */
+export function CartaoCarrossel({
+  evento,
+  filtros,
+  origem = null,
+  largura,
+}: {
+  evento: Evento;
+  filtros: Filtros;
+  origem?: Coordenada | null;
+  largura: number;
+}) {
+  const cores = useCores();
+  const { salvo, alternarSalvo } = useAcoesDoEvento(evento);
+  const data = dataDoCartao(evento, filtros);
+  const distancia = origem ? distanciaEvento(evento, origem) : null;
+  const quando = data
+    ? rotuloQuando(data.inicio, data.fim, new Date(), rotulosDia())
+    : t("detalhe.semDatas");
+  const local = [
+    data?.espaco?.nome ?? t("detalhe.semEspaco"),
+    distancia !== null ? formatarDistancia(distancia) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const gratuito = data?.gratuito === true;
+  return (
+    <View style={{ width: largura }}>
+      <Link
+        href={{ pathname: "/evento/[id]", params: { id: evento.id } }}
+        asChild
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t("agenda.abrir", { nome: evento.nome })}. ${quando}. ${local}. ${rotuloPreco(data)}`}
+          style={{ gap: spacing["2"] }}
+        >
+          <Image
+            source={evento.imagem_url ? { uri: evento.imagem_url } : undefined}
+            contentFit="cover"
+            transition={0}
+            accessible={false}
+            style={{
+              width: largura,
+              height: largura * 0.6,
+              borderRadius: radius["2xl"],
+              backgroundColor: cores.muted,
+            }}
+          />
+          <Text
+            numberOfLines={2}
+            style={{
+              fontSize: 17,
+              lineHeight: 22,
+              fontWeight: "800",
+              color: cores.brandInk,
+            }}
+          >
+            {evento.nome}
+          </Text>
+          <Text
+            style={{ fontSize: 15, fontWeight: "600", color: cores.brandLink }}
+          >
+            {quando}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{ fontSize: 14, color: cores.mutedForeground }}
+          >
+            {local}
+          </Text>
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: gratuito ? "700" : "600",
+              color: gratuito ? cores.freeForeground : cores.cardForeground,
+            }}
+          >
+            {rotuloPreco(data)}
+          </Text>
+        </Pressable>
+      </Link>
+      <View
+        style={{ position: "absolute", top: spacing["2"], right: spacing["2"] }}
+      >
+        <BotaoIcone
+          icone={salvo ? "coracaoCheio" : "coracao"}
+          rotulo={`${salvo ? t("detalhe.desfavoritar") : t("detalhe.favoritar")}: ${evento.nome}`}
+          aoPressionar={alternarSalvo}
+          cor={salvo ? cores.destructive : cores.foreground}
+          selecionado={salvo}
+          fundo={cores.background}
+        />
+      </View>
+    </View>
   );
 }

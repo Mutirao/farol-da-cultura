@@ -63,8 +63,9 @@ Os contratos públicos completos, além dessas duas props, são:
 
 `NativeUIProvider` exige `children: ReactNode` e aceita apenas
 `matchContents?: boolean` (padrão `false`). Ele cria o `Host` universal, escolhe
-`light`/`dark` com `useColorScheme()` e passa `colors[mode].primary` como
-`seedColor`: tint no iOS e paleta Material 3 no Android. Não use cores literais.
+`light`/`dark` com `useColorScheme()` e passa `colors[mode].brandLink` (azul da
+marca) como `seedColor`: tint no iOS e paleta Material 3 no Android. Não use
+cores literais.
 
 Sem `matchContents`, o Host usa `flex: 1`; com `matchContents`, mede o conteúdo
 intrínseco. Conteúdo React Native de Sheet não herda o tint do Host externo:
@@ -139,10 +140,13 @@ import type {
   camelCase, como `background`, `foreground`, `card`, `cardForeground`,
   `primary`, `primaryForeground`, `secondary`, `muted`, `mutedForeground`,
   `accent`, `destructive`, `border`, `input`, `ring`, `brand`, `brandAccent`,
-  `highlight`, `disabled`, `chart1`–`chart5` e a família `sidebar*`.
+  `highlight`, `disabled`, `chart1`–`chart5` e a família `sidebar*`; a marca
+  nova (Figma de 12/2026) entra como `hero`, `heroForeground`, `sun`,
+  `sunForeground`, `brandInk`, `brandLink`, `freeForeground` e `splash*`, com a
+  paleta `palette.farol`. `primary` continua o teal legado.
 - `palette.brand.primary` e `palette.brand.accent` são cores de marca brutas;
   `palette` também contém `teal`, `orange`, `red` e `neutral`. O tint dos
-  wrappers é `colors[mode].primary`, não `palette.brand.primary` fixo.
+  wrappers é `colors[mode].brandLink`, não uma cor fixa.
 - `radius`: `base`, `sm`, `md`, `lg`, `xl`, `"2xl"`, `"3xl"`, `"4xl"`.
 - `spacing`: `"0"`, `"0.5"`, `"1"`, `"2"`, `"3"`, `"4"`, `"5"`, `"6"`, `"8"`,
   `"10"`, `"12"`, `"16"`. Espaçamentos e raios são números em pixels lógicos.

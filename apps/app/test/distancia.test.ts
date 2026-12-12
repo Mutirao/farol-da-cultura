@@ -3,6 +3,7 @@ import type { Evento } from "../src/agenda/dados";
 import {
   type Coordenada,
   distanciaEvento,
+  espacoMaisProximo,
   formatarDistancia,
   haversineKm,
   ordenarPorPerto,
@@ -106,5 +107,32 @@ describe("ordenarPorPerto", () => {
       ORIGEM,
     ).map((e) => e.nome);
     expect(nomes).toEqual(["perto", "s1", "s2"]);
+  });
+});
+
+describe("espacoMaisProximo", () => {
+  const perto = {
+    latitude: ORIGEM.latitude,
+    longitude: ORIGEM.longitude + 0.01,
+  }; // ~1,1 km
+  const longe = {
+    latitude: ORIGEM.latitude,
+    longitude: ORIGEM.longitude + 0.5,
+  }; // ~55 km
+  it("devolve o espaço mais perto dentro do limite", () => {
+    const eventos = [eventoCom("A", [longe]), eventoCom("B", [longe, perto])];
+    const achado = espacoMaisProximo(eventos, ORIGEM);
+    expect(achado?.nome).toBe("Espaço 2");
+    expect(achado?.km).toBeGreaterThan(1);
+    expect(achado?.km).toBeLessThan(1.2);
+  });
+  it("null quando só há espaços fora do limite, sem coordenadas ou sem eventos", () => {
+    expect(espacoMaisProximo([eventoCom("A", [longe])], ORIGEM)).toBeNull();
+    expect(espacoMaisProximo([eventoCom("A", [null])], ORIGEM)).toBeNull();
+    expect(espacoMaisProximo([], ORIGEM)).toBeNull();
+    // O limite é configurável: 100 km alcança o espaço distante.
+    expect(
+      espacoMaisProximo([eventoCom("A", [longe])], ORIGEM, 100),
+    ).not.toBeNull();
   });
 });

@@ -48,7 +48,7 @@ it("aplica tint dos tokens e preserva contratos dos controles e conteúdo", () =
     "Detalhes",
   );
   const host = NativeUIProvider({ children: "controles" });
-  expect(host.props.seedColor).toBe(colors.dark.primary);
+  expect(host.props.seedColor).toBe(colors.dark.brandLink);
   expect(host.props.children).toBe("controles");
   const sheetHost = NativeUIProvider({
     children: "controles",

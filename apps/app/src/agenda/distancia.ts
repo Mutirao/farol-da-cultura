@@ -66,3 +66,30 @@ export function ordenarPorPerto<T extends Evento>(
     })
     .map(({ evento }) => evento);
 }
+
+/**
+ * Espaço com coordenadas mais próximo da origem, dentro de `limiteKm`; serve de
+ * "Perto de ..." no Início sem geocodificação reversa (nada de dado de localização
+ * sai do aparelho). null quando nenhum espaço está perto o bastante.
+ */
+export function espacoMaisProximo(
+  eventos: Evento[],
+  origem: Coordenada,
+  limiteKm = 10,
+): { nome: string; km: number } | null {
+  let melhor: { nome: string; km: number } | null = null;
+  for (const evento of eventos) {
+    for (const data of evento.datas) {
+      const espaco = data.espaco;
+      if (!espaco || espaco.latitude === null || espaco.longitude === null)
+        continue;
+      const km = haversineKm(origem, {
+        latitude: espaco.latitude,
+        longitude: espaco.longitude,
+      });
+      if (km <= limiteKm && (melhor === null || km < melhor.km))
+        melhor = { nome: espaco.nome, km };
+    }
+  }
+  return melhor;
+}

@@ -11,3 +11,8 @@ export function mensagemConvite(
   );
   return [chamada, ...validas].join("\n");
 }
+
+/** Link universal do WhatsApp com a mensagem pronta (abre o app ou o WhatsApp Web). */
+export function urlWhatsApp(mensagem: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+}

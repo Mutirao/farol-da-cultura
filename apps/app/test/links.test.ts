@@ -104,6 +104,20 @@ describe("urlRotaModo (E1.6)", () => {
       urlRotaModo(
         {
           ...base,
+          latitude: -3.72,
+          longitude: -38.51,
+          endereco: null,
+          municipio: null,
+        },
+        "bicycling",
+      ),
+    ).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=-3.72,-38.51&travelmode=bicycling",
+    );
+    expect(
+      urlRotaModo(
+        {
+          ...base,
           latitude: null,
           longitude: null,
           endereco: "R. Boris, 90",

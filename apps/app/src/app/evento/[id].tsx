@@ -1,22 +1,46 @@
 import { t } from "@farol/i18n";
-import { radius, spacing } from "@farol/tokens/native";
+import { palette, radius, spacing } from "@farol/tokens/native";
 import { NativeUIProvider, Toggle } from "@farol/ui-native";
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useAgenda } from "../../agenda/AgendaProvider";
-import { mensagemConvite } from "../../agenda/convite";
+import {
+  conviteDoEvento,
+  linkDoEvento,
+  rotuloPreco,
+  rotulosDia,
+} from "../../agenda/compartilhar";
+import {
+  BotaoIcone,
+  BotaoPilula,
+  FolhaInferior,
+} from "../../agenda/componentes";
+import { useCores } from "../../agenda/cores";
 import {
   chaveEvento,
+  type DataEvento,
+  duracaoMinutos,
+  type Espaco,
   eventoJaIniciou,
   formatarData,
-  formatarDataLonga,
   type ModoRota,
-  urlConviteEvento,
+  rotuloDiaCompleto,
+  rotuloDuracao,
+  rotuloHora,
+  rotuloQuando,
   urlEventoInstitucional,
 } from "../../agenda/dados";
 import { distanciaEvento, formatarDistancia } from "../../agenda/distancia";
+import { Icone, type NomeIcone } from "../../agenda/icones";
 import {
   enviarAvaliacaoEvento,
   registrarEventoUso,
@@ -27,9 +51,226 @@ import {
   abrirComoChegar,
   abrirPagina,
   abrirRotaModo,
+  abrirWhatsApp,
+  compartilharMensagem,
+  copiarTexto,
+  textoEndereco,
 } from "../../agenda/links";
 import { localizacaoConhecida } from "../../agenda/localizacao";
-import { Acao, EstadoAgenda, Paragrafo, useCores } from "../../agenda/ui";
+import { Acao, EstadoAgenda, Paragrafo } from "../../agenda/ui";
+
+/** Aviso curto de "copiado": some sozinho e nunca dispara depois de sair da tela. */
+function useAvisoTemporario() {
+  const [aviso, setAviso] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return [
+    aviso,
+    (texto: string) => {
+      setAviso(texto);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setAviso(null), 2500);
+    },
+  ] as const;
+}
+
+function Selo({ icone, texto }: { icone: NomeIcone; texto: string }) {
+  const cores = useCores();
+  return (
+    <View
+      accessible
+      accessibilityLabel={texto}
+      style={{
+        minHeight: 32,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing["1"],
+        paddingHorizontal: spacing["3"],
+        borderRadius: radius["4xl"],
+        backgroundColor: cores.muted,
+      }}
+    >
+      <Icone nome={icone} cor={cores.mutedForeground} tamanho={16} />
+      <Text style={{ color: cores.foreground, fontSize: 14 }}>{texto}</Text>
+    </View>
+  );
+}
+
+function Bloco({
+  icone,
+  titulo,
+  children,
+}: {
+  icone?: NomeIcone;
+  titulo: string;
+  children: ReactNode;
+}) {
+  const cores = useCores();
+  return (
+    <View
+      style={{
+        gap: spacing["3"],
+        padding: spacing["4"],
+        borderRadius: radius["2xl"],
+        borderWidth: 1,
+        borderColor: cores.border,
+        backgroundColor: cores.card,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing["2"],
+        }}
+      >
+        {icone ? <Icone nome={icone} cor={cores.brandLink} /> : null}
+        <Text
+          accessibilityRole="header"
+          style={{ color: cores.brandInk, fontSize: 19, fontWeight: "800" }}
+        >
+          {titulo}
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function BotaoAcao({
+  icone,
+  rotulo,
+  aoPressionar,
+  ativo = false,
+}: {
+  icone: NomeIcone;
+  rotulo: string;
+  aoPressionar: () => void;
+  ativo?: boolean;
+}) {
+  const cores = useCores();
+  const frente = ativo ? cores.heroForeground : cores.brandLink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      accessibilityState={{ selected: ativo }}
+      onPress={aoPressionar}
+      style={{
+        flex: 1,
+        minHeight: 76,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: spacing["1"],
+        paddingHorizontal: spacing["1"],
+        borderRadius: radius["2xl"],
+        borderWidth: 1.5,
+        borderColor: cores.hero,
+        backgroundColor: ativo ? cores.hero : "transparent",
+      }}
+    >
+      <Icone nome={icone} cor={frente} tamanho={26} />
+      <Text
+        numberOfLines={2}
+        style={{
+          color: frente,
+          fontSize: 13,
+          fontWeight: "700",
+          textAlign: "center",
+        }}
+      >
+        {rotulo}
+      </Text>
+    </Pressable>
+  );
+}
+
+function OpcaoRota({
+  icone,
+  rotulo,
+  aoPressionar,
+}: {
+  icone: NomeIcone;
+  rotulo: string;
+  aoPressionar: () => void;
+}) {
+  const cores = useCores();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      onPress={aoPressionar}
+      style={{
+        flexGrow: 1,
+        flexBasis: "45%",
+        minHeight: 56,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing["3"],
+        paddingHorizontal: spacing["3"],
+        borderRadius: radius.xl,
+        borderWidth: 1.5,
+        borderColor: cores.hero,
+      }}
+    >
+      <Icone nome={icone} cor={cores.brandLink} tamanho={24} />
+      <Text
+        style={{
+          flex: 1,
+          color: cores.brandInk,
+          fontSize: 15,
+          fontWeight: "600",
+        }}
+      >
+        {rotulo}
+      </Text>
+      <Icone nome="abrirExterno" cor={cores.mutedForeground} tamanho={16} />
+    </Pressable>
+  );
+}
+
+function CanalConvite({
+  icone,
+  rotulo,
+  aoPressionar,
+  fundo,
+  frente,
+}: {
+  icone: NomeIcone;
+  rotulo: string;
+  aoPressionar: () => void;
+  fundo: string;
+  frente: string;
+}) {
+  const cores = useCores();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+      onPress={aoPressionar}
+      style={{ flex: 1, alignItems: "center", gap: spacing["2"] }}
+    >
+      <View
+        style={{
+          width: 56,
+          height: 56,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 28,
+          backgroundColor: fundo,
+        }}
+      >
+        <Icone nome={icone} cor={frente} tamanho={26} />
+      </View>
+      <Text style={{ color: cores.foreground, fontSize: 13 }}>{rotulo}</Text>
+    </Pressable>
+  );
+}
 
 function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
   const cores = useCores();
@@ -100,14 +341,14 @@ function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
                     justifyContent: "center",
                     borderRadius: radius.md,
                     borderWidth: 1,
-                    borderColor: ativo ? cores.primary : cores.border,
-                    backgroundColor: ativo ? cores.primary : cores.card,
+                    borderColor: ativo ? cores.hero : cores.border,
+                    backgroundColor: ativo ? cores.hero : cores.card,
                     paddingHorizontal: spacing["3"],
                   }}
                 >
                   <Text
                     style={{
-                      color: ativo ? cores.primaryForeground : cores.foreground,
+                      color: ativo ? cores.heroForeground : cores.foreground,
                       fontWeight: "700",
                       fontSize: 16,
                     }}
@@ -143,15 +384,15 @@ function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
                     justifyContent: "center",
                     borderRadius: radius["4xl"],
                     borderWidth: 1,
-                    borderColor: ativo ? cores.primary : cores.border,
-                    backgroundColor: ativo ? cores.primary : cores.card,
+                    borderColor: ativo ? cores.hero : cores.border,
+                    backgroundColor: ativo ? cores.hero : cores.card,
                     paddingHorizontal: spacing["3"],
                     paddingVertical: spacing["1"],
                   }}
                 >
                   <Text
                     style={{
-                      color: ativo ? cores.primaryForeground : cores.foreground,
+                      color: ativo ? cores.heroForeground : cores.foreground,
                       fontSize: 14,
                     }}
                   >
@@ -204,8 +445,12 @@ export default function DetalheEvento() {
   } = useAgenda();
   const cores = useCores();
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const evento = eventos.find((e) => e.id === Number(id));
   const usoRegistrado = useRef(false);
+  const [conviteAberto, setConviteAberto] = useState(false);
+  const [mensagem, setMensagem] = useState("");
+  const [aviso, mostrarAviso] = useAvisoTemporario();
 
   useEffect(() => {
     if (!evento || usoRegistrado.current) return;
@@ -223,8 +468,55 @@ export default function DetalheEvento() {
     }
   }, [evento, src, polo]);
 
+  const salvo = evento ? favoritos.includes(chaveEvento(evento)) : false;
+  const alternarSalvo = () => {
+    if (evento && favoritosProntos && !salvando)
+      void favoritar(chaveEvento(evento));
+  };
+  const datas = evento
+    ? [...evento.datas].sort(
+        (a, b) => Date.parse(a.inicio) - Date.parse(b.inicio),
+      )
+    : [];
+  // A data do cartão é a próxima que ainda não terminou; sem nenhuma, a mais recente da lista.
+  const agoraMs = Date.now();
+  const dataPrincipal: DataEvento | undefined =
+    datas.find((d) => Date.parse(d.fim ?? d.inicio) >= agoraMs) ??
+    datas[datas.length - 1];
+
+  function abrirConvite() {
+    if (!evento) return;
+    setMensagem(conviteDoEvento(evento, dataPrincipal, sitesPorFonte));
+    setConviteAberto(true);
+  }
   const cabecalho = (
-    <Stack.Screen options={{ headerShown: true, title: t("detalhe.titulo") }} />
+    <Stack.Screen
+      options={{
+        headerShown: true,
+        title: t("detalhe.titulo"),
+        headerRight: evento
+          ? () => (
+              <View style={{ flexDirection: "row" }}>
+                <BotaoIcone
+                  icone="compartilhar"
+                  rotulo={t("detalhe.compartilhar")}
+                  aoPressionar={abrirConvite}
+                  cor={cores.foreground}
+                />
+                <BotaoIcone
+                  icone={salvo ? "coracaoCheio" : "coracao"}
+                  rotulo={
+                    salvo ? t("detalhe.desfavoritar") : t("detalhe.favoritar")
+                  }
+                  aoPressionar={alternarSalvo}
+                  cor={salvo ? cores.destructive : cores.foreground}
+                  selecionado={salvo}
+                />
+              </View>
+            )
+          : undefined,
+      }}
+    />
   );
   if (!evento)
     return (
@@ -242,65 +534,75 @@ export default function DetalheEvento() {
         ) : null}
       </View>
     );
-  const salvo = favoritos.includes(chaveEvento(evento));
-  const datas = [...evento.datas].sort(
-    (a, b) => Date.parse(a.inicio) - Date.parse(b.inicio),
-  );
+
   const urlFonte = urlEventoInstitucional(evento, sitesPorFonte);
-  const urlConvite = urlConviteEvento(
-    evento,
-    sitesPorFonte,
-    process.env.EXPO_PUBLIC_WEB_URL,
-  );
-  const primeiraData = datas[0];
-  const espacoPrincipal = primeiraData?.espaco ?? null;
+  const espacoPrincipal: Espaco | null = dataPrincipal?.espaco ?? null;
   const origemConhecida = localizacaoConhecida();
   const distancia =
-    espacoPrincipal && origemConhecida
-      ? distanciaEvento(evento, origemConhecida)
+    espacoPrincipal && origemConhecida && dataPrincipal
+      ? distanciaEvento({ ...evento, datas: [dataPrincipal] }, origemConhecida)
       : null;
-  const convite = mensagemConvite(t("detalhe.compartilharChamada"), [
-    primeiraData
-      ? t("detalhe.compartilharQuando", {
-          quando: formatarData(primeiraData.inicio),
-          nome: evento.nome,
-        })
-      : evento.nome,
-    primeiraData?.espaco
-      ? t("detalhe.compartilharLocal", { local: primeiraData.espaco.nome })
-      : null,
-    primeiraData
-      ? t("detalhe.compartilharIngresso", {
-          ingresso:
-            primeiraData.gratuito === true
-              ? t("agenda.gratuito")
-              : (primeiraData.preco ?? t("detalhe.semPreco")),
-        })
-      : null,
-    urlConvite,
-    t("detalhe.compartilharAssinatura"),
-  ]);
-  const modosRota: { modo: ModoRota; label: string }[] = [
-    { modo: "walking", label: t("detalhe.rotaPe") },
-    { modo: "transit", label: t("detalhe.rotaOnibus") },
-    { modo: "driving", label: t("detalhe.rotaCarro") },
+  const categorias = evento.categorias.map((c) => c.categorias.nome);
+  const minutos = dataPrincipal
+    ? duracaoMinutos(dataPrincipal.inicio, dataPrincipal.fim)
+    : null;
+  const horario = dataPrincipal
+    ? [
+        t("detalhe.inicioHora", { hora: rotuloHora(dataPrincipal.inicio) }),
+        minutos !== null && dataPrincipal.fim
+          ? `${t("detalhe.duracao", { valor: rotuloDuracao(minutos) })} (${t("detalhe.ateHora", { hora: rotuloHora(dataPrincipal.fim) })})`
+          : dataPrincipal.fim
+            ? t("detalhe.fim", { data: formatarData(dataPrincipal.fim) })
+            : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  const modosRota: { modo: ModoRota; icone: NomeIcone; label: string }[] = [
+    { modo: "driving", icone: "carro", label: t("detalhe.rotaCarro") },
+    { modo: "transit", icone: "onibus", label: t("detalhe.rotaOnibus") },
+    {
+      modo: "bicycling",
+      icone: "bicicleta",
+      label: t("detalhe.rotaBicicleta"),
+    },
+    { modo: "walking", icone: "aPe", label: t("detalhe.rotaPe") },
   ];
-  function acionarRota(modo: ModoRota) {
+  function registrarRota() {
     if (!espacoPrincipal || !evento) return;
     void registrarEventoUso({
       tipo: "rota",
       eventoId: evento.id,
       polo: espacoPrincipal.nome,
     });
+  }
+  function acionarRota(modo: ModoRota) {
+    if (!espacoPrincipal) return;
+    registrarRota();
     void abrirRotaModo(espacoPrincipal, modo);
   }
-  async function compartilhar() {
-    try {
-      await Share.share({ message: convite });
-    } catch {
-      Alert.alert(t("detalhe.compartilhar"), t("detalhe.falhaLink"));
-    }
+  async function copiarEndereco() {
+    if (espacoPrincipal && (await copiarTexto(textoEndereco(espacoPrincipal))))
+      mostrarAviso("endereco");
   }
+  async function copiarLink() {
+    const texto = linkDoEvento(
+      evento as NonNullable<typeof evento>,
+      sitesPorFonte,
+    );
+    if (await copiarTexto(texto ?? mensagem)) mostrarAviso("convite");
+  }
+  const quandoCurto = dataPrincipal
+    ? rotuloQuando(
+        dataPrincipal.inicio,
+        dataPrincipal.fim,
+        new Date(),
+        rotulosDia(),
+      )
+    : t("detalhe.semDatas");
+  const gratuito = dataPrincipal?.gratuito === true;
+  const larguraImagem = width - spacing["4"] * 2;
+
   return (
     <>
       {cabecalho}
@@ -319,135 +621,302 @@ export default function DetalheEvento() {
             contentFit="contain"
             accessibilityLabel={evento.nome}
             style={{
-              height: 250,
-              borderRadius: radius.md,
+              height: Math.min(larguraImagem * 0.62, 280),
+              borderRadius: radius["2xl"],
               backgroundColor: cores.muted,
             }}
           />
         ) : null}
-        <Text
-          accessibilityRole="header"
-          style={{ color: cores.foreground, fontSize: 26, fontWeight: "700" }}
-        >
-          {evento.nome}
-        </Text>
-        <Text style={{ color: cores.primary, fontSize: 16 }}>
-          {evento.categorias.map((c) => c.categorias.nome).join(" · ")}
-        </Text>
-        {primeiraData ? (
-          <View
-            accessible
-            accessibilityLabel={[
-              formatarDataLonga(primeiraData.inicio),
-              primeiraData.gratuito === true
-                ? t("agenda.gratuito")
-                : (primeiraData.preco ?? t("detalhe.semPreco")),
-              primeiraData.espaco?.nome ?? t("detalhe.semEspaco"),
-              evento.classificacao_etaria
-                ? t("detalhe.classificacao", {
-                    valor: evento.classificacao_etaria,
-                  })
-                : "",
-            ]
-              .filter(Boolean)
-              .join(", ")}
-            style={{
-              padding: spacing["3"],
-              gap: spacing["2"],
-              backgroundColor: cores.muted,
-              borderRadius: radius.md,
-            }}
-          >
+        <View style={{ gap: spacing["1"] }}>
+          {categorias.length ? (
             <Text
-              accessibilityRole="header"
               style={{
-                color: cores.highlight,
-                fontSize: 19,
-                fontWeight: "700",
+                color: cores.brandLink,
+                fontSize: 13,
+                fontWeight: "800",
+                letterSpacing: 0.5,
+                textTransform: "uppercase",
               }}
             >
-              {formatarDataLonga(primeiraData.inicio)}
+              {categorias.join(" · ")}
             </Text>
-            {primeiraData.fim ? (
-              <Paragrafo>
-                {t("detalhe.fim", { data: formatarData(primeiraData.fim) })}
-              </Paragrafo>
-            ) : null}
-            <Paragrafo>
-              {primeiraData.gratuito === true
-                ? t("agenda.gratuito")
-                : (primeiraData.preco ?? t("detalhe.semPreco"))}
-            </Paragrafo>
-            <Paragrafo>
-              {[primeiraData.espaco?.nome, primeiraData.espaco?.municipio]
-                .filter(Boolean)
-                .join(" · ") || t("detalhe.semEspaco")}
-            </Paragrafo>
-            {distancia !== null ? (
-              <Paragrafo>{formatarDistancia(distancia)}</Paragrafo>
+          ) : null}
+          <Text
+            accessibilityRole="header"
+            style={{ color: cores.brandInk, fontSize: 26, fontWeight: "800" }}
+          >
+            {evento.nome}
+          </Text>
+        </View>
+        {minutos !== null || evento.classificacao_etaria ? (
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: spacing["2"],
+            }}
+          >
+            {minutos !== null ? (
+              <Selo
+                icone="relogio"
+                texto={t("detalhe.chipDuracao", {
+                  valor: rotuloDuracao(minutos),
+                })}
+              />
             ) : null}
             {evento.classificacao_etaria ? (
-              <Paragrafo>
-                {t("detalhe.classificacao", {
+              <Selo
+                icone="info"
+                texto={t("detalhe.classificacao", {
                   valor: evento.classificacao_etaria,
                 })}
-              </Paragrafo>
+              />
             ) : null}
-            {espacoPrincipal ? (
-              <View style={{ gap: spacing["2"] }}>
+          </View>
+        ) : null}
+
+        {dataPrincipal ? (
+          <View
+            style={{
+              gap: spacing["3"],
+              padding: spacing["4"],
+              borderRadius: radius["2xl"],
+              borderWidth: 1,
+              borderColor: cores.border,
+              backgroundColor: cores.card,
+            }}
+          >
+            <View
+              accessible
+              accessibilityLabel={`${rotuloDiaCompleto(dataPrincipal.inicio)}. ${horario}`}
+              style={{ flexDirection: "row", gap: spacing["3"] }}
+            >
+              <Icone nome="relogio" cor={cores.brandLink} tamanho={24} />
+              <View style={{ flex: 1, gap: spacing["1"] }}>
                 <Text
                   accessibilityRole="header"
                   style={{
-                    color: cores.foreground,
-                    fontSize: 16,
-                    fontWeight: "600",
+                    color: cores.brandInk,
+                    fontSize: 18,
+                    fontWeight: "800",
                   }}
                 >
-                  {t("detalhe.rotasTitulo")}
+                  {rotuloDiaCompleto(dataPrincipal.inicio)}
                 </Text>
-                <Acao
-                  label={t("detalhe.comoChegar", {
-                    nome: espacoPrincipal.nome,
-                  })}
-                  onPress={() => {
-                    void registrarEventoUso({
-                      tipo: "rota",
-                      eventoId: evento.id,
-                      polo: espacoPrincipal.nome,
-                    });
-                    void abrirComoChegar(espacoPrincipal);
+                <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+                  {horario}
+                </Text>
+              </View>
+            </View>
+            <View style={{ height: 1, backgroundColor: cores.border }} />
+            <Pressable
+              accessibilityRole={espacoPrincipal ? "button" : undefined}
+              accessibilityLabel={
+                espacoPrincipal
+                  ? t("detalhe.abrirEspaco", { nome: espacoPrincipal.nome })
+                  : t("detalhe.semEspaco")
+              }
+              disabled={!espacoPrincipal}
+              onPress={() => {
+                if (!espacoPrincipal) return;
+                router.push({
+                  pathname: "/espaco/[id]",
+                  params: { id: espacoPrincipal.id },
+                });
+              }}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing["3"],
+              }}
+            >
+              <Icone nome="local" cor={cores.brandLink} tamanho={24} />
+              <View style={{ flex: 1, gap: spacing["1"] }}>
+                <Text
+                  style={{
+                    color: cores.brandInk,
+                    fontSize: 17,
+                    fontWeight: "800",
                   }}
+                >
+                  {espacoPrincipal?.nome ?? t("detalhe.semEspaco")}
+                </Text>
+                {espacoPrincipal ? (
+                  <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+                    {[
+                      espacoPrincipal.endereco,
+                      espacoPrincipal.municipio,
+                      distancia !== null
+                        ? t("detalhe.distanciaDeVoce", {
+                            distancia: formatarDistancia(distancia),
+                          })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || t("detalhe.semEndereco")}
+                  </Text>
+                ) : null}
+              </View>
+              {espacoPrincipal ? (
+                <Icone nome="seta" cor={cores.mutedForeground} tamanho={18} />
+              ) : null}
+            </Pressable>
+          </View>
+        ) : (
+          <Paragrafo>{t("detalhe.semDatas")}</Paragrafo>
+        )}
+
+        <View style={{ flexDirection: "row", gap: spacing["3"] }}>
+          <BotaoAcao
+            icone={salvo ? "coracaoCheio" : "coracao"}
+            rotulo={salvo ? t("detalhe.acaoSalvo") : t("detalhe.acaoFavoritar")}
+            ativo={salvo}
+            aoPressionar={alternarSalvo}
+          />
+          {espacoPrincipal ? (
+            <BotaoAcao
+              icone="local"
+              rotulo={t("detalhe.acaoComoChegar")}
+              aoPressionar={() => {
+                registrarRota();
+                void abrirComoChegar(espacoPrincipal);
+              }}
+            />
+          ) : null}
+          <BotaoAcao
+            icone="compartilhar"
+            rotulo={t("detalhe.acaoChamar")}
+            aoPressionar={abrirConvite}
+          />
+        </View>
+
+        <Bloco icone="ingresso" titulo={t("detalhe.ingressosTitulo")}>
+          <Text
+            style={{
+              color: gratuito ? cores.freeForeground : cores.brandInk,
+              fontSize: gratuito || dataPrincipal?.preco ? 22 : 16,
+              fontWeight: "800",
+            }}
+          >
+            {rotuloPreco(dataPrincipal)}
+          </Text>
+          {urlFonte ? (
+            <>
+              <Text
+                style={{
+                  color: cores.foreground,
+                  fontSize: 15,
+                  fontWeight: "700",
+                }}
+              >
+                {t("detalhe.ondeComprar")}
+              </Text>
+              <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+                {t("detalhe.ondeComprarTexto")}
+              </Text>
+              <BotaoPilula
+                rotulo={t("detalhe.fonte")}
+                variante="secundario"
+                aoPressionar={() => void abrirPagina(urlFonte)}
+              />
+            </>
+          ) : null}
+        </Bloco>
+
+        {espacoPrincipal ? (
+          <Bloco icone="local" titulo={t("detalhe.rotasTitulo")}>
+            <Text style={{ color: cores.foreground, fontSize: 15 }}>
+              {[
+                espacoPrincipal.nome,
+                espacoPrincipal.endereco,
+                espacoPrincipal.municipio,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            <Text
+              style={{
+                color: cores.foreground,
+                fontSize: 15,
+                fontWeight: "700",
+              }}
+            >
+              {t("detalhe.comoQuerChegar")}
+            </Text>
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: spacing["2"],
+              }}
+            >
+              {modosRota.map(({ modo, icone, label }) => (
+                <OpcaoRota
+                  key={modo}
+                  icone={icone}
+                  rotulo={label}
+                  aoPressionar={() => acionarRota(modo)}
                 />
-                {modosRota.map(({ modo, label }) => (
-                  <Acao
-                    key={modo}
-                    label={label}
-                    onPress={() => acionarRota(modo)}
-                  />
-                ))}
-                <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
-                  {t("detalhe.avisoUltimoOnibus")}
+              ))}
+            </View>
+            <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+              {t("detalhe.rotasAviso")}
+            </Text>
+            {dataPrincipal ? (
+              <View
+                style={{
+                  gap: spacing["1"],
+                  padding: spacing["3"],
+                  borderRadius: radius.xl,
+                  backgroundColor: cores.muted,
+                }}
+              >
+                <Text
+                  style={{
+                    color: cores.brandInk,
+                    fontSize: 15,
+                    fontWeight: "700",
+                  }}
+                >
+                  {rotuloDiaCompleto(dataPrincipal.inicio)}
+                </Text>
+                <Text style={{ color: cores.foreground, fontSize: 14 }}>
+                  {[
+                    t("detalhe.inicioHora", {
+                      hora: rotuloHora(dataPrincipal.inicio),
+                    }),
+                    dataPrincipal.fim
+                      ? t("detalhe.fimPrevisto", {
+                          hora: rotuloHora(dataPrincipal.fim),
+                        })
+                      : null,
+                    t("detalhe.planejarIdaVolta"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </Text>
               </View>
             ) : null}
-          </View>
+            <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+              {t("detalhe.avisoUltimoOnibus")}
+            </Text>
+            <BotaoPilula
+              rotulo={
+                aviso === "endereco"
+                  ? t("detalhe.enderecoCopiadoRotulo")
+                  : t("detalhe.copiarEndereco")
+              }
+              variante="secundario"
+              aoPressionar={() => void copiarEndereco()}
+            />
+          </Bloco>
         ) : (
-          <Paragrafo>
-            {evento.classificacao_etaria
-              ? t("detalhe.classificacao", {
-                  valor: evento.classificacao_etaria,
-                })
-              : t("detalhe.semClassificacao")}
-          </Paragrafo>
+          <Paragrafo>{t("detalhe.semCoordenadas")}</Paragrafo>
         )}
-        <Acao
-          label={salvo ? t("detalhe.desfavoritar") : t("detalhe.favoritar")}
-          disabled={!favoritosProntos || salvando}
-          onPress={() => void favoritar(chaveEvento(evento))}
-        />
+
         <Text
           accessibilityRole="header"
-          style={{ fontSize: 20, color: cores.foreground, fontWeight: "600" }}
+          style={{ color: cores.brandInk, fontSize: 20, fontWeight: "800" }}
         >
           {t("detalhe.descricao")}
         </Text>
@@ -456,78 +925,218 @@ export default function DetalheEvento() {
             evento.descricao_curta ||
             t("detalhe.semDescricao")}
         </Paragrafo>
+
         <Text
           accessibilityRole="header"
-          style={{ fontSize: 20, color: cores.foreground, fontWeight: "600" }}
+          style={{ color: cores.brandInk, fontSize: 20, fontWeight: "800" }}
         >
-          {t("detalhe.programacao")}
+          {t("detalhe.acessibilidadeTitulo")}
         </Text>
-        {!datas.length ? <Paragrafo>{t("detalhe.semDatas")}</Paragrafo> : null}
-        {datas.map((data) => (
+        {espacoPrincipal?.acessibilidade_fisica.length ? (
           <View
-            key={data.id}
             style={{
-              padding: spacing["3"],
+              flexDirection: "row",
+              flexWrap: "wrap",
               gap: spacing["2"],
-              backgroundColor: cores.muted,
-              borderRadius: radius.md,
             }}
           >
-            <Text
-              style={{
-                color: cores.highlight,
-                fontSize: 18,
-                fontWeight: "600",
-              }}
-            >
-              {formatarData(data.inicio)}
-            </Text>
-            {data.fim ? (
-              <Paragrafo>
-                {t("detalhe.fim", { data: formatarData(data.fim) })}
-              </Paragrafo>
-            ) : null}
-            <Paragrafo>
-              {data.gratuito === true
-                ? t("agenda.gratuito")
-                : (data.preco ?? t("detalhe.semPreco"))}
-            </Paragrafo>
-            <Paragrafo>{data.espaco?.nome ?? t("detalhe.semEspaco")}</Paragrafo>
-            {data.espaco ? (
-              <>
-                <Paragrafo>
-                  {data.espaco.endereco ||
-                    data.espaco.municipio ||
-                    t("detalhe.semEndereco")}
-                </Paragrafo>
-                <Acao
-                  label={t("detalhe.abrirEspaco", { nome: data.espaco.nome })}
-                  onPress={() => {
-                    if (!data.espaco) return;
-                    router.push({
-                      pathname: "/espaco/[id]",
-                      params: { id: data.espaco.id },
-                    });
-                  }}
-                />
-              </>
-            ) : null}
+            {espacoPrincipal.acessibilidade_fisica.map((recurso) => (
+              <Selo key={recurso} icone="acessivel" texto={recurso} />
+            ))}
           </View>
-        ))}
+        ) : (
+          <Paragrafo>{t("detalhe.semRecursos")}</Paragrafo>
+        )}
+
+        {datas.length > 1 ? (
+          <>
+            <Text
+              accessibilityRole="header"
+              style={{ color: cores.brandInk, fontSize: 20, fontWeight: "800" }}
+            >
+              {t("detalhe.programacao")}
+            </Text>
+            {datas.map((data) => (
+              <View
+                key={data.id}
+                style={{
+                  padding: spacing["3"],
+                  gap: spacing["1"],
+                  backgroundColor: cores.muted,
+                  borderRadius: radius.xl,
+                }}
+              >
+                <Text
+                  style={{
+                    color: cores.brandLink,
+                    fontSize: 17,
+                    fontWeight: "700",
+                  }}
+                >
+                  {formatarData(data.inicio)}
+                </Text>
+                {data.fim ? (
+                  <Paragrafo>
+                    {t("detalhe.fim", { data: formatarData(data.fim) })}
+                  </Paragrafo>
+                ) : null}
+                <Paragrafo>
+                  {[
+                    data.espaco?.nome ?? t("detalhe.semEspaco"),
+                    rotuloPreco(data),
+                  ].join(" · ")}
+                </Paragrafo>
+                {data.espaco ? (
+                  <Acao
+                    label={t("detalhe.abrirEspaco", { nome: data.espaco.nome })}
+                    onPress={() => {
+                      if (!data.espaco) return;
+                      router.push({
+                        pathname: "/espaco/[id]",
+                        params: { id: data.espaco.id },
+                      });
+                    }}
+                  />
+                ) : null}
+              </View>
+            ))}
+          </>
+        ) : null}
+
         {eventoJaIniciou(evento) ? (
           <AvaliacaoEvento eventoId={evento.id} />
         ) : null}
-        <Acao
-          label={t("detalhe.compartilhar")}
-          onPress={() => void compartilhar()}
-        />
-        {urlFonte ? (
-          <Acao
-            label={t("detalhe.fonte")}
-            onPress={() => void abrirPagina(urlFonte)}
-          />
-        ) : null}
       </ScrollView>
+
+      <FolhaInferior
+        visivel={conviteAberto}
+        titulo={t("detalhe.chamarTitulo")}
+        aoFechar={() => setConviteAberto(false)}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          style={{ flexShrink: 1 }}
+          contentContainerStyle={{ padding: spacing["4"], gap: spacing["4"] }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              gap: spacing["3"],
+              padding: spacing["3"],
+              borderRadius: radius.xl,
+              borderWidth: 1,
+              borderColor: cores.border,
+            }}
+          >
+            {evento.imagem_url ? (
+              <Image
+                source={{ uri: evento.imagem_url }}
+                contentFit="cover"
+                accessible={false}
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: radius.lg,
+                  backgroundColor: cores.muted,
+                }}
+              />
+            ) : null}
+            <View style={{ flex: 1, gap: spacing["1"] }}>
+              <Text
+                numberOfLines={2}
+                style={{
+                  color: cores.brandInk,
+                  fontSize: 16,
+                  fontWeight: "800",
+                }}
+              >
+                {evento.nome}
+              </Text>
+              <Text
+                style={{
+                  color: cores.brandLink,
+                  fontSize: 14,
+                  fontWeight: "600",
+                }}
+              >
+                {quandoCurto}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{ color: cores.mutedForeground, fontSize: 13 }}
+              >
+                {[espacoPrincipal?.nome, rotuloPreco(dataPrincipal)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </View>
+          </View>
+          <View style={{ gap: spacing["2"] }}>
+            <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+              {t("detalhe.mensagemEditavel")}
+            </Text>
+            <TextInput
+              accessibilityLabel={t("detalhe.mensagemEditavel")}
+              multiline
+              value={mensagem}
+              onChangeText={setMensagem}
+              style={{
+                minHeight: 152,
+                padding: spacing["3"],
+                borderRadius: radius.xl,
+                backgroundColor: cores.muted,
+                color: cores.foreground,
+                fontSize: 15,
+                textAlignVertical: "top",
+              }}
+            />
+          </View>
+          <Text
+            style={{
+              color: cores.foreground,
+              fontSize: 15,
+              fontWeight: "700",
+              textAlign: "center",
+            }}
+          >
+            {t("detalhe.ouEnviarPor")}
+          </Text>
+          <View style={{ flexDirection: "row" }}>
+            <CanalConvite
+              icone="conversa"
+              rotulo={t("detalhe.canalWhatsapp")}
+              fundo={palette.farol.green500}
+              frente={palette.neutral["0"]}
+              aoPressionar={() => void abrirWhatsApp(mensagem)}
+            />
+            <CanalConvite
+              icone="link"
+              rotulo={t("detalhe.canalCopiarLink")}
+              fundo={cores.muted}
+              frente={cores.brandLink}
+              aoPressionar={() => void copiarLink()}
+            />
+            <CanalConvite
+              icone="mais"
+              rotulo={t("detalhe.canalMais")}
+              fundo={cores.muted}
+              frente={cores.foreground}
+              aoPressionar={() => void compartilharMensagem(mensagem)}
+            />
+          </View>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{
+              minHeight: 20,
+              textAlign: "center",
+              color: cores.freeForeground,
+              fontSize: 14,
+            }}
+          >
+            {aviso === "convite" ? t("detalhe.linkCopiado") : ""}
+          </Text>
+        </ScrollView>
+      </FolhaInferior>
     </>
   );
 }
