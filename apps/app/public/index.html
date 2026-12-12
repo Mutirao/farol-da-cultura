@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>Farol da Cultura — agenda cultural do Ceará</title>
+    <meta name="description" content="Tudo o que acontece num lugar só: shows, teatro, exposições e feiras do Ceará, com data, local, preço e como chegar. Programação do Mapa Cultural do Ceará." />
+    <!-- Mesmas cores de packages/tokens (farol.blue500 e farol.cream); HTML estático não importa tokens. -->
+    <meta name="theme-color" content="#2054DC" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Farol" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Farol da Cultura" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Farol da Cultura — agenda cultural do Ceará" />
+    <meta property="og:description" content="Tudo o que acontece num lugar só: a agenda cultural do Ceará, com data, local, preço e como chegar." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        background-color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background-color: #0a0a0a;
+        }
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* As abas nativas viram uma pílula fixa no topo (CSS da biblioteca): em telas estreitas as
+         cinco abas não cabem com o espaçamento padrão e "Perfil" (termos, privacidade) sumiria. */
+      @media (max-width: 480px) {
+        /* biome-ignore lint/complexity/noImportantStyles: o CSS da biblioteca carrega depois deste e vence por ordem */
+        [class*="navigationMenuRoot"] { max-width: 98vw !important; }
+        /* biome-ignore lint/complexity/noImportantStyles: o CSS da biblioteca carrega depois deste e vence por ordem */
+        [class*="navigationMenuTrigger"] { padding: 0 11px !important; }
+        /* biome-ignore lint/complexity/noImportantStyles: o CSS da biblioteca carrega depois deste e vence por ordem */
+        [class*="tabText"] { font-size: 14px !important; }
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Ative o JavaScript para usar o Farol da Cultura.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

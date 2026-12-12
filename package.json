@@ -14,7 +14,9 @@
     "build": "turbo run build",
     "check:tooling": "tsc -p tsconfig.tooling.json",
     "e2e:esqueleto": "node scripts/e2e/esqueleto.ts",
-    "painel:local": "node scripts/dev/painel-local.ts"
+    "painel:local": "node scripts/dev/painel-local.ts",
+    "web:verificar": "node scripts/web/verificar-supabase.ts",
+    "web:publicar": "node scripts/web/publicar.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",
