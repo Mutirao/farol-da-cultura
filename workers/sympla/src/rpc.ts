@@ -43,26 +43,57 @@ export const Resultado = z.object({
 });
 export type Resultado = z.infer<typeof Resultado>;
 
-export interface Envio {
+export interface ConexaoServidor {
   url: URL;
   chave: string;
-  runKey: string;
-  eventos: EventoColetado[];
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
 }
 
+export interface Envio extends ConexaoServidor {
+  runKey: string;
+  eventos: EventoColetado[];
+}
+
 /** Erro da RPC sem eco da requisição: só status, código e mensagem do banco. */
-function descreverErro(status: number, corpo: string): string {
+function descreverErro(origem: string, status: number, corpo: string): string {
   try {
     const erro = JSON.parse(corpo) as { code?: unknown; message?: unknown };
     const code = typeof erro.code === "string" ? erro.code : "?";
     const message =
       typeof erro.message === "string" ? erro.message.slice(0, 300) : "";
-    return `registrar_coleta_minima respondeu ${status} (${code}): ${message}`;
+    return `${origem} respondeu ${status} (${code}): ${message}`;
   } catch {
-    return `registrar_coleta_minima respondeu ${status}`;
+    return `${origem} respondeu ${status}`;
   }
+}
+
+/** Chamada POST a uma RPC do PostgREST com a chave só nos cabeçalhos. */
+export async function chamarRpcPostgrest(
+  conexao: ConexaoServidor,
+  nome: string,
+  corpo: Record<string, unknown>,
+  timeoutPadraoMs = 15_000,
+): Promise<unknown> {
+  const resposta = await (conexao.fetch ?? globalThis.fetch)(
+    new URL(`/rest/v1/rpc/${nome}`, conexao.url),
+    {
+      method: "POST",
+      headers: {
+        apikey: conexao.chave,
+        authorization: `Bearer ${conexao.chave}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(corpo),
+      // Redirecionamento levaria a chave a outro destino: recusa.
+      redirect: "error",
+      signal: AbortSignal.timeout(conexao.timeoutMs ?? timeoutPadraoMs),
+    },
+  );
+  const texto = await resposta.text();
+  if (!resposta.ok)
+    throw new Error(descreverErro(nome, resposta.status, texto));
+  return JSON.parse(texto);
 }
 
 /**
@@ -73,26 +104,15 @@ export async function registrarColetaMinima(envio: Envio): Promise<Resultado> {
   if (envio.eventos.length === 0 || envio.eventos.length > MAX_EVENTOS) {
     throw new Error(`lote precisa ter de 1 a ${MAX_EVENTOS} eventos`);
   }
-  const resposta = await (envio.fetch ?? globalThis.fetch)(
-    new URL("/rest/v1/rpc/registrar_coleta_minima", envio.url),
+  const resultado = await chamarRpcPostgrest(
+    envio,
+    "registrar_coleta_minima",
     {
-      method: "POST",
-      headers: {
-        apikey: envio.chave,
-        authorization: `Bearer ${envio.chave}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        p_run_key: envio.runKey,
-        p_source_slug: SOURCE_SLUG,
-        p_eventos: envio.eventos,
-      }),
-      // Redirecionamento levaria a chave a outro destino: recusa.
-      redirect: "error",
-      signal: AbortSignal.timeout(envio.timeoutMs ?? 60_000),
+      p_run_key: envio.runKey,
+      p_source_slug: SOURCE_SLUG,
+      p_eventos: envio.eventos,
     },
+    60_000,
   );
-  const corpo = await resposta.text();
-  if (!resposta.ok) throw new Error(descreverErro(resposta.status, corpo));
-  return Resultado.parse(JSON.parse(corpo));
+  return Resultado.parse(resultado);
 }

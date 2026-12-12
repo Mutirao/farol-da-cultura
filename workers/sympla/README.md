@@ -57,16 +57,50 @@ arquivo.
   evento; `1` nada gravado (nenhum evento interpretado, argumento inválido ou
   erro da RPC).
 
+## Rede: descoberta, amostra autorizada e coleta com lease
+
+Além de `coletar` (acima, só grava páginas de detalhe já baixadas), o pacote
+tem o caminho de rede do plano de crawlers
+([`docs/plans/2026-11-19-gitnexus-plan-crawler-quatro-fontes.md`](../../docs/plans/2026-11-19-gitnexus-plan-crawler-quatro-fontes.md)),
+sempre em modo fixture por padrão — nenhuma rede real acontece sem `--url`:
+
+```bash
+# Modo fixture (sem rede): manifesto JSON mapeia URL -> arquivo HTML local.
+node src/execucao.ts manifesto.json [--limite-paginas=N] [--limite-detalhes=N]
+
+# Tráfego vivo: exige --autorizado (confirma que a decisão humana do plano
+# §12 — contato/ToS/catálogo permitido por fonte — já foi resolvida fora
+# desta CLI). Ainda passa por um preflight de robots.txt antes de qualquer
+# GET de listagem/detalhe; 5xx ou inalcançável aborta sem enviar nada
+# (política conservadora, RFC 9309 §2.3.1.4) — não tenta de novo sozinho.
+node src/execucao.ts --url="https://www.sympla.com.br/eventos/fortaleza-ce" \
+  --autorizado [--limite-paginas=2] [--limite-detalhes=5] [--intervalo-ms=6000]
+```
+
+`execucao.ts` nunca grava: é só relatório (descoberta + detalhe), por isso é
+o caminho certo para a "amostra autorizada... sem gravação" do plano (C1.4).
+Depois da amostra, `coletar-rede.ts` encadeia concessão de lease
+(`conceder_execucao_coleta`) → raspagem → gravação protegida por lease
+(`registrar_coleta_com_lease`, que valida a lease antes de delegar a
+`registrar_coleta_minima`) → finalização (`finalizar_execucao_coleta`); hoje
+só em modo fixture (sem `--url` ainda — fica para depois do gate técnico
+C1.4 fechar com cobertura real):
+
+```bash
+pnpm --filter @farol/sympla coletar-rede manifesto.json
+```
+
 ## Testes
 
 ```bash
 pnpm --filter @farol/sympla test       # parser, normalização, cliente, sem rede
-pnpm supabase test db                  # a RPC (supabase/tests/006_coleta_minima.test.sql)
+pnpm supabase test db                  # as RPCs (006_coleta_minima, 011_crawler_job)
 ```
 
 ## Limites
 
 - Só a fonte `sympla` e o recorte de Fortaleza (piloto). Outra fonte ou cidade
   exige conector, fixture e testes próprios (U2.7).
-- Sem listagem, paginação, retry nem agendamento (U2.5/U2.6).
+- `coletar-rede.ts` (gravação) só aceita manifesto fixture — tráfego vivo com
+  gravação fica para depois do gate técnico C1.4 (ver seção de rede acima).
 - `normalized_title` segue o legado: título **mais** nome do local.

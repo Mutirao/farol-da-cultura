@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "coletar": "node src/coletar.ts",
+    "coletar-rede": "node src/coletar-rede.ts",
+    "raspar": "node src/execucao.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
