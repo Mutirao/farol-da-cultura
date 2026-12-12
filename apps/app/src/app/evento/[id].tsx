@@ -23,6 +23,7 @@ import {
   BotaoIcone,
   BotaoPilula,
   FolhaInferior,
+  TituloPagina,
 } from "../../agenda/componentes";
 import { useCores } from "../../agenda/cores";
 import {
@@ -48,6 +49,7 @@ import {
   TEMAS_AVALIACAO,
   type TemaAvaliacao,
 } from "../../agenda/interacoes";
+import { COLUNA_MAX } from "../../agenda/layout";
 import {
   abrirComoChegar,
   abrirPagina,
@@ -607,17 +609,21 @@ export default function DetalheEvento() {
       )
     : t("detalhe.semDatas");
   const gratuito = dataPrincipal?.gratuito === true;
-  const larguraImagem = width - spacing["4"] * 2;
+  const larguraImagem = Math.min(width, COLUNA_MAX) - spacing["4"] * 2;
 
   return (
     <>
       {cabecalho}
+      <TituloPagina titulo={evento.nome} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           padding: spacing["4"],
           paddingBottom: spacing["10"],
           gap: spacing["4"],
+          width: "100%",
+          maxWidth: COLUNA_MAX,
+          alignSelf: "center",
         }}
         testID="evento-screen"
       >

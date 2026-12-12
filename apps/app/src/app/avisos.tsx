@@ -3,8 +3,10 @@ import { radius, spacing } from "@farol/tokens/native";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { TituloPagina } from "../agenda/componentes";
 import { formatarData } from "../agenda/dados";
 import { type AvisoPublico, buscarAvisosPublicos } from "../agenda/interacoes";
+import { COLUNA_MAX } from "../agenda/layout";
 import { Acao, Paragrafo, useCores } from "../agenda/ui";
 
 export default function Avisos() {
@@ -38,12 +40,16 @@ export default function Avisos() {
       <Stack.Screen
         options={{ headerShown: true, title: t("avisos.titulo") }}
       />
+      <TituloPagina titulo={t("avisos.titulo")} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           padding: spacing["4"],
           paddingBottom: spacing["10"],
           gap: spacing["4"],
+          width: "100%",
+          maxWidth: COLUNA_MAX,
+          alignSelf: "center",
         }}
         testID="avisos-screen"
       >

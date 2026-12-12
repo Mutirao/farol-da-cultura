@@ -3,6 +3,8 @@ import { spacing } from "@farol/tokens/native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, Text } from "react-native";
 import { useAgenda } from "../../agenda/AgendaProvider";
+import { TituloPagina } from "../../agenda/componentes";
+import { COLUNA_MAX } from "../../agenda/layout";
 import { abrirMapa, urlMapa } from "../../agenda/links";
 import { Acao, EstadoAgenda, Paragrafo, useCores } from "../../agenda/ui";
 
@@ -19,12 +21,16 @@ export default function DetalheEspaco() {
       <Stack.Screen
         options={{ headerShown: true, title: t("detalhe.espacoTitulo") }}
       />
+      <TituloPagina titulo={espaco?.nome ?? t("detalhe.espacoTitulo")} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           padding: spacing["4"],
           gap: spacing["4"],
           paddingBottom: spacing["10"],
+          width: "100%",
+          maxWidth: COLUNA_MAX,
+          alignSelf: "center",
         }}
         testID="espaco-screen"
       >

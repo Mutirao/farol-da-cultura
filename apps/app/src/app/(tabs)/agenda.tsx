@@ -10,6 +10,7 @@ import {
   type Filtros,
   filtrar,
   filtrosDeParametros,
+  formatarData,
   semAcento,
 } from "../../agenda/dados";
 import { ordenarPorPerto } from "../../agenda/distancia";
@@ -57,6 +58,7 @@ function AgendaConteudo({ params }: { params: Parametros }) {
     perto,
     setPerto,
     conferirOrigem,
+    atualizadaEm,
   } = useAgenda();
   const cores = useCores();
   // Filtros e ordenação vivem no contexto (o Mapa usa os mesmos): a rota os redefine
@@ -119,7 +121,11 @@ function AgendaConteudo({ params }: { params: Parametros }) {
           }
         />
         <Text style={{ color: cores.mutedForeground, fontSize: 12 }}>
-          {t("agenda.avisoFonteOficial")}
+          {atualizadaEm
+            ? t("agenda.avisoFonteAtualizada", {
+                quando: formatarData(atualizadaEm.toISOString()),
+              })
+            : t("agenda.avisoFonteOficial")}
         </Text>
       </View>
       <EstadoAgenda />

@@ -22,7 +22,7 @@ import {
   rotuloPreco,
   rotulosDia,
 } from "./compartilhar";
-import { BotaoIcone } from "./componentes";
+import { BotaoIcone, ColunaCentral, TituloPagina } from "./componentes";
 import { useCores } from "./cores";
 import {
   type DataEvento,
@@ -37,7 +37,7 @@ import {
   distanciaEvento,
   formatarDistancia,
 } from "./distancia";
-import { RESERVA_ABAS_WEB } from "./layout";
+import { COLUNA_MAX, RESERVA_ABAS_WEB } from "./layout";
 import { compartilharMensagem } from "./links";
 
 export { useCores } from "./cores";
@@ -61,20 +61,23 @@ export function Tela({
         backgroundColor: cores.background,
       }}
     >
-      <View style={{ padding: spacing["4"], gap: spacing["2"] }}>
-        <Text
-          accessibilityRole="header"
-          style={{ color: cores.brandInk, fontSize: 28, fontWeight: "800" }}
-        >
-          {titulo}
-        </Text>
-        {descricao ? (
-          <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
-            {descricao}
+      <TituloPagina titulo={titulo} />
+      <ColunaCentral style={{ flex: 1 }}>
+        <View style={{ padding: spacing["4"], gap: spacing["2"] }}>
+          <Text
+            accessibilityRole="header"
+            style={{ color: cores.brandInk, fontSize: 28, fontWeight: "800" }}
+          >
+            {titulo}
           </Text>
-        ) : null}
-      </View>
-      {children}
+          {descricao ? (
+            <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+              {descricao}
+            </Text>
+          ) : null}
+        </View>
+        {children}
+      </ColunaCentral>
     </SafeAreaView>
   );
 }
@@ -160,7 +163,7 @@ export function ListaEventos({
   const cores = useCores();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const largura = width - insets.left - insets.right;
+  const largura = Math.min(width - insets.left - insets.right, COLUNA_MAX);
   const renderItem = useCallback(
     (evento: Evento) => (
       <CartaoEvento

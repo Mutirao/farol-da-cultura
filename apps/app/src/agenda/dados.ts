@@ -315,6 +315,42 @@ export async function buscarInstanciasPublicas(
   return Object.fromEntries(lista.data.map((i) => [i.slug, i.site_url]));
 }
 
+/**
+ * Instante da última sincronização da agenda (RPC pública `agenda_atualizada_em`). Qualquer
+ * falha vira null: banco sem a migração (404), sem sincronização ainda ou rede fora não
+ * podem derrubar a agenda; a tela só deixa de mostrar a data.
+ */
+export async function buscarAtualizadaEm(
+  url: string | undefined,
+  chavePublica: string | undefined,
+  signal: AbortSignal,
+  buscar: (url: string, opcoes: RequestInit) => Promise<Response> = fetch,
+): Promise<Date | null> {
+  if (!url || !chavePublica) return null;
+  try {
+    const resposta = await buscar(
+      new URL("/rest/v1/rpc/agenda_atualizada_em", url).toString(),
+      {
+        method: "POST",
+        headers: {
+          apikey: chavePublica,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+        signal,
+      },
+    );
+    if (!resposta.ok) return null;
+    const bruto: unknown = await resposta.json();
+    if (typeof bruto !== "string") return null;
+    const instante = Date.parse(bruto);
+    return Number.isFinite(instante) ? new Date(instante) : null;
+  } catch {
+    return null;
+  }
+}
+
 const SELECAO =
   "id,fonte,id_externo,nome,descricao_curta,descricao_longa,classificacao_etaria,imagem_url,categorias:eventos_categorias(categorias(nome)),datas:eventos_datas(id,inicio,fim,preco,gratuito,espaco:espacos(id,nome,descricao,endereco,municipio,latitude,longitude,acessibilidade_fisica))";
 

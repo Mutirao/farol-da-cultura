@@ -22,6 +22,11 @@ function hostWebPublico(bruto: string | undefined): string | null {
 }
 const webHost = hostWebPublico(process.env.EXPO_PUBLIC_WEB_URL);
 
+// Creme da marca (`farol.cream` em packages/tokens). Este arquivo roda no carregador de config
+// do Expo/EAS, que não importa TypeScript do workspace; por isso o valor é repetido aqui.
+// biome-ignore lint/plugin: cor de marca duplicada de packages/tokens por limitação do carregador de config.
+const CREME = "#FDF3F1";
+
 const config: ExpoConfig = {
   name: selected.name,
   slug: "farol-da-cultura",
@@ -31,7 +36,8 @@ const config: ExpoConfig = {
   platforms: ["ios", "android", "web"],
   // SPA: um index.html servido com fallback, como o painel. A agenda é buscada
   // no cliente e /evento/[id] é dinâmico; pré-renderizar (static) não traria dados.
-  web: { output: "single" },
+  // O HTML (título, idioma, descrição, ícones e tags de compartilhamento) vem de public/index.html.
+  web: { output: "single", favicon: "./assets/images/favicon.png" },
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: selected.id,
@@ -39,10 +45,17 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: selected.id,
     supportsTablet: true,
+    // Só HTTPS padrão do sistema: dispensa a pergunta de exportação de criptografia a cada envio.
+    infoPlist: { ITSAppUsesNonExemptEncryption: false },
     ...(webHost ? { associatedDomains: [`applinks:${webHost}`] } : {}),
   },
   android: {
     package: selected.id,
+    adaptiveIcon: {
+      foregroundImage: "./assets/images/adaptive-icon-foreground.png",
+      monochromeImage: "./assets/images/adaptive-icon-monochrome.png",
+      backgroundColor: CREME,
+    },
     ...(webHost
       ? {
           intentFilters: [
@@ -59,7 +72,28 @@ const config: ExpoConfig = {
         }
       : {}),
   },
-  plugins: ["expo-router", "expo-localization", "expo-dev-client"],
+  plugins: [
+    "expo-router",
+    "expo-localization",
+    "expo-dev-client",
+    [
+      // Sem a chave de uso, o iOS derruba o app ao pedir a localização (e a App Store recusa).
+      "expo-location",
+      {
+        locationWhenInUsePermission:
+          "O Farol usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada.",
+      },
+    ],
+    [
+      // Splash nativo com a marca (antes do app abrir); as boas-vindas do app vêm depois.
+      "expo-splash-screen",
+      {
+        image: "./assets/images/splash-icon.png",
+        imageWidth: 200,
+        backgroundColor: CREME,
+      },
+    ],
+  ],
   experiments: { typedRoutes: true, reactCompiler: true },
 };
 export default config;

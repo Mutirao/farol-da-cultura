@@ -3,6 +3,8 @@ import { colors, spacing } from "@farol/tokens/native";
 import Constants from "expo-constants";
 import { Stack } from "expo-router";
 import { ScrollView, Text, useColorScheme } from "react-native";
+import { TituloPagina } from "../agenda/componentes";
+import { COLUNA_MAX } from "../agenda/layout";
 
 export default function Sobre() {
   // Fundo e texto vêm do mesmo modo dos tokens, que têm o contraste testado.
@@ -19,9 +21,16 @@ export default function Sobre() {
           headerTintColor: cores.foreground,
         }}
       />
+      <TituloPagina titulo={t("sobre.titulo")} />
       <ScrollView
         style={{ backgroundColor: cores.background }}
-        contentContainerStyle={{ padding: spacing["4"], gap: spacing["3"] }}
+        contentContainerStyle={{
+          padding: spacing["4"],
+          gap: spacing["3"],
+          width: "100%",
+          maxWidth: COLUNA_MAX,
+          alignSelf: "center",
+        }}
         testID="sobre-screen"
       >
         <Text

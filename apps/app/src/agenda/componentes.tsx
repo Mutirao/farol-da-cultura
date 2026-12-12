@@ -1,19 +1,98 @@
 import { t } from "@farol/i18n";
 import { palette, radius, spacing } from "@farol/tokens/native";
+import Head from "expo-router/head";
 import { type ReactNode, useState } from "react";
 import {
   Modal,
+  Platform,
   Pressable,
+  type StyleProp,
   Text,
   TextInput,
   useWindowDimensions,
   View,
+  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCores } from "./cores";
 import { Icone, type NomeIcone } from "./icones";
+import { COLUNA_MAX } from "./layout";
+import { abrirPagina } from "./links";
+import { URL_PRIVACIDADE, URL_TERMOS } from "./paginas";
 
 const ALVO_MINIMO = 44;
+
+/** Coluna centralizada de largura máxima: em tela larga o conteúdo não estica de ponta a ponta. */
+export function ColunaCentral({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View
+      style={[
+        { width: "100%", maxWidth: COLUNA_MAX, alignSelf: "center" },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Título da aba/página do navegador (some fora da web); o do app já dá o nome ao final. */
+export function TituloPagina({ titulo }: { titulo: string }) {
+  return (
+    <Head>
+      {/* biome-ignore lint/correctness/noReactNativeRawText: <title> de expo-router/head é DOM (só web), não componente nativo. */}
+      <title>{`${titulo} \u00b7 ${t("sobre.nome")}`}</title>
+    </Head>
+  );
+}
+
+/** Rodapé só da web: termos, privacidade e a origem da programação (no app ficam no Perfil). */
+export function RodapeLegal() {
+  const cores = useCores();
+  if (Platform.OS !== "web") return null;
+  const links = [
+    { rotulo: t("conta.termos"), url: URL_TERMOS },
+    { rotulo: t("conta.privacidade"), url: URL_PRIVACIDADE },
+  ];
+  return (
+    <View style={{ gap: spacing["2"], padding: spacing["4"] }}>
+      <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+        {t("agenda.dados")}
+      </Text>
+      <View
+        style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing["4"] }}
+      >
+        {links.map(({ rotulo, url }) => (
+          <Pressable
+            key={url}
+            accessibilityRole="link"
+            accessibilityLabel={rotulo}
+            onPress={() => void abrirPagina(url)}
+            hitSlop={8}
+            style={{ minHeight: ALVO_MINIMO, justifyContent: "center" }}
+          >
+            <Text
+              style={{
+                color: cores.brandLink,
+                fontSize: 14,
+                fontWeight: "600",
+                textDecorationLine: "underline",
+              }}
+            >
+              {rotulo}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 /** Botão só de ícone com alvo de toque de 44 pt e rótulo para o leitor de tela. */
 export function BotaoIcone({
@@ -347,6 +426,9 @@ export function FolhaInferior({
         <View
           accessibilityViewIsModal
           style={{
+            width: "100%",
+            maxWidth: COLUNA_MAX,
+            alignSelf: "center",
             maxHeight: height * 0.9,
             backgroundColor: cores.background,
             borderTopLeftRadius: radius["3xl"],

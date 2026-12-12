@@ -68,6 +68,8 @@ export const resources = {
         semana: "Próximos 7 dias",
         mes: "Próximos 30 dias",
         filtrosAtivos: "Filtros ativos: {{resumo}}",
+        avisoFonteAtualizada:
+          "Programação sincronizada da fonte oficial (Mapas Culturais) em {{quando}}; alterações dependem da atualização oficial.",
         avisoFonteOficial:
           "Programação sincronizada da fonte oficial (Mapas Culturais); alterações dependem da atualização oficial.",
         categoria: "Linguagem cultural",
@@ -232,6 +234,12 @@ export const resources = {
         privacidadeAcao: "Abrir a Política de Privacidade no navegador",
         sobre: "Sobre o app",
         sobreAcao: "Abrir a tela Sobre o app",
+      },
+      naoEncontrada: {
+        titulo: "Página não encontrada",
+        texto:
+          "Este endereço não existe no Farol da Cultura. O link pode ter sido digitado errado ou ser antigo.",
+        inicio: "Ir para o início",
       },
       sobre: {
         titulo: "Sobre o app",

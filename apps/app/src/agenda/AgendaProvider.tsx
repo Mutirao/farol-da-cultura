@@ -14,6 +14,7 @@ import {
   agruparSeries,
   alternarFavoritoEvento,
   buscarAgenda,
+  buscarAtualizadaEm,
   buscarInstanciasPublicas,
   type Evento,
   type EventoSerie,
@@ -28,6 +29,7 @@ import { localizacaoConhecida, pedirLocalizacao } from "./localizacao";
 
 function useAgendaState() {
   const [registros, setRegistros] = useState<Evento[]>([]);
+  const [atualizadaEm, setAtualizadaEm] = useState<Date | null>(null);
   const [sitesPorFonte, setSitesPorFonte] =
     useState<Record<string, string>>(INSTANCIAS_PADRAO);
   const [carregando, setCarregando] = useState(true);
@@ -46,7 +48,7 @@ function useAgendaState() {
     setCarregando(true);
     setErro(null);
     try {
-      const [dados, instancias] = await Promise.all([
+      const [dados, instancias, atualizada] = await Promise.all([
         buscarAgenda(
           process.env.EXPO_PUBLIC_SUPABASE_URL,
           process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -57,10 +59,16 @@ function useAgendaState() {
           process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
           controller.signal,
         ).catch(() => INSTANCIAS_PADRAO),
+        buscarAtualizadaEm(
+          process.env.EXPO_PUBLIC_SUPABASE_URL,
+          process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+          controller.signal,
+        ),
       ]);
       if (requisicao.current === controller) {
         setRegistros(dados);
         setSitesPorFonte(instancias);
+        setAtualizadaEm(atualizada);
       }
     } catch (e) {
       if (requisicao.current === controller)
@@ -175,6 +183,7 @@ function useAgendaState() {
     eventos,
     eventoPorId,
     sitesPorFonte,
+    atualizadaEm,
     carregando,
     erro,
     recarregar,

@@ -18,6 +18,9 @@ import {
   BotaoPilula,
   CampoBusca,
   Chip,
+  ColunaCentral,
+  RodapeLegal,
+  TituloPagina,
   TituloSecao,
 } from "../../agenda/componentes";
 import { useCores } from "../../agenda/cores";
@@ -165,212 +168,219 @@ export default function Inicio() {
         keyboardShouldPersistTaps="handled"
         testID="inicio-screen"
       >
+        <TituloPagina titulo={t("tabs.inicio")} />
         <View
           style={{
             backgroundColor: cores.hero,
             paddingTop: spacing["2"] + RESERVA_ABAS_WEB,
             paddingBottom: spacing["4"],
-            gap: spacing["4"],
           }}
         >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingHorizontal: spacing["4"],
-            }}
-          >
-            <LogoFarol
-              variante="claro"
-              largura={112}
-              rotulo={t("sobre.nome")}
-            />
-            <BotaoIcone
-              icone="sino"
-              rotulo={t("home.avisosAcao")}
-              aoPressionar={() => router.push("/avisos")}
-              cor={cores.heroForeground}
-              tamanho={26}
-            />
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("home.localizacaoAcao")}
-            onPress={() => void ativarLocalizacao()}
-            style={{
-              minHeight: 44,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing["2"],
-              paddingHorizontal: spacing["4"],
-            }}
-          >
-            <Icone nome="local" cor={cores.sun} tamanho={24} />
-            <Text
-              numberOfLines={1}
+          <ColunaCentral style={{ gap: spacing["4"] }}>
+            <View
               style={{
-                flexShrink: 1,
-                color: cores.heroForeground,
-                fontSize: 17,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingHorizontal: spacing["4"],
               }}
             >
-              {origem ? (
-                lugar ? (
-                  <>
-                    {t("home.pertoDe")}{" "}
-                    <Text style={{ fontWeight: "800" }}>{lugar.nome}</Text>
-                  </>
-                ) : (
-                  t("home.pertoDeVoce")
-                )
-              ) : (
-                t("home.ativarLocalizacao")
-              )}
-            </Text>
-            <Icone nome="baixo" cor={cores.heroForeground} tamanho={18} />
-          </Pressable>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing["3"],
-              paddingHorizontal: spacing["4"],
-            }}
-          >
-            <CampoBusca
-              sobreAzul
-              valor={busca}
-              aoMudar={setBusca}
-              aoEnviar={() =>
-                abrirAgenda(busca.trim() ? { busca: busca.trim() } : {})
-              }
-              placeholder={t("home.buscarPlaceholder")}
-              rotulo={t("agenda.busca")}
-            />
+              <LogoFarol
+                variante="claro"
+                largura={112}
+                rotulo={t("sobre.nome")}
+              />
+              <BotaoIcone
+                icone="sino"
+                rotulo={t("home.avisosAcao")}
+                aoPressionar={() => router.push("/avisos")}
+                cor={cores.heroForeground}
+                tamanho={26}
+              />
+            </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t("home.filtrosAcao")}
-              onPress={() => abrirAgenda({ filtros: "1" })}
+              accessibilityLabel={t("home.localizacaoAcao")}
+              onPress={() => void ativarLocalizacao()}
               style={{
-                width: 52,
-                height: 52,
+                minHeight: 44,
+                flexDirection: "row",
                 alignItems: "center",
-                justifyContent: "center",
-                borderRadius: radius["2xl"],
-                backgroundColor: cores.sun,
+                gap: spacing["2"],
+                paddingHorizontal: spacing["4"],
               }}
             >
-              <Icone nome="filtros" cor={cores.sunForeground} tamanho={24} />
+              <Icone nome="local" cor={cores.sun} tamanho={24} />
+              <Text
+                numberOfLines={1}
+                style={{
+                  flexShrink: 1,
+                  color: cores.heroForeground,
+                  fontSize: 17,
+                }}
+              >
+                {origem ? (
+                  lugar ? (
+                    <>
+                      {t("home.pertoDe")}{" "}
+                      <Text style={{ fontWeight: "800" }}>{lugar.nome}</Text>
+                    </>
+                  ) : (
+                    t("home.pertoDeVoce")
+                  )
+                ) : (
+                  t("home.ativarLocalizacao")
+                )}
+              </Text>
+              <Icone nome="baixo" cor={cores.heroForeground} tamanho={18} />
             </Pressable>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-              gap: spacing["2"],
-              paddingHorizontal: spacing["4"],
-            }}
-          >
-            {atalhos.map((atalho) => (
-              <Chip
-                key={atalho.chave}
-                rotulo={atalho.rotulo}
-                aoPressionar={atalho.aoPressionar}
-                variante={atalho.destaque ? "destaque" : "sobreAzul"}
-              />
-            ))}
-          </ScrollView>
-        </View>
-        <FaixaGeometrica largura={width} />
-        <EstadoAgenda />
-
-        <View style={{ gap: spacing["2"], paddingTop: spacing["5"] }}>
-          <View style={{ paddingHorizontal: spacing["4"] }}>
-            <TituloSecao
-              titulo={origem ? t("home.hojeAmanhaPerto") : t("home.hojeAmanha")}
-              aoVerTudo={() =>
-                abrirAgenda({
-                  periodo: "hoje_amanha",
-                  ...(origem ? { ordem: "perto" } : {}),
-                })
-              }
-            />
-          </View>
-          {hojeAmanha.map((evento) => (
-            <CartaoEvento
-              key={evento.id}
-              evento={evento}
-              filtros={FILTROS_HOJE_AMANHA}
-              origem={origem}
-            />
-          ))}
-          {!hojeAmanha.length ? (
-            <View style={{ paddingHorizontal: spacing["4"] }}>
-              <Paragrafo>{t("home.semEventosHoje")}</Paragrafo>
-            </View>
-          ) : null}
-        </View>
-
-        <View style={{ gap: spacing["3"], paddingTop: spacing["5"] }}>
-          <View style={{ paddingHorizontal: spacing["4"] }}>
-            <TituloSecao
-              titulo={t("home.nesteFimDeSemana")}
-              aoVerTudo={() => abrirAgenda({ periodo: "fimdesemana" })}
-            />
-          </View>
-          {fimDeSemana.length ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
                 gap: spacing["3"],
                 paddingHorizontal: spacing["4"],
               }}
             >
-              {fimDeSemana.map((evento) => (
-                <CartaoCarrossel
-                  key={evento.id}
-                  evento={evento}
-                  filtros={FILTROS_FIM_DE_SEMANA}
-                  origem={origem}
-                  largura={larguraCarrossel}
+              <CampoBusca
+                sobreAzul
+                valor={busca}
+                aoMudar={setBusca}
+                aoEnviar={() =>
+                  abrirAgenda(busca.trim() ? { busca: busca.trim() } : {})
+                }
+                placeholder={t("home.buscarPlaceholder")}
+                rotulo={t("agenda.busca")}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("home.filtrosAcao")}
+                onPress={() => abrirAgenda({ filtros: "1" })}
+                style={{
+                  width: 52,
+                  height: 52,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: radius["2xl"],
+                  backgroundColor: cores.sun,
+                }}
+              >
+                <Icone nome="filtros" cor={cores.sunForeground} tamanho={24} />
+              </Pressable>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{
+                gap: spacing["2"],
+                paddingHorizontal: spacing["4"],
+              }}
+            >
+              {atalhos.map((atalho) => (
+                <Chip
+                  key={atalho.chave}
+                  rotulo={atalho.rotulo}
+                  aoPressionar={atalho.aoPressionar}
+                  variante={atalho.destaque ? "destaque" : "sobreAzul"}
                 />
               ))}
             </ScrollView>
-          ) : (
-            <View style={{ paddingHorizontal: spacing["4"] }}>
-              <Paragrafo>{t("home.semEventosFimDeSemana")}</Paragrafo>
-            </View>
-          )}
+          </ColunaCentral>
         </View>
+        <FaixaGeometrica largura={width} />
+        <ColunaCentral>
+          <EstadoAgenda />
 
-        <View style={{ gap: spacing["2"], paddingTop: spacing["5"] }}>
-          <View style={{ paddingHorizontal: spacing["4"] }}>
-            <TituloSecao titulo={t("home.naSuaAgenda")} />
-          </View>
-          {favoritosProntos && !naAgenda.length ? (
+          <View style={{ gap: spacing["2"], paddingTop: spacing["5"] }}>
             <View style={{ paddingHorizontal: spacing["4"] }}>
-              <Paragrafo>{t("home.semFavoritos")}</Paragrafo>
+              <TituloSecao
+                titulo={
+                  origem ? t("home.hojeAmanhaPerto") : t("home.hojeAmanha")
+                }
+                aoVerTudo={() =>
+                  abrirAgenda({
+                    periodo: "hoje_amanha",
+                    ...(origem ? { ordem: "perto" } : {}),
+                  })
+                }
+              />
             </View>
-          ) : null}
-          {naAgenda.map((evento) => (
-            <CartaoEvento
-              key={evento.id}
-              evento={evento}
-              filtros={filtrosIniciais}
-              origem={origem}
-            />
-          ))}
-          <View style={{ paddingHorizontal: spacing["4"] }}>
-            <BotaoPilula
-              rotulo={t("home.verAgenda")}
-              variante="secundario"
-              aoPressionar={() => abrirAgenda()}
-            />
+            {hojeAmanha.map((evento) => (
+              <CartaoEvento
+                key={evento.id}
+                evento={evento}
+                filtros={FILTROS_HOJE_AMANHA}
+                origem={origem}
+              />
+            ))}
+            {!hojeAmanha.length ? (
+              <View style={{ paddingHorizontal: spacing["4"] }}>
+                <Paragrafo>{t("home.semEventosHoje")}</Paragrafo>
+              </View>
+            ) : null}
           </View>
-        </View>
+
+          <View style={{ gap: spacing["3"], paddingTop: spacing["5"] }}>
+            <View style={{ paddingHorizontal: spacing["4"] }}>
+              <TituloSecao
+                titulo={t("home.nesteFimDeSemana")}
+                aoVerTudo={() => abrirAgenda({ periodo: "fimdesemana" })}
+              />
+            </View>
+            {fimDeSemana.length ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{
+                  gap: spacing["3"],
+                  paddingHorizontal: spacing["4"],
+                }}
+              >
+                {fimDeSemana.map((evento) => (
+                  <CartaoCarrossel
+                    key={evento.id}
+                    evento={evento}
+                    filtros={FILTROS_FIM_DE_SEMANA}
+                    origem={origem}
+                    largura={larguraCarrossel}
+                  />
+                ))}
+              </ScrollView>
+            ) : (
+              <View style={{ paddingHorizontal: spacing["4"] }}>
+                <Paragrafo>{t("home.semEventosFimDeSemana")}</Paragrafo>
+              </View>
+            )}
+          </View>
+
+          <View style={{ gap: spacing["2"], paddingTop: spacing["5"] }}>
+            <View style={{ paddingHorizontal: spacing["4"] }}>
+              <TituloSecao titulo={t("home.naSuaAgenda")} />
+            </View>
+            {favoritosProntos && !naAgenda.length ? (
+              <View style={{ paddingHorizontal: spacing["4"] }}>
+                <Paragrafo>{t("home.semFavoritos")}</Paragrafo>
+              </View>
+            ) : null}
+            {naAgenda.map((evento) => (
+              <CartaoEvento
+                key={evento.id}
+                evento={evento}
+                filtros={filtrosIniciais}
+                origem={origem}
+              />
+            ))}
+            <View style={{ paddingHorizontal: spacing["4"] }}>
+              <BotaoPilula
+                rotulo={t("home.verAgenda")}
+                variante="secundario"
+                aoPressionar={() => abrirAgenda()}
+              />
+            </View>
+          </View>
+          <RodapeLegal />
+        </ColunaCentral>
       </ScrollView>
     </SafeAreaView>
   );

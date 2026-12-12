@@ -5,6 +5,7 @@ import {
   aplicarData,
   aplicarPeriodo,
   buscarAgenda,
+  buscarAtualizadaEm,
   buscarInstanciasPublicas,
   chaveEvento,
   chipsDeFiltros,
@@ -262,6 +263,58 @@ describe("fronteira HTTP", () => {
       EventoSchema.parse({ ...evento, imagem_url: "javascript:alert(1)" })
         .imagem_url,
     ).toBeNull();
+  });
+});
+
+describe("última sincronização da agenda", () => {
+  const signal = new AbortController().signal;
+  const resposta = (corpo: unknown, ok = true) =>
+    Promise.resolve({ ok, json: async () => corpo } as Response);
+  it("lê o instante da RPC pública, sem chave secreta e com POST vazio", async () => {
+    const buscar = vi.fn<typeof fetch>(() =>
+      resposta("2030-01-10T08:17:03.5+00:00"),
+    );
+    const data = await buscarAtualizadaEm(
+      "https://x.supabase.co",
+      "chave-publica",
+      signal,
+      buscar,
+    );
+    expect(data?.toISOString()).toBe("2030-01-10T08:17:03.500Z");
+    const [url, opcoes] = buscar.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://x.supabase.co/rest/v1/rpc/agenda_atualizada_em");
+    expect(opcoes.method).toBe("POST");
+    expect(opcoes.body).toBe("{}");
+    expect(opcoes.headers).toMatchObject({ apikey: "chave-publica" });
+  });
+  it.each([
+    ["sem sincronização ainda (null)", () => resposta(null)],
+    ["banco sem a migração (404)", () => resposta({ code: "PGRST202" }, false)],
+    ["resposta que não é texto", () => resposta({ a: 1 })],
+    ["data inválida", () => resposta("ontem")],
+    ["rede fora", () => Promise.reject(new Error("rede"))],
+  ])("devolve null: %s", async (_nome, falha) => {
+    expect(
+      await buscarAtualizadaEm(
+        "https://x.supabase.co",
+        "k",
+        signal,
+        vi.fn<typeof fetch>(falha),
+      ),
+    ).toBeNull();
+  });
+  it("sem configuração não chama a rede", async () => {
+    const buscar = vi.fn<typeof fetch>();
+    expect(await buscarAtualizadaEm(undefined, "k", signal, buscar)).toBeNull();
+    expect(
+      await buscarAtualizadaEm(
+        "https://x.supabase.co",
+        undefined,
+        signal,
+        buscar,
+      ),
+    ).toBeNull();
+    expect(buscar).not.toHaveBeenCalled();
   });
 });
 
