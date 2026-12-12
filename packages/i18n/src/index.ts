@@ -50,6 +50,8 @@ export const resources = {
         limpar: "Limpar filtros",
         verEventos: "Ver {{count}} eventos",
         verEventoUm: "Ver 1 evento",
+        maisDataUm: "+1 data",
+        maisDatas: "+{{count}} datas",
         filtrosTitulo: "Filtros",
         filtrosAcaoContagem: "Filtros, {{count}} ativos",
         quando: "Quando",
@@ -213,6 +215,11 @@ export const resources = {
           "Nesta versão, o mapa abre no aplicativo de mapas do aparelho. O mapa dentro do Farol ainda depende da configuração do Google Maps.",
         vazio: "Nenhum espaço com localização na programação atual.",
         programacao: "{{count}} eventos neste espaço",
+        programacaoUm: "1 evento neste espaço",
+        resultados: "{{count}} espaços com eventos",
+        resultadoUm: "1 espaço com eventos",
+        verEspacos: "Ver {{count}} espaços",
+        verEspacoUm: "Ver 1 espaço",
       },
       // Rótulo visível e, em "...Acao", o que o leitor de tela anuncia.
       conta: {

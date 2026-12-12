@@ -72,6 +72,162 @@ export function urlRotaModo(espaco: Espaco, modo: ModoRota) {
 export const chaveEvento = (evento: Evento) =>
   `${evento.fonte}:${evento.id_externo}`;
 
+// ---- Séries: a fonte cria um registro por data; o app mostra um cartão com "+N datas" (E1.3) ----
+
+/** Evento que reúne os registros de uma mesma série; `membros` guarda os originais. */
+export type EventoSerie = Evento & { membros: Evento[] };
+
+const porInicio = (a: DataEvento, b: DataEvento) =>
+  Date.parse(a.inicio) - Date.parse(b.inicio);
+
+/**
+ * Registros com a mesma chave são a mesma série: mesma fonte, mesmo nome (sem acento,
+ * caixa ou espaços repetidos) e mesmo espaço na primeira data. Sem espaço na primeira
+ * data (ou sem nome) o registro nunca se une a outro: nome genérico não prova série.
+ */
+export function chaveSerie(evento: Evento): string | null {
+  const espaco = [...evento.datas].sort(porInicio)[0]?.espaco?.id;
+  const nome = semAcento(evento.nome).replace(/\s+/g, " ").trim();
+  return espaco === undefined || !nome
+    ? null
+    : `${evento.fonte}|${nome}|${espaco}`;
+}
+
+function proximoInicio(evento: Evento, agoraMs: number) {
+  let melhor = Number.POSITIVE_INFINITY;
+  for (const data of evento.datas) {
+    const fim = Date.parse(data.fim ?? data.inicio);
+    if (fim >= agoraMs) melhor = Math.min(melhor, Date.parse(data.inicio));
+  }
+  return melhor;
+}
+
+const ultimoInicioAte = (evento: Evento, limiteMs: number) =>
+  Math.max(
+    Number.NEGATIVE_INFINITY,
+    ...evento.datas
+      .map((d) => Date.parse(d.inicio))
+      .filter((t) => t <= limiteMs),
+  );
+
+/** Representante primeiro: quem tem a data em curso ou mais próxima; depois os encerrados, o mais recente antes. */
+function ordenarMembros(membros: Evento[], agoraMs: number) {
+  return [...membros].sort((a, b) => {
+    const pa = proximoInicio(a, agoraMs);
+    const pb = proximoInicio(b, agoraMs);
+    if (pa !== pb) return pa < pb ? -1 : 1;
+    const ua = ultimoInicioAte(a, Number.POSITIVE_INFINITY);
+    const ub = ultimoInicioAte(b, Number.POSITIVE_INFINITY);
+    return ua !== ub ? ub - ua : a.id - b.id;
+  });
+}
+
+const primeiroPreenchido = <T>(valores: (T | null)[]): T | null =>
+  valores.find((v): v is T => v !== null && v !== "") ?? null;
+
+function mesclarSerie(membros: Evento[]): EventoSerie {
+  const [representante] = membros;
+  if (!representante) throw new Error("série vazia");
+  const vistas = new Set<string>();
+  const datas = membros
+    .flatMap((m) => m.datas)
+    // A mesma sessão cadastrada duas vezes conta uma só.
+    .filter((d) => {
+      const chave = `${d.inicio}|${d.espaco?.id ?? ""}`;
+      if (vistas.has(chave)) return false;
+      vistas.add(chave);
+      return true;
+    })
+    .sort(porInicio);
+  const categorias = [
+    ...new Map(
+      membros.flatMap((m) => m.categorias).map((c) => [c.categorias.nome, c]),
+    ).values(),
+  ];
+  return {
+    ...representante,
+    datas,
+    categorias,
+    imagem_url: primeiroPreenchido(membros.map((m) => m.imagem_url)),
+    descricao_curta: primeiroPreenchido(membros.map((m) => m.descricao_curta)),
+    descricao_longa: primeiroPreenchido(membros.map((m) => m.descricao_longa)),
+    classificacao_etaria: primeiroPreenchido(
+      membros.map((m) => m.classificacao_etaria),
+    ),
+    membros,
+  };
+}
+
+/**
+ * Um evento por série, com as datas de todos os registros (ordenadas, sem repetir a mesma
+ * sessão) e `membros` com os registros originais. Quem não tem par volta igual, com
+ * `membros: [ele]`; a ordem de chegada se mantém.
+ */
+export function agruparSeries(
+  eventos: Evento[],
+  agora = new Date(),
+): EventoSerie[] {
+  const agoraMs = agora.getTime();
+  const grupos = new Map<string, Evento[]>();
+  const ordem: Evento[][] = [];
+  for (const evento of eventos) {
+    const chave = chaveSerie(evento);
+    const grupo = chave === null ? undefined : grupos.get(chave);
+    if (grupo) {
+      grupo.push(evento);
+      continue;
+    }
+    const novo = [evento];
+    ordem.push(novo);
+    if (chave !== null) grupos.set(chave, novo);
+  }
+  return ordem.map((membros) => {
+    const [unico] = membros;
+    return membros.length === 1 && unico
+      ? { ...unico, membros }
+      : mesclarSerie(ordenarMembros(membros, agoraMs));
+  });
+}
+
+/** Registros originais de um evento (ele mesmo, se não for série). */
+export const membrosDe = (evento: Evento): Evento[] =>
+  "membros" in evento && Array.isArray(evento.membros)
+    ? (evento.membros as Evento[])
+    : [evento];
+
+/** Chaves de favorito de todos os registros da série. */
+export const chavesDoEvento = (evento: Evento) =>
+  membrosDe(evento).map(chaveEvento);
+
+/** Salvo quando qualquer registro da série está nos favoritos (guardados antes do agrupamento). */
+export const eventoSalvo = (evento: Evento, favoritos: string[]) =>
+  chavesDoEvento(evento).some((chave) => favoritos.includes(chave));
+
+/** Salva o representante; se algum registro da série já estava salvo, remove todos. */
+export function alternarFavoritoEvento(
+  favoritos: string[],
+  evento: Evento,
+): string[] {
+  const chaves = chavesDoEvento(evento);
+  return chaves.some((chave) => favoritos.includes(chave))
+    ? favoritos.filter((chave) => !chaves.includes(chave))
+    : [...favoritos, chaveEvento(evento)];
+}
+
+/**
+ * Registro da série que já começou (o que começou há menos tempo): é a ele que a avaliação
+ * pós-evento se refere, pois o banco confere a data do registro recebido.
+ */
+export function membroIniciado(
+  evento: Evento,
+  agora = new Date(),
+): Evento | undefined {
+  const limite = agora.getTime();
+  return membrosDe(evento)
+    .filter((m) => eventoJaIniciou(m, agora))
+    .sort((a, b) => ultimoInicioAte(b, limite) - ultimoInicioAte(a, limite))[0];
+}
+
 export const InstanciaPublicaSchema = z.object({
   slug: z.string(),
   nome: z.string(),
@@ -265,7 +421,8 @@ export function limitesPeriodo(
     const inicio = hoje + ((6 - dow + 7) % 7) * dia;
     return [inicio, inicio + 2 * dia];
   }
-  return [hoje, Number.POSITIVE_INFINITY];
+  // "Próximos eventos": o que já terminou hoje não é próximo; o em andamento continua valendo.
+  return [agora.getTime(), Number.POSITIVE_INFINITY];
 }
 
 const periodosValidos = [
@@ -330,9 +487,8 @@ export function proximosFavoritos(
   limite: number,
   agora = new Date(),
 ): Evento[] {
-  const salvo = new Set(favoritos);
   return eventos
-    .filter((evento) => salvo.has(chaveEvento(evento)))
+    .filter((evento) => eventoSalvo(evento, favoritos))
     .flatMap((evento) => {
       const primeira = datasFiltradas(evento, filtrosIniciais, agora)[0];
       return primeira ? [{ evento, inicio: Date.parse(primeira.inicio) }] : [];
@@ -342,6 +498,9 @@ export function proximosFavoritos(
     .map(({ evento }) => evento);
 }
 
+/** Duração presumida de uma data sem hora de fim, só para saber se ainda está em curso. */
+export const DURACAO_SEM_FIM_MS = 2 * 3_600_000;
+
 export function datasFiltradas(
   evento: Evento,
   filtros: Filtros,
@@ -349,10 +508,16 @@ export function datasFiltradas(
 ): DataEvento[] {
   const [de0, ate] = limitesPeriodo(filtros.periodo, agora, filtros.data);
   const de = filtros.futuro ? Math.max(de0, agora.getTime()) : de0;
+  // Sem hora de fim, presume-se 2 h de duração só nas visões "a partir de agora"
+  // (próximos, hoje/amanhã): o que começou há pouco ainda está acontecendo.
+  const semFim =
+    !filtros.data && (filtros.futuro || filtros.periodo === "proximos")
+      ? DURACAO_SEM_FIM_MS
+      : 0;
   return evento.datas
     .filter((data) => {
       const inicio = Date.parse(data.inicio);
-      const fim = data.fim ? Date.parse(data.fim) : inicio;
+      const fim = data.fim ? Date.parse(data.fim) : inicio + semFim;
       return (
         inicio < ate &&
         fim >= de &&
@@ -414,6 +579,45 @@ export function correspondeBusca(texto: string, busca: string): boolean {
           distanciaAteUm(p.slice(0, token.length), token)),
     );
   });
+}
+
+/**
+ * Opções que existem nos eventos carregados, para a folha de filtros: categorias,
+ * dias (YYYY-MM-DD, do hoje em diante), municípios e recursos de acessibilidade.
+ */
+export function opcoesDeFiltros(eventos: Evento[], agora = new Date()) {
+  const espacos = eventos.flatMap((e) =>
+    e.datas.flatMap((d) => (d.espaco ? [d.espaco] : [])),
+  );
+  const hoje = diaLocalDe(agora.toISOString());
+  const porNome = (a: string, b: string) => a.localeCompare(b, "pt-BR");
+  return {
+    categorias: [
+      ...new Set(
+        eventos.flatMap((e) => e.categorias.map((c) => c.categorias.nome)),
+      ),
+    ].sort(porNome),
+    dias: [
+      ...new Set(
+        eventos.flatMap((e) => e.datas.map((d) => diaLocalDe(d.inicio))),
+      ),
+    ]
+      .filter((dia) => dia >= hoje)
+      .sort(),
+    // Mesmo município em grafias diferentes vira uma só opção.
+    municipios: [
+      ...new Map(
+        espacos.flatMap((e) =>
+          e.municipio
+            ? [[e.municipio.toLocaleLowerCase("pt-BR"), e.municipio] as const]
+            : [],
+        ),
+      ).values(),
+    ].sort(porNome),
+    recursos: [
+      ...new Set(espacos.flatMap((e) => e.acessibilidade_fisica)),
+    ].sort(porNome),
+  };
 }
 
 /** Categorias ativas: lista múltipla ou, por compatibilidade, a categoria única. */
@@ -591,6 +795,20 @@ export function rotuloDuracao(minutos: number): string {
   if (minutos < 60) return `${minutos} min`;
   const resto = minutos % 60;
   return `${Math.floor(minutos / 60)}h${resto ? String(resto).padStart(2, "0") : ""}`;
+}
+
+// ---- "N datas" no cartão (E1.3: uma linha por evento, avisa das demais datas) ----
+
+export type RotulosContagem = { um: string; varios: (n: number) => string };
+
+/** "+1 data" ou "+3 datas" quando o evento tem mais datas no filtro além da primeira. */
+export function rotuloMaisDatas(
+  datas: number,
+  rotulos: RotulosContagem,
+): string | null {
+  if (datas <= 1) return null;
+  const extras = datas - 1;
+  return extras === 1 ? rotulos.um : rotulos.varios(extras);
 }
 
 // ---- Chips de filtros ativos (Figma: "Fim de semana ×", "Até 5 km ×") ----

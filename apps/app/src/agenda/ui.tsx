@@ -16,14 +16,19 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useAgenda } from "./AgendaProvider";
-import { conviteDoEvento, rotuloPreco, rotulosDia } from "./compartilhar";
+import {
+  conviteDoEvento,
+  maisDatasDoEvento,
+  rotuloPreco,
+  rotulosDia,
+} from "./compartilhar";
 import { BotaoIcone } from "./componentes";
 import { useCores } from "./cores";
 import {
-  chaveEvento,
   type DataEvento,
   datasFiltradas,
   type Evento,
+  eventoSalvo,
   type Filtros,
   rotuloQuando,
 } from "./dados";
@@ -59,7 +64,7 @@ export function Tela({
       <View style={{ padding: spacing["4"], gap: spacing["2"] }}>
         <Text
           accessibilityRole="header"
-          style={{ color: cores.foreground, fontSize: 28, fontWeight: "700" }}
+          style={{ color: cores.brandInk, fontSize: 28, fontWeight: "800" }}
         >
           {titulo}
         </Text>
@@ -188,18 +193,18 @@ export function ListaEventos({
   );
 }
 
-/** Evento sem datas no filtro atual não aparece nas listas; esta é a data do cartão. */
-function dataDoCartao(evento: Evento, filtros: Filtros) {
-  return datasFiltradas(evento, filtros, new Date())[0];
-}
-
 function useAcoesDoEvento(evento: Evento) {
-  const { favoritos, favoritar, favoritosProntos, salvando, sitesPorFonte } =
-    useAgenda();
+  const {
+    favoritos,
+    favoritarEvento,
+    favoritosProntos,
+    salvando,
+    sitesPorFonte,
+  } = useAgenda();
   return {
-    salvo: favoritos.includes(chaveEvento(evento)),
+    salvo: eventoSalvo(evento, favoritos),
     alternarSalvo: () => {
-      if (favoritosProntos && !salvando) void favoritar(chaveEvento(evento));
+      if (favoritosProntos && !salvando) void favoritarEvento(evento);
     },
     compartilhar: (data: DataEvento | undefined) =>
       void compartilharMensagem(conviteDoEvento(evento, data, sitesPorFonte)),
@@ -223,7 +228,10 @@ export function CartaoEvento({
 }) {
   const cores = useCores();
   const { salvo, alternarSalvo, compartilhar } = useAcoesDoEvento(evento);
-  const data = dataDoCartao(evento, filtros);
+  // As datas do evento dentro do filtro atual: a primeira vai no cartão, as demais viram "+N datas".
+  const datas = datasFiltradas(evento, filtros, new Date());
+  const data = datas[0];
+  const maisDatas = maisDatasDoEvento(datas.length);
   const distancia = origem ? distanciaEvento(evento, origem) : null;
   const quando = data
     ? rotuloQuando(data.inicio, data.fim, new Date(), rotulosDia())
@@ -257,7 +265,7 @@ export function CartaoEvento({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${t("agenda.abrir", { nome: evento.nome })}. ${quando}. ${local}. ${rotuloPreco(data)}`}
+            accessibilityLabel={`${t("agenda.abrir", { nome: evento.nome })}. ${quando}${maisDatas ? `. ${maisDatas}` : ""}. ${local}. ${rotuloPreco(data)}`}
             style={{ flexDirection: "row", gap: spacing["3"] }}
           >
             {evento.imagem_url ? (
@@ -296,6 +304,11 @@ export function CartaoEvento({
               >
                 {quando}
               </Text>
+              {maisDatas ? (
+                <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
+                  {maisDatas}
+                </Text>
+              ) : null}
               <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
                 {local}
               </Text>
@@ -355,7 +368,10 @@ export function CartaoCarrossel({
 }) {
   const cores = useCores();
   const { salvo, alternarSalvo } = useAcoesDoEvento(evento);
-  const data = dataDoCartao(evento, filtros);
+  // As datas do evento dentro do filtro atual: a primeira vai no cartão, as demais viram "+N datas".
+  const datas = datasFiltradas(evento, filtros, new Date());
+  const data = datas[0];
+  const maisDatas = maisDatasDoEvento(datas.length);
   const distancia = origem ? distanciaEvento(evento, origem) : null;
   const quando = data
     ? rotuloQuando(data.inicio, data.fim, new Date(), rotulosDia())
@@ -375,7 +391,7 @@ export function CartaoCarrossel({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${t("agenda.abrir", { nome: evento.nome })}. ${quando}. ${local}. ${rotuloPreco(data)}`}
+          accessibilityLabel={`${t("agenda.abrir", { nome: evento.nome })}. ${quando}${maisDatas ? `. ${maisDatas}` : ""}. ${local}. ${rotuloPreco(data)}`}
           style={{ gap: spacing["2"] }}
         >
           <Image
@@ -406,6 +422,11 @@ export function CartaoCarrossel({
           >
             {quando}
           </Text>
+          {maisDatas ? (
+            <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
+              {maisDatas}
+            </Text>
+          ) : null}
           <Text
             numberOfLines={1}
             style={{ fontSize: 14, color: cores.mutedForeground }}

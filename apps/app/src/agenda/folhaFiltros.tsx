@@ -48,7 +48,7 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
 
 /**
  * Filtros da Agenda em folha: só controles React Native dentro do Modal (nada de
- * `@expo/ui` aqui). Cada toque já filtra a lista por trás; o botão mostra o total.
+ * `@expo/ui` aqui). Cada toque já filtra a lista por trás; o botão mostra a contagem.
  */
 export function FolhaFiltros({
   visivel,
@@ -62,7 +62,7 @@ export function FolhaFiltros({
   recursos,
   temOrigem,
   aoPedirLocalizacao,
-  total,
+  rotuloVer,
 }: {
   visivel: boolean;
   aoFechar: () => void;
@@ -77,7 +77,7 @@ export function FolhaFiltros({
   temOrigem: boolean;
   /** Pede a permissão (gesto do usuário); true quando a localização foi obtida. */
   aoPedirLocalizacao: () => Promise<boolean>;
-  total: number;
+  rotuloVer: string;
 }) {
   const cores = useCores();
   const [semLocalizacao, setSemLocalizacao] = useState(false);
@@ -253,14 +253,7 @@ export function FolhaFiltros({
           />
         </View>
         <View style={{ flex: 1.4 }}>
-          <BotaoPilula
-            rotulo={
-              total === 1
-                ? t("agenda.verEventoUm")
-                : t("agenda.verEventos", { count: total })
-            }
-            aoPressionar={aoFechar}
-          />
+          <BotaoPilula rotulo={rotuloVer} aoPressionar={aoFechar} />
         </View>
       </View>
     </FolhaInferior>

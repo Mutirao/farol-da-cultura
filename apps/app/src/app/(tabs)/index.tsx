@@ -27,17 +27,9 @@ import {
   filtrosIniciais,
   proximosFavoritos,
 } from "../../agenda/dados";
-import {
-  type Coordenada,
-  espacoMaisProximo,
-  ordenarPorPerto,
-} from "../../agenda/distancia";
+import { espacoMaisProximo, ordenarPorPerto } from "../../agenda/distancia";
 import { Icone } from "../../agenda/icones";
 import { RESERVA_ABAS_WEB } from "../../agenda/layout";
-import {
-  localizacaoConhecida,
-  pedirLocalizacao,
-} from "../../agenda/localizacao";
 import { FaixaGeometrica, LogoFarol } from "../../agenda/marca";
 import {
   CartaoCarrossel,
@@ -67,22 +59,27 @@ function useBoasVindasVistas() {
 type ParametrosAgenda = Record<string, string>;
 
 export default function Inicio() {
-  const { eventos, favoritos, favoritosProntos } = useAgenda();
+  const {
+    eventos,
+    favoritos,
+    favoritosProntos,
+    origem,
+    obterLocalizacao,
+    conferirOrigem,
+  } = useAgenda();
   const cores = useCores();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const boasVindas = useBoasVindasVistas();
   const [busca, setBusca] = useState("");
-  const [origem, setOrigem] = useState<Coordenada | null>(
-    localizacaoConhecida(),
-  );
 
   // Cabeçalho azul: ícones claros na barra de status enquanto o Início está em foco.
   useFocusEffect(
     useCallback(() => {
       setStatusBarStyle("light");
+      conferirOrigem();
       return () => setStatusBarStyle("auto");
-    }, []),
+    }, [conferirOrigem]),
   );
 
   const hojeAmanha = useMemo(() => {
@@ -114,14 +111,12 @@ export default function Inicio() {
       params: { ...parametros, n: String(Date.now()) },
     });
   async function ativarLocalizacao() {
-    // O toque é o gesto: a permissão só é pedida aqui.
-    const coordenada = await pedirLocalizacao();
-    if (coordenada) setOrigem(coordenada);
-    return coordenada;
+    // O toque é o gesto: a permissão e a leitura só acontecem aqui.
+    return obterLocalizacao();
   }
   async function atalhoPerto() {
-    const coordenada = await ativarLocalizacao();
-    abrirAgenda(coordenada ? { distancia: "2", ordem: "perto" } : {});
+    const tem = await ativarLocalizacao();
+    abrirAgenda(tem ? { distancia: "2", ordem: "perto" } : {});
   }
   const larguraCarrossel = Math.min(width * 0.64, 300);
   const atalhos: {

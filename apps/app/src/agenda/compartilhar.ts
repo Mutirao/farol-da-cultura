@@ -3,9 +3,11 @@ import { mensagemConvite } from "./convite";
 import {
   type DataEvento,
   type Evento,
+  type RotulosContagem,
   type RotulosDia,
   rotuloDataHora,
   rotuloDia,
+  rotuloMaisDatas,
   urlConviteEvento,
 } from "./dados";
 
@@ -15,6 +17,15 @@ export const rotulosDia = (): RotulosDia => ({
   amanha: t("agenda.amanha"),
   ate: t("agenda.ate"),
 });
+
+export const rotulosMaisDatas = (): RotulosContagem => ({
+  um: t("agenda.maisDataUm"),
+  varios: (n) => t("agenda.maisDatas", { count: n }),
+});
+
+/** Do total de datas do evento no filtro: null se só há uma, senão "+N datas". */
+export const maisDatasDoEvento = (datas: number): string | null =>
+  rotuloMaisDatas(datas, rotulosMaisDatas());
 
 export const rotuloDiaLocal = (iso: string, agora = new Date()) =>
   rotuloDia(iso, agora, rotulosDia());

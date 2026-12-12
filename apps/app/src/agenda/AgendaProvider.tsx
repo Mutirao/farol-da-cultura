@@ -5,21 +5,29 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { Alert } from "react-native";
 import {
-  alternarFavorito,
+  agruparSeries,
+  alternarFavoritoEvento,
   buscarAgenda,
   buscarInstanciasPublicas,
   type Evento,
+  type EventoSerie,
+  type Filtros,
+  filtrosIniciais,
   INSTANCIAS_PADRAO,
+  membrosDe,
 } from "./dados";
+import type { Coordenada } from "./distancia";
 import { lerFavoritos, salvarFavoritos } from "./favoritos";
+import { localizacaoConhecida, pedirLocalizacao } from "./localizacao";
 
 function useAgendaState() {
-  const [eventos, setEventos] = useState<Evento[]>([]);
+  const [registros, setRegistros] = useState<Evento[]>([]);
   const [sitesPorFonte, setSitesPorFonte] =
     useState<Record<string, string>>(INSTANCIAS_PADRAO);
   const [carregando, setCarregando] = useState(true);
@@ -51,7 +59,7 @@ function useAgendaState() {
         ).catch(() => INSTANCIAS_PADRAO),
       ]);
       if (requisicao.current === controller) {
-        setEventos(dados);
+        setRegistros(dados);
         setSitesPorFonte(instancias);
       }
     } catch (e) {
@@ -96,12 +104,64 @@ function useAgendaState() {
     };
   }, []);
 
-  async function favoritar(chave: string) {
+  // Filtros, origem e ordenação valem para a Agenda e para o Mapa (R1).
+  const [filtros, setFiltros] = useState<Filtros>(filtrosIniciais);
+  const [origem, setOrigem] = useState<Coordenada | null>(localizacaoConhecida);
+  const [perto, setPerto] = useState(false);
+
+  /** Gesto do usuário: lê a posição de novo; true quando há origem para filtrar/ordenar. */
+  async function obterLocalizacao() {
+    const coordenada = await pedirLocalizacao();
+    setOrigem(coordenada ?? localizacaoConhecida());
+    return coordenada !== null;
+  }
+  async function alternarPerto() {
+    if (perto) {
+      setPerto(false);
+      return;
+    }
+    if (await obterLocalizacao()) setPerto(true);
+  }
+  /**
+   * Ao ganhar foco, confere se a origem ainda vale; vencida, remove o que dependia
+   * dela em vez de seguir mostrando "perto" de onde a pessoa estava.
+   */
+  const conferirOrigem = useCallback(() => {
+    const atual = localizacaoConhecida();
+    setOrigem(atual);
+    if (atual) return;
+    setPerto(false);
+    setFiltros((f) =>
+      f.distanciaKm === null ? f : { ...f, distanciaKm: null },
+    );
+  }, []);
+  const limparFiltros = useCallback(() => {
+    setFiltros(filtrosIniciais);
+    setPerto(false);
+  }, []);
+
+  // Um evento por série (a fonte cria um registro por data); qualquer id de registro resolve.
+  const eventos = useMemo<EventoSerie[]>(
+    () => agruparSeries(registros),
+    [registros],
+  );
+  const porIdDeRegistro = useMemo(() => {
+    const mapa = new Map<number, EventoSerie>();
+    for (const evento of eventos)
+      for (const membro of membrosDe(evento)) mapa.set(membro.id, evento);
+    return mapa;
+  }, [eventos]);
+  const eventoPorId = useCallback(
+    (id: number) => porIdDeRegistro.get(id),
+    [porIdDeRegistro],
+  );
+
+  async function favoritarEvento(evento: Evento) {
     if (!favoritosProntos || gravando.current) return;
     gravando.current = true;
     setSalvando(true);
     try {
-      const proximos = alternarFavorito(favoritos, chave);
+      const proximos = alternarFavoritoEvento(favoritos, evento);
       await salvarFavoritos(proximos);
       setFavoritos(proximos);
     } catch {
@@ -113,14 +173,25 @@ function useAgendaState() {
   }
   return {
     eventos,
+    eventoPorId,
     sitesPorFonte,
     carregando,
     erro,
     recarregar,
     favoritos,
-    favoritar,
+    favoritarEvento,
     favoritosProntos,
     salvando,
+    filtros,
+    setFiltros,
+    origem,
+    setOrigem,
+    obterLocalizacao,
+    perto,
+    setPerto,
+    alternarPerto,
+    conferirOrigem,
+    limparFiltros,
   };
 }
 

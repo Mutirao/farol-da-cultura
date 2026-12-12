@@ -9,6 +9,7 @@ import {
   chaveEvento,
   chipsDeFiltros,
   correspondeBusca,
+  datasFiltradas,
   duracaoMinutos,
   type Evento,
   EventoSchema,
@@ -28,6 +29,7 @@ import {
   rotuloDiaCompleto,
   rotuloDuracao,
   rotuloHora,
+  rotuloMaisDatas,
   rotuloQuando,
   semFiltro,
   urlConviteEvento,
@@ -147,7 +149,7 @@ describe("filtros da agenda", () => {
     const cedo = {
       ...evento,
       id: 2,
-      datas: [{ ...primeiraData, inicio: "2030-01-10T10:00:00Z" }],
+      datas: [{ ...primeiraData, inicio: "2030-01-10T21:00:00Z" }],
     };
     expect(
       filtrar([evento, cedo], filtrosIniciais, AGORA).map((e) => e.id),
@@ -436,6 +438,16 @@ describe("Figma: rótulos de data/hora, chips de filtros e filtros múltiplos", 
     expect(rotuloDia("2030-01-12T22:00:00Z", AGORA)).toBe("Sáb. 12/jan");
     // 02h UTC de 11/01 ainda é 22h do dia 10 em Fortaleza.
     expect(rotuloDia("2030-01-11T02:00:00Z", AGORA)).toBe("Hoje");
+  });
+
+  it("rotuloMaisDatas avisa as demais datas do evento: +1 data, +N datas, nada se só uma", () => {
+    const rotulos = { um: "+1 data", varios: (n: number) => `+${n} datas` };
+    expect(rotuloMaisDatas(0, rotulos)).toBeNull();
+    expect(rotuloMaisDatas(1, rotulos)).toBeNull();
+    expect(rotuloMaisDatas(2, rotulos)).toBe("+1 data");
+    expect(rotuloMaisDatas(4, rotulos)).toBe("+3 datas");
+    // O evento de teste tem duas datas dentro de "próximos": o cartão avisa +1 data.
+    expect(datasFiltradas(evento, filtrosIniciais, AGORA)).toHaveLength(2);
   });
 
   it("rotuloDataHora é absoluto: não vira Hoje/Amanhã (serve a convites lidos depois)", () => {

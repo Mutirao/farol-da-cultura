@@ -26,13 +26,14 @@ import {
 } from "../../agenda/componentes";
 import { useCores } from "../../agenda/cores";
 import {
-  chaveEvento,
   type DataEvento,
   duracaoMinutos,
   type Espaco,
   eventoJaIniciou,
+  eventoSalvo,
   formatarData,
   type ModoRota,
+  membroIniciado,
   rotuloDiaCompleto,
   rotuloDuracao,
   rotuloHora,
@@ -435,10 +436,10 @@ export default function DetalheEvento() {
     polo?: string;
   }>();
   const {
-    eventos,
+    eventoPorId,
     sitesPorFonte,
     favoritos,
-    favoritar,
+    favoritarEvento,
     favoritosProntos,
     salvando,
     carregando,
@@ -446,7 +447,8 @@ export default function DetalheEvento() {
   const cores = useCores();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const evento = eventos.find((e) => e.id === Number(id));
+  // O id da URL pode ser o de qualquer registro da série; resolve para o evento reunido.
+  const evento = eventoPorId(Number(id));
   const usoRegistrado = useRef(false);
   const [conviteAberto, setConviteAberto] = useState(false);
   const [mensagem, setMensagem] = useState("");
@@ -462,16 +464,15 @@ export default function DetalheEvento() {
           : (evento.datas[0]?.espaco?.nome ?? null);
       void registrarEventoUso({
         tipo: src,
-        eventoId: evento.id,
+        eventoId: Number(id),
         polo: poloAlvo,
       });
     }
-  }, [evento, src, polo]);
+  }, [evento, id, src, polo]);
 
-  const salvo = evento ? favoritos.includes(chaveEvento(evento)) : false;
+  const salvo = evento ? eventoSalvo(evento, favoritos) : false;
   const alternarSalvo = () => {
-    if (evento && favoritosProntos && !salvando)
-      void favoritar(chaveEvento(evento));
+    if (evento && favoritosProntos && !salvando) void favoritarEvento(evento);
   };
   const datas = evento
     ? [...evento.datas].sort(
@@ -535,6 +536,11 @@ export default function DetalheEvento() {
       </View>
     );
 
+  // Lista de datas: as em curso ou futuras (uma série acumula sessões já passadas).
+  const aindaValem = datas.filter(
+    (d) => Date.parse(d.fim ?? d.inicio) >= agoraMs,
+  );
+  const datasDaLista = aindaValem.length ? aindaValem : datas;
   const urlFonte = urlEventoInstitucional(evento, sitesPorFonte);
   const espacoPrincipal: Espaco | null = dataPrincipal?.espaco ?? null;
   const origemConhecida = localizacaoConhecida();
@@ -956,55 +962,57 @@ export default function DetalheEvento() {
             >
               {t("detalhe.programacao")}
             </Text>
-            {datas.map((data) => (
-              <View
-                key={data.id}
-                style={{
-                  padding: spacing["3"],
-                  gap: spacing["1"],
-                  backgroundColor: cores.muted,
-                  borderRadius: radius.xl,
-                }}
-              >
-                <Text
+            <View
+              style={{
+                borderRadius: radius.xl,
+                borderWidth: 1,
+                borderColor: cores.border,
+                overflow: "hidden",
+              }}
+            >
+              {datasDaLista.map((data, indice) => (
+                <View
+                  key={data.id}
+                  accessible
                   style={{
-                    color: cores.brandLink,
-                    fontSize: 17,
-                    fontWeight: "700",
+                    gap: spacing["1"],
+                    padding: spacing["3"],
+                    borderTopWidth: indice === 0 ? 0 : 1,
+                    borderColor: cores.border,
                   }}
                 >
-                  {formatarData(data.inicio)}
-                </Text>
-                {data.fim ? (
-                  <Paragrafo>
-                    {t("detalhe.fim", { data: formatarData(data.fim) })}
-                  </Paragrafo>
-                ) : null}
-                <Paragrafo>
-                  {[
-                    data.espaco?.nome ?? t("detalhe.semEspaco"),
-                    rotuloPreco(data),
-                  ].join(" · ")}
-                </Paragrafo>
-                {data.espaco ? (
-                  <Acao
-                    label={t("detalhe.abrirEspaco", { nome: data.espaco.nome })}
-                    onPress={() => {
-                      if (!data.espaco) return;
-                      router.push({
-                        pathname: "/espaco/[id]",
-                        params: { id: data.espaco.id },
-                      });
+                  <Text
+                    style={{
+                      color: cores.brandLink,
+                      fontSize: 16,
+                      fontWeight: "700",
                     }}
-                  />
-                ) : null}
-              </View>
-            ))}
+                  >
+                    {rotuloQuando(
+                      data.inicio,
+                      data.fim,
+                      new Date(),
+                      rotulosDia(),
+                    )}
+                  </Text>
+                  <Text style={{ color: cores.mutedForeground, fontSize: 14 }}>
+                    {[
+                      data.espaco && data.espaco.id !== espacoPrincipal?.id
+                        ? data.espaco.nome
+                        : null,
+                      rotuloPreco(data),
+                    ]
+                      .filter(Boolean)
+                      .join(" \u00b7 ")}
+                  </Text>
+                </View>
+              ))}
+            </View>
           </>
         ) : null}
 
         {eventoJaIniciou(evento) ? (
-          <AvaliacaoEvento eventoId={evento.id} />
+          <AvaliacaoEvento eventoId={membroIniciado(evento)?.id ?? evento.id} />
         ) : null}
       </ScrollView>
 
