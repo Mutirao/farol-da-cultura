@@ -5,7 +5,7 @@ Guia operacional do monorepo. Fonte de verdade para convenções; `CLAUDE.md` im
 ## Comandos
 
 - `pnpm install` — instala dependências do workspace (pnpm 12.18.0, lockfile congelado em CI).
-- `pnpm turbo run typecheck test` — tipos e testes em todos os pacotes afetados. **Nunca** `turbo run lint` nem `expo lint`: `apps/app` ainda tem `"lint": "expo lint"`, que instala ESLint e suja manifests. O único lint é `pnpm biome ci .` (regra em `docs/PLANO-UNIFICADO-2026-11-16.md` §6).
+- `pnpm turbo run typecheck test` — tipos e testes em todos os pacotes afetados. O único lint do projeto é `pnpm biome ci .` (nunca use `expo lint` nem ESLint; regra em `docs/PLANO-UNIFICADO-2026-11-16.md` §6).
 - `pnpm biome ci .` — único formatter/linter do projeto; roda no CI como job `check`.
 - `pnpm supabase start` / `pnpm supabase db reset` / `pnpm supabase test db` — ambiente Supabase local (Docker) + pgTAP de fumaça.
 - `pnpm --filter <pkg> <script>` — roda um script só nesse pacote do workspace.
@@ -14,12 +14,13 @@ Guia operacional do monorepo. Fonte de verdade para convenções; `CLAUDE.md` im
 ## Estrutura do monorepo
 
 - `apps/app/` — aplicativo público Expo SDK 58 (4 abas nativas: agenda, mapa, favoritos, conta). Raiz do router: `src/app/`. Escopo do produto: Android, iOS e web (ADR-0009); `app.config.ts` habilita as três plataformas e a web tem favoritos próprios no navegador (trilha U8).
-- `apps/painel/` — painel administrativo separado: React-admin 5 + ra-supabase 4 (D6 revisada, ADR-0008). Tem login por código, lista de coletados, aprovação, curadoria em lote, exportação CSV/JSON e estado do vínculo coletado ↔ institucional.
+- `apps/painel/` — painel administrativo separado: React-admin 5 + ra-supabase 4 (D6 revisada, ADR-0008). Tem login por código, lista de coletados, aprovação individual/em lote com gate de versão, exportação CSV compatível com o Mapas (29 colunas, `mapas-eventos-v1`) com download histórico, cobertura por fonte (`resumo_cobertura_fontes`), instâncias oficiais e estado do vínculo coletado ↔ institucional.
+- `packages/compat-csv/` — `@farol/compat-csv`: renderer puro do CSV de 29 colunas compatível com o Mapas Culturais (`mapas-eventos-v1`), com paridade SHA-256 testada contra a RPC SQL `gerar_exportacao_mapas`.
 - `packages/tokens/` — `@farol/tokens`: paleta, contraste testado, gera `dist/native.ts` e `dist/theme.css`.
 - `packages/ui-native/` — `@farol/ui-native`: 8 módulos finos sobre `@expo/ui` universal (Button, Toggle, ListSection, Sheet, Collection, SearchField, Select, NativeUIProvider), `accessibilityLabel` obrigatório.
 - `packages/i18n/` — i18next + expo-localization, pt-BR.
 - `packages/tsconfig/` — tsconfig base compatível com TS 7.
-- `workers/coleta/` — sincronização da agenda a partir da API do Mapa Cultural do Ceará (piloto), guard autorizado só para `mapa-cultural-ce`. `workers/sympla/` (`@farol/sympla`) já tem parser e normalização de fixture; novos scrapers ficam em pacotes próprios.
+- `workers/coleta/` — sincronização da agenda a partir da API de instâncias oficiais do Mapas Culturais (piloto Ceará), guard configurado em `public.instancias_oficiais` (fontes full-coverage registradas e ativas; `mapa-cultural-ce` é a primeira; `confirmar.ts` usa `confirmar_incorporacao_destino` sem TOCTOU). `workers/sympla/` (`@farol/sympla`) tem parser, descoberta, transporte, lease/RPC protegida (C1.1–C1.3, sem tráfego vivo); novos scrapers ficam em pacotes próprios.
 - `supabase/` — config local, migrations, testes pgTAP, seed.
 - `docs/` — plano unificado vigente (`docs/PLANO-UNIFICADO-2026-11-16.md`), ontologia e fluxo (`docs/ONTOLOGIA-E-FLUXO.md`), ADRs, checklists, relatórios e históricos (Fase 0, plano mobile, `docs/relatorios/portao-0.md`).
 - `.claude/` — settings, hooks, skills do projeto (`.claude/skills/`) e de comunidade (`.agents/skills/`).

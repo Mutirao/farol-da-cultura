@@ -30,30 +30,29 @@ nunca escrevem nela diretamente. O vocabulário está em
 
 ## Estado por frente
 
-Status medido no repositório em 19/11/2026. "Fase 0" é a fatia mais fina de
+Status medido no repositório em 20/11/2026. "Fase 0" é a fatia mais fina de
 cada frente que se liga à seguinte; ver [roadmap](docs/ROADMAP.md).
 
-| Frente                 | Onde                  | Existe hoje                                                                                                                                                                                             | Fase 0          |
-| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| F1 Dados               | `supabase/`           | agenda pública com RLS, baseline da coleta legada, curadoria, vínculo coletado ↔ institucional (`registrar_incorporacao`/`confirmar_incorporacao`); pgTAP cobrindo agenda, curadoria, vínculo e leitura | ok (S0.2)       |
-| F2 Coleta/scrapers     | `workers/sympla`      | `@farol/sympla`: lê detalhes locais e grava via `registrar_coleta_minima`; sem descoberta online, paginação ou cron                                                                                     | ok (S0.3)       |
-| F3 Painel              | `apps/painel`         | React-admin + ra-supabase com login por código, curadoria individual e em lote, listas operacionais e exportação CSV/JSON mínima                                                                        | ok (S0.4)       |
-| F4 Envio/incorporação  | painel + RPCs         | painel registra a incorporação e mostra o estado do vínculo; `workers/coleta` confere ID e conteúdo na instância e confirma                                                                             | ok (S0.4, S0.6) |
-| F5 Sincronização       | `workers/coleta`      | importador da API do Mapa Cultural com `MAPA_CULTURAL_BASE` só local; instância de teste em `scripts/instancia-teste`; agendamento desligado                                                            | ok (S0.5)       |
-| F6 App público         | `apps/app`            | agenda, filtros, detalhes e favoritos; Android, iOS e web habilitados em `app.config.ts`, com favoritos próprios no navegador; iOS sem build (H3)                                                       | ok (S0.7)       |
-| F7 Hospedagem/operação | `.github/`, `deploy/` | CI de lint, tipos, testes, pgTAP, export do app e e2e; imagem estática única para painel e app web; [prévia interna no k3s](deploy/README.md#prévia-interna-no-k3s), sem Ingress público                | ok (S0.8)       |
+| Frente                 | Onde                                 | Existe hoje                                                                                                                                                                                                                                                                                                   | Fase 0 / P1–P3       |
+| ---------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| F1 Dados               | `supabase/`                          | agenda pública com RLS, baseline legado, curadoria em lote com gate `decidedVersion`, vínculo com unicidade + `confirmar_incorporacao_destino` (sem TOCTOU), exportação/download CSV 29 col., `instancias_oficiais` + guard full-coverage, lease de coleta e `resumo_cobertura_fontes`; 14 pgTAP (357 testes) | ok (S0.2, P2–P3)     |
+| F2 Coleta/scrapers     | `workers/sympla`                     | `@farol/sympla`: parser, descoberta, transporte HTTP limitado, `robots.txt` RFC 9309, lease/gravação protegida (`registrar_coleta_com_lease`, C1.1–C1.3); tráfego vivo bloqueado por autorização humana (§12)                                                                                                 | ok (S0.3, C1.1–C1.3) |
+| F3 Painel              | `apps/painel`, `packages/compat-csv` | React-admin + ra-supabase com login por código, curadoria individual/lote com gate de versão, exportação oficial CSV 29 col. (`mapas-eventos-v1`, SHA-256 validado contra SQL) + download histórico, instâncias oficiais e cobertura por fonte                                                                | ok (S0.4, P2)        |
+| F4 Envio/incorporação  | painel + RPCs                        | painel registra a incorporação com unicidade `(base, tipo_entidade, mapas_id)` e gate de versão; `workers/coleta` confere ID e conteúdo na instância via `confirmar_incorporacao_destino` (sem TOCTOU)                                                                                                        | ok (S0.4, S0.6, P2)  |
+| F5 Sincronização       | `workers/coleta`                     | importador de instâncias Mapas Culturais com `fuso`/`fonte` configuráveis, guard em `public.instancias_oficiais` (`mapa-cultural-ce` ativa) e `versao_agenda`; instância de teste em `scripts/instancia-teste`; agendamento desligado                                                                         | ok (S0.5, P3)        |
+| F6 App público         | `apps/app`                           | home com chips rápidos + favoritos, agenda, filtros, distância/rotas, convite e procedência via `instancias_oficiais` (U3.4); Android, iOS e web habilitados; iOS sem build (H3)                                                                                                                              | ok (S0.7, U3.4)      |
+| F7 Hospedagem/operação | `.github/`, `deploy/`                | CI de lint (0 erros/0 avisos nos arquivos versionados), tipos, testes, pgTAP, export do app e e2e; imagem estática única para painel e app web; [prévia interna no k3s](deploy/README.md#prévia-interna-no-k3s), sem Ingress público                                                                          | ok (S0.8)            |
 
-A Fase 0 passou no teste ponta a ponta da corrente (S0.9, `pnpm e2e:esqueleto`)
+A Fase 0 passou no teste ponta a ponta da corrente (S0.9, `pnpm e2e:esqueleto`, 7/7)
 e na verificação independente (S0.10); ver
-[relatório da Fase 0 por frente](docs/relatorios/fase0-frentes.md). Pendências
-abertas registradas no relatório:
+[relatório da Fase 0 por frente](docs/relatorios/fase0-frentes.md). A corrida
+TOCTOU de confirmação e a unicidade `(base, tipo_entidade, mapas_id)` foram
+fechadas em `20261120000200_integridade_curadoria_export.sql`. Pendências
+abertas:
 
-- corrida TOCTOU entre a leitura em `workers/coleta/src/confirmar.ts` e a gravação
-  em `confirmar_incorporacao` (P2, U3.3);
-- falta de unicidade em `(base, tipo_entidade, mapas_id)` em
-  `private.vinculos_institucionais` (U1.5);
-- `deploy/k8s/web.yaml` sem `ingressClassName` nem TLS (gate humano);
-- Localização incompleta do painel (componentes do React-admin e textos fixos remanescentes).
+- `deploy/k8s/web.yaml` sem `ingressClassName` nem TLS (gate humano) e reconciliação de `deploy/` vs `infra/k8s/`;
+- Localização incompleta do painel (componentes do React-admin e textos fixos remanescentes);
+- Gates humanos de M1 (Supabase hospedado, permissão/selos Secult, upload key Android, ativação de `coleta.yml`).
 
 ## Documentação
 

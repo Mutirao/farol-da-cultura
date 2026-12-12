@@ -1,3 +1,6 @@
+import DownloadIcon from "@mui/icons-material/Download";
+import { Button } from "@mui/material";
+import { useState } from "react";
 import {
   BooleanField,
   Datagrid,
@@ -7,9 +10,14 @@ import {
   Show,
   SimpleShowLayout,
   TextField,
+  useNotify,
+  useRecordContext,
 } from "react-admin";
 import { colunasExportacoes } from "./dataProvider";
+import { baixarExportacaoCsv } from "./eventos/acoes";
+import { baixarBlob } from "./eventos/ExportarAprovadosButton";
 import { formatoData, m } from "./mensagens";
+import { supabase } from "./supabaseClient";
 
 type Campo = keyof typeof m.campos;
 type Recurso = "sources" | "spaces" | "job_runs" | "exports";
@@ -106,6 +114,42 @@ function lista(recurso: Recurso) {
     );
   };
 }
+function BotaoBaixarExportacao() {
+  const record = useRecordContext<{ id: number }>();
+  const notify = useNotify();
+  const [baixando, setBaixando] = useState(false);
+  if (!record || !supabase) return null;
+
+  const baixar = async () => {
+    if (!supabase) return;
+    setBaixando(true);
+    try {
+      const download = await baixarExportacaoCsv(supabase, record.id);
+      baixarBlob(
+        `mapas-eventos-${download.id}.csv`,
+        download.bytes,
+        "text/csv;charset=utf-8",
+      );
+      notify(m.exportar.baixado, { type: "info" });
+    } catch {
+      notify(m.exportar.falhaDownload, { type: "error" });
+    } finally {
+      setBaixando(false);
+    }
+  };
+
+  return (
+    <Button
+      variant="outlined"
+      startIcon={<DownloadIcon />}
+      disabled={baixando}
+      onClick={() => void baixar()}
+    >
+      {m.exportar.baixarHistorico}
+    </Button>
+  );
+}
+
 function detalhe(recurso: Recurso) {
   return function DetalheLeitura() {
     return (
@@ -120,7 +164,10 @@ function detalhe(recurso: Recurso) {
           },
         }}
       >
-        <SimpleShowLayout>{campos(recurso)}</SimpleShowLayout>
+        <SimpleShowLayout>
+          {campos(recurso)}
+          {recurso === "exports" ? <BotaoBaixarExportacao /> : null}
+        </SimpleShowLayout>
       </Show>
     );
   };

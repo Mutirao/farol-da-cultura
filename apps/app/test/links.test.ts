@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { urlComoChegar, urlMapa } from "../src/agenda/dados";
+import { urlComoChegar, urlMapa, urlRotaModo } from "../src/agenda/dados";
 
 const base = {
   id: 1,
@@ -80,6 +80,51 @@ describe("urlMapa (proxy de marcadores do tab mapa)", () => {
         endereco: "R. Boris, 90",
         municipio: "Fortaleza",
       }),
+    ).toBeNull();
+  });
+});
+
+describe("urlRotaModo (E1.6)", () => {
+  it("monta URL de direções para a pé, ônibus e carro com coordenadas ou endereço", () => {
+    expect(
+      urlRotaModo(
+        {
+          ...base,
+          latitude: -3.72,
+          longitude: -38.51,
+          endereco: "R. Boris, 90",
+          municipio: "Fortaleza",
+        },
+        "transit",
+      ),
+    ).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=-3.72,-38.51&travelmode=transit",
+    );
+    expect(
+      urlRotaModo(
+        {
+          ...base,
+          latitude: null,
+          longitude: null,
+          endereco: "R. Boris, 90",
+          municipio: "Fortaleza",
+        },
+        "walking",
+      ),
+    ).toBe(
+      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent("R. Boris, 90, Fortaleza")}&travelmode=walking`,
+    );
+    expect(
+      urlRotaModo(
+        {
+          ...base,
+          latitude: null,
+          longitude: null,
+          endereco: null,
+          municipio: null,
+        },
+        "driving",
+      ),
     ).toBeNull();
   });
 });

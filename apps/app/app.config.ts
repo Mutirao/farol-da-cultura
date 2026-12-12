@@ -9,6 +9,19 @@ const variant = process.env.APP_VARIANT ?? "development";
 if (!(variant in variants)) throw new Error(`APP_VARIANT inválida: ${variant}`);
 const selected = variants[variant as keyof typeof variants];
 
+// Deep links (E1.7/E2.2): habilitados automaticamente quando EXPO_PUBLIC_WEB_URL
+// HTTPS for definido no build (sem fixar domínio de produção antes do gate humano).
+function hostWebPublico(bruto: string | undefined): string | null {
+  if (!bruto) return null;
+  try {
+    const url = new URL(bruto);
+    return url.protocol === "https:" && url.hostname ? url.hostname : null;
+  } catch {
+    return null;
+  }
+}
+const webHost = hostWebPublico(process.env.EXPO_PUBLIC_WEB_URL);
+
 const config: ExpoConfig = {
   name: selected.name,
   slug: "farol-da-cultura",
@@ -23,8 +36,29 @@ const config: ExpoConfig = {
   icon: "./assets/images/icon.png",
   scheme: selected.id,
   userInterfaceStyle: "automatic",
-  ios: { bundleIdentifier: selected.id, supportsTablet: true },
-  android: { package: selected.id },
+  ios: {
+    bundleIdentifier: selected.id,
+    supportsTablet: true,
+    ...(webHost ? { associatedDomains: [`applinks:${webHost}`] } : {}),
+  },
+  android: {
+    package: selected.id,
+    ...(webHost
+      ? {
+          intentFilters: [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: [
+                { scheme: "https", host: webHost, pathPrefix: "/evento" },
+                { scheme: "https", host: webHost, pathPrefix: "/avisos" },
+              ],
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ],
+        }
+      : {}),
+  },
   plugins: ["expo-router", "expo-localization", "expo-dev-client"],
   experiments: { typedRoutes: true, reactCompiler: true },
 };

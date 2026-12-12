@@ -2,17 +2,23 @@ import { describe, expect, it, vi } from "vitest";
 import {
   alternarFavorito,
   buscarAgenda,
+  buscarInstanciasPublicas,
   chaveEvento,
+  correspondeBusca,
   type Evento,
   EventoSchema,
+  eventoJaIniciou,
   FavoritosSchema,
   filtrar,
   filtrosDeParametros,
   filtrosIniciais,
   formatarData,
   formatarDataLonga,
+  INSTANCIAS_PADRAO,
   limitesPeriodo,
   proximosFavoritos,
+  urlConviteEvento,
+  urlEventoInstitucional,
 } from "../src/agenda/dados";
 
 const AGORA = new Date("2030-01-10T20:00:00Z");
@@ -26,6 +32,14 @@ const espaco = {
   longitude: -38.5,
   acessibilidade_fisica: ["Rampa"],
 };
+const primeiraData: Evento["datas"][number] = {
+  id: 1,
+  inicio: "2030-01-10T22:00:00Z",
+  fim: null,
+  preco: "Gratuito",
+  gratuito: true,
+  espaco,
+};
 const evento: Evento = {
   id: 1,
   fonte: "teste",
@@ -37,14 +51,7 @@ const evento: Evento = {
   classificacao_etaria: "Livre",
   categorias: [{ categorias: { nome: "Música" } }],
   datas: [
-    {
-      id: 1,
-      inicio: "2030-01-10T22:00:00Z",
-      fim: null,
-      preco: "Gratuito",
-      gratuito: true,
-      espaco,
-    },
+    primeiraData,
     {
       id: 2,
       inicio: "2030-01-11T20:00:00Z",
@@ -79,7 +86,7 @@ describe("filtros da agenda", () => {
   it("preço desconhecido não é nem pago nem gratuito", () => {
     const incerto = {
       ...evento,
-      datas: [{ ...evento.datas[0]!, gratuito: null }],
+      datas: [{ ...primeiraData, gratuito: null }],
     };
     for (const ingresso of ["gratuito", "pago"])
       expect(
@@ -112,7 +119,7 @@ describe("filtros da agenda", () => {
     );
     expect(
       filtrar(
-        [{ ...evento, datas: [{ ...evento.datas[0]!, espaco: null }] }],
+        [{ ...evento, datas: [{ ...primeiraData, espaco: null }] }],
         filtrosIniciais,
         AGORA,
       ),
@@ -127,7 +134,7 @@ describe("filtros da agenda", () => {
     const cedo = {
       ...evento,
       id: 2,
-      datas: [{ ...evento.datas[0]!, inicio: "2030-01-10T10:00:00Z" }],
+      datas: [{ ...primeiraData, inicio: "2030-01-10T10:00:00Z" }],
     };
     expect(
       filtrar([evento, cedo], filtrosIniciais, AGORA).map((e) => e.id),
@@ -138,7 +145,7 @@ describe("filtros da agenda", () => {
       ...evento,
       datas: [
         {
-          ...evento.datas[0]!,
+          ...primeiraData,
           inicio: "2030-01-10T02:00:00Z",
           fim: "2030-01-10T04:00:00Z",
         },
@@ -190,7 +197,7 @@ describe("fronteira HTTP", () => {
         buscar,
       ),
     ).toEqual([evento]);
-    const [url, opcoes] = buscar.mock.calls[0]!;
+    const [url, opcoes] = buscar.mock.calls[0] ?? [];
     expect(String(url)).toContain("/rest/v1/eventos?");
     expect(opcoes).toMatchObject({
       signal,
@@ -210,7 +217,7 @@ describe("fronteira HTTP", () => {
     expect(
       await buscarAgenda("https://exemplo.test", "publica", signal, buscar),
     ).toHaveLength(201);
-    expect(String(buscar.mock.calls[1]![0])).toContain("offset=200");
+    expect(String(buscar.mock.calls[1]?.[0])).toContain("offset=200");
   });
   it("erro em página posterior não entrega uma agenda parcial", async () => {
     const buscar = vi
@@ -359,6 +366,126 @@ describe("próximos favoritos", () => {
         (e) => e.nome,
       ),
     ).toEqual(["Forró na Praça"]);
+  });
+});
+
+describe("Eixo 1/2: busca tolerante, em breve, convite web e avaliação pós-início", () => {
+  it("tolera 1 erro de digitação em palavras de 4+ letras sem quebrar busca exata", () => {
+    expect(correspondeBusca("Forró na Praça Teatro José", "tearo")).toBe(true);
+    expect(correspondeBusca("Música ao vivo", "musika")).toBe(true);
+    expect(correspondeBusca("Forró na Praça", "forro prasa")).toBe(true);
+    expect(correspondeBusca("Forró na Praça", "cinema")).toBe(false);
+  });
+
+  it("período embreve cobre as próximas 3 horas e data específica filtra o dia local", () => {
+    const [de, ate] = limitesPeriodo("embreve", AGORA);
+    expect(de).toBe(AGORA.getTime());
+    expect(ate).toBe(AGORA.getTime() + 3 * 3_600_000);
+    expect(filtrosDeParametros({ periodo: "embreve" }).periodo).toBe("embreve");
+    // Evento começa às 22:00 UTC (2h depois de AGORA = 20:00 UTC): entra em embreve.
+    expect(aplicar({ periodo: "embreve" })).toHaveLength(1);
+    // Data específica 2030-01-11 (Fortaleza) pega a 2ª ocorrência em Sobral e exclui dia 10.
+    expect(aplicar({ data: "2030-01-11", municipio: "Sobral" })).toHaveLength(
+      1,
+    );
+    expect(aplicar({ data: "2030-01-12" })).toHaveLength(0);
+  });
+
+  it("urlConviteEvento prefere link web público com src=convite e cai para a fonte", () => {
+    expect(
+      urlConviteEvento(
+        { id: 42, fonte: "mapa-cultural-ce", id_externo: "100" },
+        INSTANCIAS_PADRAO,
+        "https://app.farol.app",
+      ),
+    ).toBe("https://app.farol.app/evento/42?src=convite");
+    expect(
+      urlConviteEvento(
+        { id: 42, fonte: "mapa-cultural-ce", id_externo: "100" },
+        INSTANCIAS_PADRAO,
+      ),
+    ).toBe("https://mapacultural.secult.ce.gov.br/evento/100/");
+  });
+
+  it("eventoJaIniciou bloqueia avaliação antes da primeira data", () => {
+    expect(eventoJaIniciou(evento, AGORA)).toBe(false);
+    expect(eventoJaIniciou(evento, new Date("2030-01-10T22:00:00Z"))).toBe(
+      true,
+    );
+  });
+});
+
+describe("procedência e link institucional (U3.4)", () => {
+  it("monta URL apenas para fonte conhecida com HTTPS e ID numérico", () => {
+    expect(
+      urlEventoInstitucional({ fonte: "mapa-cultural-ce", id_externo: "42" }),
+    ).toBe("https://mapacultural.secult.ce.gov.br/evento/42/");
+    expect(
+      urlEventoInstitucional(
+        { fonte: "mapa-cultural-ba", id_externo: "99" },
+        { "mapa-cultural-ba": "https://mapacultura.ba.gov.br" },
+      ),
+    ).toBe("https://mapacultura.ba.gov.br/evento/99/");
+    expect(
+      urlEventoInstitucional({ fonte: "seed", id_externo: "42" }),
+    ).toBeNull();
+    expect(
+      urlEventoInstitucional({
+        fonte: "mapa-cultural-ce",
+        id_externo: "abc-1",
+      }),
+    ).toBeNull();
+    expect(
+      urlEventoInstitucional(
+        { fonte: "insegura", id_externo: "1" },
+        { insegura: "http://exemplo.test" },
+      ),
+    ).toBeNull();
+  });
+
+  it("buscarInstanciasPublicas lê catálogo e cai para o padrão em erro", async () => {
+    const signal = new AbortController().signal;
+    const buscarOk = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify([
+          {
+            slug: "mapa-cultural-ce",
+            nome: "Mapa CE",
+            base: "mapa-cultural-ce",
+            site_url: "https://mapacultural.secult.ce.gov.br",
+          },
+          {
+            slug: "mapa-cultural-ba",
+            nome: "Mapa BA",
+            base: "mapa-cultural-ba",
+            site_url: "https://mapacultura.ba.gov.br",
+          },
+        ]),
+      ),
+    );
+    expect(
+      await buscarInstanciasPublicas(
+        "https://exemplo.test",
+        "pub",
+        signal,
+        buscarOk,
+      ),
+    ).toEqual({
+      "mapa-cultural-ce": "https://mapacultural.secult.ce.gov.br",
+      "mapa-cultural-ba": "https://mapacultura.ba.gov.br",
+    });
+
+    const buscarErro = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("", { status: 404 }));
+    expect(
+      await buscarInstanciasPublicas(
+        "https://exemplo.test",
+        "pub",
+        signal,
+        buscarErro,
+      ),
+    ).toEqual(INSTANCIAS_PADRAO);
   });
 });
 

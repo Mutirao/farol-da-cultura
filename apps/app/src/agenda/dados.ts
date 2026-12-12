@@ -42,23 +42,121 @@ export type DataEvento = Evento["datas"][number];
 export type Espaco = z.infer<typeof EspacoSchema>;
 
 const urlBaseGoogleMaps = "https://www.google.com/maps/search/?api=1&query=";
+const urlBaseDirecoesMaps =
+  "https://www.google.com/maps/dir/?api=1&destination=";
+export type ModoRota = "walking" | "transit" | "driving";
+
+function destinoEspaco(espaco: Espaco): string | null {
+  if (espaco.latitude !== null && espaco.longitude !== null)
+    return `${espaco.latitude},${espaco.longitude}`;
+  const endereco = [espaco.endereco, espaco.municipio]
+    .filter(Boolean)
+    .join(", ");
+  return endereco ? encodeURIComponent(endereco) : null;
+}
+
 export function urlMapa(espaco: Espaco) {
   return espaco.latitude !== null && espaco.longitude !== null
     ? `${urlBaseGoogleMaps}${espaco.latitude},${espaco.longitude}`
     : null;
 }
 export function urlComoChegar(espaco: Espaco) {
-  if (espaco.latitude !== null && espaco.longitude !== null)
-    return `${urlBaseGoogleMaps}${espaco.latitude},${espaco.longitude}`;
-  const endereco = [espaco.endereco, espaco.municipio]
-    .filter(Boolean)
-    .join(", ");
-  return endereco
-    ? `${urlBaseGoogleMaps}${encodeURIComponent(endereco)}`
-    : null;
+  const destino = destinoEspaco(espaco);
+  return destino ? `${urlBaseGoogleMaps}${destino}` : null;
+}
+export function urlRotaModo(espaco: Espaco, modo: ModoRota) {
+  const destino = destinoEspaco(espaco);
+  return destino ? `${urlBaseDirecoesMaps}${destino}&travelmode=${modo}` : null;
 }
 export const chaveEvento = (evento: Evento) =>
   `${evento.fonte}:${evento.id_externo}`;
+
+export const InstanciaPublicaSchema = z.object({
+  slug: z.string(),
+  nome: z.string(),
+  base: z.string(),
+  site_url: https,
+});
+
+export const INSTANCIAS_PADRAO: Record<string, string> = {
+  "mapa-cultural-ce": "https://mapacultural.secult.ce.gov.br",
+};
+
+/**
+ * Monta o link institucional de procedência (U3.4) somente para fonte
+ * conhecida com URL HTTPS e ID numérico; fonte desconhecida devolve null.
+ */
+export function urlEventoInstitucional(
+  evento: Pick<Evento, "fonte" | "id_externo">,
+  sitesPorFonte: Record<string, string> = INSTANCIAS_PADRAO,
+): string | null {
+  if (!/^\d+$/.test(evento.id_externo)) return null;
+  const site = sitesPorFonte[evento.fonte];
+  if (!site) return null;
+  try {
+    const parsed = new URL(site);
+    if (parsed.protocol !== "https:") return null;
+    return `${parsed.origin}/evento/${evento.id_externo}/`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Link de compartilhamento/convite (E1.7): usa a URL web pública do Farol
+ * (`/evento/:id?src=convite`) quando configurada em HTTPS, para abrir mesmo sem
+ * o app instalado; caso contrário cai para o link institucional da fonte.
+ */
+export function urlConviteEvento(
+  evento: Pick<Evento, "id" | "fonte" | "id_externo">,
+  sitesPorFonte: Record<string, string> = INSTANCIAS_PADRAO,
+  origemWeb?: string,
+): string | null {
+  if (origemWeb) {
+    try {
+      const parsed = new URL(origemWeb);
+      if (parsed.protocol === "https:") {
+        return `${parsed.origin}/evento/${evento.id}?src=convite`;
+      }
+    } catch {
+      // Origem inválida: cai no link institucional.
+    }
+  }
+  return urlEventoInstitucional(evento, sitesPorFonte);
+}
+
+/** True apenas quando ao menos uma data do evento já iniciou (E2.3 / achado #7). */
+export function eventoJaIniciou(
+  evento: Pick<Evento, "datas">,
+  agora = new Date(),
+): boolean {
+  const limite = agora.getTime();
+  return evento.datas.some((d) => Date.parse(d.inicio) <= limite);
+}
+
+export async function buscarInstanciasPublicas(
+  url: string | undefined,
+  chavePublica: string | undefined,
+  signal: AbortSignal,
+  buscar: (url: string, opcoes: RequestInit) => Promise<Response> = fetch,
+): Promise<Record<string, string>> {
+  if (!url || !chavePublica) return { ...INSTANCIAS_PADRAO };
+  const endpoint = new URL("/rest/v1/instancias_oficiais", url);
+  endpoint.search = new URLSearchParams({
+    select: "slug,nome,base,site_url",
+  }).toString();
+  const resposta = await buscar(endpoint.toString(), {
+    headers: { apikey: chavePublica, Accept: "application/json" },
+    signal,
+  });
+  if (!resposta.ok) return { ...INSTANCIAS_PADRAO };
+  const lista = z
+    .array(InstanciaPublicaSchema)
+    .safeParse(await resposta.json());
+  if (!lista.success || lista.data.length === 0)
+    return { ...INSTANCIAS_PADRAO };
+  return Object.fromEntries(lista.data.map((i) => [i.slug, i.site_url]));
+}
 
 const SELECAO =
   "id,fonte,id_externo,nome,descricao_curta,descricao_longa,classificacao_etaria,imagem_url,categorias:eventos_categorias(categorias(nome)),datas:eventos_datas(id,inicio,fim,preco,gratuito,espaco:espacos(id,nome,descricao,endereco,municipio,latitude,longitude,acessibilidade_fisica))";
@@ -95,6 +193,7 @@ export async function buscarAgenda(
 export type Filtros = {
   busca: string;
   periodo: string;
+  data: string;
   categoria: string;
   ingresso: string;
   municipio: string;
@@ -103,6 +202,7 @@ export type Filtros = {
 export const filtrosIniciais: Filtros = {
   busca: "",
   periodo: "proximos",
+  data: "",
   categoria: "",
   ingresso: "",
   municipio: "",
@@ -122,13 +222,30 @@ const diaLocal = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
-export function limitesPeriodo(periodo: string, agora: Date): [number, number] {
+/** Dia local YYYY-MM-DD em America/Fortaleza (para filtro por data específica). */
+export const diaLocalDe = (iso: string) => diaLocal.format(new Date(iso));
+
+export function limitesPeriodo(
+  periodo: string,
+  agora: Date,
+  dataEspecifica = "",
+): [number, number] {
+  const dia = 86_400_000;
+  const matchData = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dataEspecifica);
+  if (matchData) {
+    const [, ano, mes, d] = matchData;
+    const inicio = Date.UTC(Number(ano), Number(mes) - 1, Number(d), 3);
+    return [inicio, inicio + dia];
+  }
+  if (periodo === "embreve") {
+    const agoraMs = agora.getTime();
+    return [agoraMs, agoraMs + 3 * 3_600_000];
+  }
   const partes = diaLocal.formatToParts(agora);
   const n = (tipo: string) =>
     Number(partes.find((p) => p.type === tipo)?.value);
   // Fortaleza não adota horário de verão: início do dia local = 03h UTC.
   const hoje = Date.UTC(n("year"), n("month") - 1, n("day"), 3);
-  const dia = 86_400_000;
   if (periodo === "hoje") return [hoje, hoje + dia];
   if (periodo === "amanha") return [hoje + dia, hoje + 2 * dia];
   if (periodo === "semana") return [hoje, hoje + 7 * dia];
@@ -144,6 +261,7 @@ export function limitesPeriodo(periodo: string, agora: Date): [number, number] {
 
 const periodosValidos = [
   "proximos",
+  "embreve",
   "hoje",
   "amanha",
   "semana",
@@ -195,7 +313,7 @@ export function datasFiltradas(
   filtros: Filtros,
   agora: Date,
 ): DataEvento[] {
-  const [de, ate] = limitesPeriodo(filtros.periodo, agora);
+  const [de, ate] = limitesPeriodo(filtros.periodo, agora, filtros.data);
   return evento.datas
     .filter((data) => {
       const inicio = Date.parse(data.inicio);
@@ -215,12 +333,60 @@ export function datasFiltradas(
     .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio));
 }
 
+/** Distância de edição <= 1 (inserção, remoção ou substituição) em O(n). */
+function distanciaAteUm(a: string, b: string): boolean {
+  const diff = a.length - b.length;
+  if (Math.abs(diff) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let erros = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    erros++;
+    if (erros > 1) return false;
+    if (diff === 0) {
+      i++;
+      j++;
+    } else if (diff > 0) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+  return true;
+}
+
+/** Busca tolerante a acentos, ordem de palavras e 1 erro de digitação (>=4 chars). */
+export function correspondeBusca(texto: string, busca: string): boolean {
+  const termo = semAcento(busca.trim());
+  if (!termo) return true;
+  const alvo = semAcento(texto);
+  if (alvo.includes(termo)) return true;
+  const palavrasAlvo = alvo.split(/[^a-z0-9]+/).filter(Boolean);
+  const tokens = termo.split(/[^a-z0-9]+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+  return tokens.every((token) => {
+    if (alvo.includes(token)) return true;
+    if (token.length < 4) return false;
+    return palavrasAlvo.some(
+      (p) =>
+        distanciaAteUm(p, token) ||
+        (p.length > token.length &&
+          distanciaAteUm(p.slice(0, token.length), token)),
+    );
+  });
+}
+
 export function filtrar(
   eventos: Evento[],
   filtros: Filtros,
   agora = new Date(),
 ): Evento[] {
-  const busca = semAcento(filtros.busca.trim());
+  const busca = filtros.busca.trim();
   return eventos
     .flatMap((evento) => {
       if (
@@ -235,7 +401,7 @@ export function filtrar(
         ...datas.flatMap((d) => [d.espaco?.nome, d.espaco?.municipio]),
       ].join(" ");
       const primeira = datas[0];
-      return primeira && (!busca || semAcento(texto).includes(busca))
+      return primeira && (!busca || correspondeBusca(texto, busca))
         ? [{ evento, inicio: Date.parse(primeira.inicio) }]
         : [];
     })

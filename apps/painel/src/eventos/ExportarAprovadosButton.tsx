@@ -1,15 +1,21 @@
 import DownloadIcon from "@mui/icons-material/Download";
 import { Box, Button, Stack } from "@mui/material";
-import { useState } from "react";
-import { useDataProvider, useNotify } from "react-admin";
-import { m } from "../mensagens";
+import { useRef, useState } from "react";
+import { useDataProvider, useNotify, useRefresh } from "react-admin";
+import { formatoData, m } from "../mensagens";
+import { supabase } from "../supabaseClient";
 import {
+  baixarExportacaoCsv,
   type EventoColetado,
-  gerarCsvAprovados,
+  gerarExportacaoMapas,
   gerarJsonAprovados,
 } from "./acoes";
 
-function baixarArquivo(nomeArquivo: string, conteudo: string, tipo: string) {
+export function baixarBlob(
+  nomeArquivo: string,
+  conteudo: BlobPart,
+  tipo: string,
+) {
   const blob = new Blob([conteudo], { type: tipo });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -21,15 +27,55 @@ function baixarArquivo(nomeArquivo: string, conteudo: string, tipo: string) {
   URL.revokeObjectURL(url);
 }
 
-// Exportação mínima no navegador: busca os aprovados independente da
-// paginação/filtro atual da lista e gera CSV/JSON só para o curador levar
-// consigo. Não é o CSV compatível com o Mapas Culturais (isso é U4).
+// Exportação oficial de 29 colunas (U4.3) via RPC transacional e idempotente
+// (`gerar_exportacao_mapas` + `baixar_exportacao_csv`). Em caso de falha de
+// rede incerta, conserva o mesmo `runKey` para o retry não duplicar lotes.
 export function ExportarAprovadosButton() {
   const dataProvider = useDataProvider();
   const notify = useNotify();
+  const refresh = useRefresh();
   const [carregando, setCarregando] = useState(false);
+  const runKeyRef = useRef<string | null>(null);
 
-  const exportar = async (formato: "csv" | "json") => {
+  const exportarCsvMapas = async () => {
+    if (!supabase) {
+      notify(m.exportar.falha, { type: "error" });
+      return;
+    }
+    setCarregando(true);
+    const runKey = runKeyRef.current ?? crypto.randomUUID();
+    runKeyRef.current = runKey;
+    try {
+      const lote = await gerarExportacaoMapas(
+        supabase,
+        runKey,
+        formatoData.timeZone,
+      );
+      runKeyRef.current = null;
+      const download = await baixarExportacaoCsv(supabase, lote.export_id);
+      baixarBlob(
+        `mapas-eventos-${lote.export_id}.csv`,
+        download.bytes,
+        "text/csv;charset=utf-8",
+      );
+      notify(m.exportar.geradaMapas(lote.row_count, lote.export_id), {
+        type: "info",
+      });
+      refresh();
+    } catch (erro) {
+      const codigo = (erro as { code?: string } | undefined)?.code;
+      if (codigo === "P0002") {
+        runKeyRef.current = null;
+        notify(m.exportar.semElegiveis, { type: "warning" });
+      } else {
+        notify(m.exportar.falha, { type: "error" });
+      }
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  const exportarJson = async () => {
     setCarregando(true);
     try {
       const { data } = await dataProvider.getList("events", {
@@ -38,19 +84,11 @@ export function ExportarAprovadosButton() {
         sort: { field: "id", order: "ASC" },
       });
       const aprovados = data as unknown as EventoColetado[];
-      if (formato === "csv") {
-        baixarArquivo(
-          "farol-aprovados-minimo.csv",
-          gerarCsvAprovados(aprovados),
-          "text/csv",
-        );
-      } else {
-        baixarArquivo(
-          "farol-aprovados-minimo.json",
-          gerarJsonAprovados(aprovados),
-          "application/json",
-        );
-      }
+      baixarBlob(
+        "farol-aprovados.json",
+        gerarJsonAprovados(aprovados),
+        "application/json",
+      );
       notify(m.exportar.gerada, { type: "info" });
     } catch {
       notify(m.exportar.falha, { type: "error" });
@@ -70,7 +108,7 @@ export function ExportarAprovadosButton() {
         aria-label={m.exportar.csv}
         startIcon={<DownloadIcon />}
         disabled={carregando}
-        onClick={() => exportar("csv")}
+        onClick={() => void exportarCsvMapas()}
       >
         <Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>
           {m.exportar.csvCurto}
@@ -82,7 +120,7 @@ export function ExportarAprovadosButton() {
       <Button
         aria-label={m.exportar.json}
         disabled={carregando}
-        onClick={() => exportar("json")}
+        onClick={() => void exportarJson()}
       >
         <Box component="span" sx={{ display: { xs: "inline", md: "none" } }}>
           {m.exportar.jsonCurto}

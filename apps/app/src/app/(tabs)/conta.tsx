@@ -13,6 +13,11 @@ export default function Screen() {
     <NativeUIProvider>
       <ListSection accessibilityLabel={t("conta.secao")} testID="conta-screen">
         <Button
+          accessibilityLabel={t("conta.avisosAcao")}
+          label={t("conta.avisos")}
+          onPress={() => router.push("/avisos")}
+        />
+        <Button
           accessibilityLabel={t("conta.termosAcao")}
           label={t("conta.termos")}
           onPress={() => void abrirPagina(TERMOS)}

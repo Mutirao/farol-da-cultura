@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  baixarExportacaoCsv,
   curarEvento,
   filtrarAprovados,
   gerarCsvAprovados,
+  gerarExportacaoMapas,
   gerarJsonAprovados,
   registrarIncorporacao,
 } from "../src/eventos/acoes";
@@ -103,5 +105,63 @@ describe("exportação mínima — só aprovados", () => {
         (e: { curation_status: string }) => e.curation_status === "approved",
       ),
     ).toBe(true);
+  });
+
+  it("filtrarAprovados exclui evento cuja versão mudou após a aprovação", () => {
+    const lista = [
+      ...eventos,
+      {
+        id: 5,
+        title: "Alterado após aprovação",
+        curation_status: "approved" as const,
+        version: 3,
+        curation_error: { decidedVersion: 2 },
+      },
+    ];
+    expect(filtrarAprovados(lista).map((e) => e.id)).toEqual([1, 4]);
+  });
+});
+
+describe("exportação oficial CSV Mapas (RPCs)", () => {
+  it("gerarExportacaoMapas envia p_run_key e p_fuso", async () => {
+    const { cliente, rpc } = clienteFalso({
+      data: {
+        export_id: 9,
+        row_count: 2,
+        checksum_sha256: "abc",
+        schema_version: "mapas-eventos-v1",
+      },
+    });
+    const res = await gerarExportacaoMapas(
+      cliente,
+      "77000000-0000-4000-8000-000000000001",
+      "America/Fortaleza",
+    );
+    expect(rpc).toHaveBeenCalledWith("gerar_exportacao_mapas", {
+      p_run_key: "77000000-0000-4000-8000-000000000001",
+      p_fuso: "America/Fortaleza",
+    });
+    expect(res.export_id).toBe(9);
+  });
+
+  it("baixarExportacaoCsv decodifica base64 preservando BOM e UTF-8 exatos", async () => {
+    const original = "\uFEFFValidação;Nome\r\n;Café\r\n";
+    const base64 = Buffer.from(original, "utf8").toString("base64");
+    const { cliente, rpc } = clienteFalso({
+      data: {
+        id: 9,
+        schema_version: "mapas-eventos-v1",
+        checksum_sha256: "abc",
+        row_count: 1,
+        csv_content_base64: base64,
+      },
+    });
+    const res = await baixarExportacaoCsv(cliente, 9);
+    expect(rpc).toHaveBeenCalledWith("baixar_exportacao_csv", {
+      p_export_id: 9,
+    });
+    expect(
+      new TextDecoder("utf-8", { ignoreBOM: true }).decode(res.bytes),
+    ).toBe(original);
   });
 });

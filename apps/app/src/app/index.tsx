@@ -22,6 +22,7 @@ export default function Home() {
     [eventos, favoritos],
   );
   const chips = [
+    { label: t("home.emBreve"), href: "/agenda?periodo=embreve" },
     { label: t("home.hoje"), href: "/agenda?periodo=hoje" },
     { label: t("home.fimDeSemana"), href: "/agenda?periodo=fimdesemana" },
     { label: t("home.gratis"), href: "/agenda?ingresso=gratuito" },
@@ -146,6 +147,7 @@ export default function Home() {
           label={t("home.verAgenda")}
           onPress={() => router.push("/agenda")}
         />
+        <Acao label={t("home.avisos")} onPress={() => router.push("/avisos")} />
       </ScrollView>
     </Tela>
   );

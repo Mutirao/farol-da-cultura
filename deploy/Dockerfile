@@ -8,8 +8,9 @@
 # `docker build -f deploy/Dockerfile -t farol-web:local .`.
 #
 # Build args públicos only — nunca chave secreta/service_role nesta imagem:
-#   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY         (painel, Vite)
+#   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY               (painel, Vite)
 #   EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY (app, Expo)
+#   EXPO_PUBLIC_WEB_URL                                            (convites/QR, opcional)
 # Ver deploy/README.md.
 
 FROM node:26.10.0-bookworm-slim AS deps
@@ -17,12 +18,14 @@ WORKDIR /repo
 RUN npm install --global pnpm@12.18.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/tsconfig/package.json packages/tsconfig/package.json
+COPY packages/compat-csv/package.json packages/compat-csv/package.json
 COPY packages/tokens/package.json packages/tokens/package.json
 COPY packages/ui-native/package.json packages/ui-native/package.json
 COPY packages/i18n/package.json packages/i18n/package.json
 COPY apps/app/package.json apps/app/package.json
 COPY apps/painel/package.json apps/painel/package.json
 COPY workers/coleta/package.json workers/coleta/package.json
+COPY workers/sympla/package.json workers/sympla/package.json
 RUN pnpm install --frozen-lockfile --strict-peer-dependencies
 
 # --- painel administrativo (Vite, build estático em apps/painel/dist) ---
@@ -51,8 +54,10 @@ COPY tooling/biome-plugins tooling/biome-plugins
 RUN pnpm --filter @farol/tokens run build
 ARG EXPO_PUBLIC_SUPABASE_URL=""
 ARG EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=""
+ARG EXPO_PUBLIC_WEB_URL=""
 ENV EXPO_PUBLIC_SUPABASE_URL=${EXPO_PUBLIC_SUPABASE_URL} \
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY} \
+    EXPO_PUBLIC_WEB_URL=${EXPO_PUBLIC_WEB_URL} \
     CI=1
 WORKDIR /repo/apps/app
 RUN npx expo export --platform web

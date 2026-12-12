@@ -2,7 +2,7 @@ import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { NativeUIProvider, SearchField, Select } from "@farol/ui-native";
 import { useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   Keyboard,
@@ -13,12 +13,15 @@ import {
 } from "react-native";
 import { useAgenda } from "../../agenda/AgendaProvider";
 import {
+  diaLocalDe,
   type Filtros,
   filtrar,
   filtrosDeParametros,
   filtrosIniciais,
+  semAcento,
 } from "../../agenda/dados";
 import { type Coordenada, ordenarPorPerto } from "../../agenda/distancia";
+import { registrarBuscaVazia } from "../../agenda/interacoes";
 import {
   localizacaoConhecida,
   pedirLocalizacao,
@@ -57,6 +60,38 @@ export default function Agenda() {
     () => (perto && origem ? ordenarPorPerto(filtrados, origem) : filtrados),
     [filtrados, perto, origem],
   );
+  const termosEnviados = useRef(new Set<string>());
+  // Escuta anônima de buscas sem resultado (E2.5): só registra após pausa de
+  // digitação quando a agenda já carregou e nenhum evento correspondeu.
+  useEffect(() => {
+    const termo = filtros.busca.trim();
+    const chave = semAcento(termo);
+    if (
+      carregando ||
+      erro ||
+      eventos.length === 0 ||
+      visiveis.length > 0 ||
+      chave.length < 3 ||
+      termosEnviados.current.has(chave)
+    ) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      termosEnviados.current.add(chave);
+      void registrarBuscaVazia(termo);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [filtros.busca, carregando, erro, eventos.length, visiveis.length]);
+
+  const temFiltroAtivo =
+    filtros.busca.trim() !== "" ||
+    filtros.periodo !== filtrosIniciais.periodo ||
+    filtros.data !== "" ||
+    filtros.categoria !== "" ||
+    filtros.ingresso !== "" ||
+    filtros.municipio !== "" ||
+    filtros.acessibilidade !== "" ||
+    perto;
   async function alternarPerto() {
     if (perto) {
       setPerto(false);
@@ -87,6 +122,13 @@ export default function Agenda() {
   const recursos = [
     ...new Set(espacos.flatMap((e) => e.acessibilidade_fisica)),
   ].sort();
+  const datasDisponiveis = [
+    ...new Set(
+      eventos.flatMap((e) => e.datas.map((d) => diaLocalDe(d.inicio))),
+    ),
+  ].sort();
+  const formatarDiaBr = (isoDia: string) =>
+    isoDia.split("-").reverse().join("/");
   const mudar = (campo: keyof Filtros, value: string) =>
     setFiltros((atual) => ({ ...atual, [campo]: value }));
   const campos = [
@@ -95,11 +137,20 @@ export default function Agenda() {
       label: t("agenda.periodo"),
       options: [
         { value: "proximos", label: t("agenda.proximos") },
+        { value: "embreve", label: t("agenda.emBreve") },
         { value: "hoje", label: t("agenda.hoje") },
         { value: "amanha", label: t("agenda.amanha") },
         { value: "semana", label: t("agenda.semana") },
         { value: "fimdesemana", label: t("agenda.fimDeSemana") },
         { value: "mes", label: t("agenda.mes") },
+      ],
+    },
+    {
+      campo: "data",
+      label: t("agenda.dataEspecifica"),
+      options: [
+        { value: "", label: t("agenda.qualquerData") },
+        ...datasDisponiveis.map((d) => ({ value: d, label: formatarDiaBr(d) })),
       ],
     },
     {
@@ -161,11 +212,23 @@ export default function Agenda() {
           label={perto ? t("agenda.ordemData") : t("agenda.ordenarPerto")}
           onPress={() => void alternarPerto()}
         />
+        {temFiltroAtivo ? (
+          <Acao
+            label={t("agenda.limparBusca")}
+            onPress={() => {
+              setFiltros(filtrosIniciais);
+              setPerto(false);
+            }}
+          />
+        ) : null}
         <Text
           accessibilityLiveRegion="polite"
           style={{ color: cores.mutedForeground }}
         >
           {t("agenda.resultados", { count: visiveis.length })}
+        </Text>
+        <Text style={{ color: cores.mutedForeground, fontSize: 12 }}>
+          {t("agenda.avisoFonteOficial")}
         </Text>
       </View>
       {aberto ? (

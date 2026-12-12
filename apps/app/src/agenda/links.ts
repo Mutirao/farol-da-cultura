@@ -1,9 +1,15 @@
 import { t } from "@farol/i18n";
 import { openBrowserAsync } from "expo-web-browser";
 import { Alert, Linking } from "react-native";
-import { type Espaco, urlComoChegar, urlMapa } from "./dados";
+import {
+  type Espaco,
+  type ModoRota,
+  urlComoChegar,
+  urlMapa,
+  urlRotaModo,
+} from "./dados";
 
-export { urlComoChegar, urlMapa } from "./dados";
+export { urlComoChegar, urlMapa, urlRotaModo } from "./dados";
 
 export async function abrirPagina(url: string) {
   try {
@@ -25,6 +31,19 @@ export async function abrirMapa(espaco: Espaco) {
 
 export async function abrirComoChegar(espaco: Espaco) {
   const url = urlComoChegar(espaco);
+  if (!url) return;
+  try {
+    await Linking.openURL(url);
+  } catch {
+    Alert.alert(
+      t("detalhe.comoChegar", { nome: espaco.nome }),
+      t("detalhe.falhaLink"),
+    );
+  }
+}
+
+export async function abrirRotaModo(espaco: Espaco, modo: ModoRota) {
+  const url = urlRotaModo(espaco, modo);
   if (!url) return;
   try {
     await Linking.openURL(url);

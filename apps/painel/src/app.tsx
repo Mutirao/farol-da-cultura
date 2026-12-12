@@ -1,6 +1,8 @@
 import { ListSubheader } from "@mui/material";
 import { Admin, Layout, Menu, Resource } from "react-admin";
 import { criarAuthProvider } from "./authProvider";
+import { CarnavalPage } from "./carnaval/CarnavalPage";
+import { CoberturaPage } from "./cobertura/CoberturaPage";
 import { criarDataProvider } from "./dataProvider";
 import { EventoShow } from "./eventos/EventoShow";
 import { EventosList } from "./eventos/EventosList";
@@ -32,6 +34,8 @@ function MenuPainel() {
       <Menu.ResourceItem name="spaces" />
       <ListSubheader>{m.menu.operacao}</ListSubheader>
       <Menu.ResourceItem name="instancias-oficiais" />
+      <Menu.ResourceItem name="carnaval" />
+      <Menu.ResourceItem name="cobertura" />
       <Menu.ResourceItem name="sources" />
       <Menu.ResourceItem name="job_runs" />
       <Menu.ResourceItem name="exports" />
@@ -93,6 +97,16 @@ export function App() {
         name="instancias-oficiais"
         options={{ label: m.instancias.titulo }}
         list={InstanciasPage}
+      />
+      <Resource
+        name="carnaval"
+        options={{ label: m.carnaval.titulo }}
+        list={CarnavalPage}
+      />
+      <Resource
+        name="cobertura"
+        options={{ label: m.cobertura.titulo }}
+        list={CoberturaPage}
       />
       <Resource
         name="sources"

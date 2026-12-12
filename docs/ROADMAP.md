@@ -1,8 +1,8 @@
 # Farol da Cultura — roadmap
 
-**Atualizado:** 2026-11-19. **Referências:** [plano unificado](PLANO-UNIFICADO-2026-11-16.md)
-(contratos e tarefas U0–U8), [ontologia e fluxo](ONTOLOGIA-E-FLUXO.md),
-[ADR-0009](adr/0009-ecossistema-institucional.md).
+**Atualizado:** 2026-11-20. **Referências:** [plano unificado](PLANO-UNIFICADO-2026-11-16.md)
+(contratos e tarefas U0–U8), [plano de melhorias do app](plans/2026-12-11-plano-melhorias-app-pesquisa.md),
+[ontologia e fluxo](ONTOLOGIA-E-FLUXO.md), [ADR-0009](adr/0009-ecossistema-institucional.md).
 
 Este documento mostra a ordem de entrega. Ele não substitui os contratos e
 gates do plano unificado: cada item aponta para a tarefa U de que é parte.
@@ -70,14 +70,64 @@ registra evidências, tarefas e critérios de aceite. Uma fonte só avança para
 operação após aceite técnico, permissão, cobertura comprovada e aprovação
 humana; o aceite da documentação não habilita coleta.
 
-## 3. Melhorias registradas
+## 3. Direção complementar — Ciclo Carnaval 2027 (SeCult Fortaleza) e pesquisa UX
 
-| Melhoria                                                                                                                      | Onde                                         | Observação                                              |
-| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------- |
-| Regra "todo PR = uma tarefa, com branch próprio" diverge do fluxo real (commit direto na `main`)                              | `AGENTS.md`                                  | exige autorização para editar instruções de agente      |
-| 9 avisos do Biome: non-null assertions no app e nos testes; `FAROL_DATABASE_URL` fora do `turbo.json`; supressão sem efeito   | `apps/app`, `scripts/provisionar-curador.ts` | sem impacto no CI hoje                                  |
-| Script `lint` do app chama `expo lint`, que instala ESLint e suja o workspace                                                 | `apps/app/package.json`                      | Biome é o único linter                                  |
-| Chunk do painel acima de 500 kB                                                                                               | `apps/painel`                                | medir antes de dividir; não esconder alterando o limite |
-| Pendências da fundação: F0-10 (lista, branch `spike/lista`), F0-11 (mapa), checklist de acessibilidade, build iOS nunca feito | `docs/PLANO-APP-MOBILE.md`                   | seguem como gates de M5                                 |
-| ADR-0007 sem decisor assinado                                                                                                 | `docs/adr/0007-importacao-da-agenda.md`      | decisão humana                                          |
-| Supabase Free pausa após ~7 dias sem uso                                                                                      | projeto `farol-dev`                          | relevante para M1                                       |
+A pesquisa de produto (Lab.Público/Unifor) e a proposta/Plano de Trabalho do
+**Carnaval de Fortaleza 2027** dão o primeiro ciclo operacional de grande porte
+sobre a mesma fundação institucional (sem criar produto paralelo e sem depender
+dos scrapers externos).
+
+### Decisões de alinhamento (aprovadas em sessão)
+
+1. **Base única do Carnaval = `apps/app` (Expo Android/iOS/web).** Não remediar
+   o legado Flutter; auditar os 84 pontos da avaliação heurística contra o app
+   Expo (checklist E1.3) e corrigir apenas o que permanecer aberto.
+2. **Sem overhead de camada manual paralela (ênfase na limitação).** Mapas
+   Culturais continua sendo a referência oficial da agenda. Em vez de criar
+   infraestrutura paralela de edição manual, explicitar com clareza no contrato
+   operacional e no app a limitação de dependência da fonte oficial e da janela
+   de sincronização.
+3. **Avaliação, buscas sem resultado e Painel do Carnaval sem login obrigatório
+   (LGPD).** Coleta mínima, anônima e agregada via RPCs no mesmo Supabase,
+   exibida em visão dedicada no `apps/painel` (atualização < 1 h, sem PII;
+   avaliação bloqueada antes do início do evento e condicionada a consentimento).
+4. **Avisos conforme a proposta.** Área de avisos universal no app (Android,
+   iOS e web) + push Android opt-in no gesto (respeitando `farol-notifications`).
+   Seguir artistas, chat e funções sociais continuam atrás de validação
+   pós-Carnaval (`plans/2026-12-11-plano-melhorias-app-pesquisa.md`).
+
+### Ordem de execução priorizada (independente dos scrapers)
+
+1. **Infra de produção (M1 / base de F3 do Carnaval):** Supabase hospedado sem
+   pausa de 7 dias, domínio + TLS em `deploy/k8s/web.yaml` (hospedagem única
+   painel + app web, base para convites E1.7 e QR E2.2), deep links
+   `/evento/:id`, upload key Android e ativação de `coleta.yml`.
+2. **Eixo 1 — Querer ir → Chegar (45%):** checklist auditável dos 84 pontos em
+   `apps/app` (E1.3), busca tolerante a erro + filtro "Começa em breve" (E1.4),
+   rotas por modo (`a pé`/`ônibus`/`carro`) + informação de volta/último ônibus
+   por polo com aviso explícito de indisponibilidade (E1.6), convite WhatsApp
+   com link web público `/evento/:id?src=convite` (E1.7), área de avisos + push
+   Android opt-in (E1.5) e identidade visual Carnaval via `@farol/tokens` após
+   aprovação de design M2 (E1.2).
+3. **Eixo 2 + Frente Transversal — Presença → Dado de gestão (45%):** links
+   diretos/QR por evento e polo (E2.1/E2.2), avaliação pós-início com
+   consentimento LGPD (E2.3), escuta anônima de buscas sem resultado (E2.5) e
+   Painel do Carnaval em `apps/painel` com exportação para relatórios diário e
+   final (T1/T3/T4). Mecânica de estímulo (E2.4) só após aprovação jurídica da
+   SeCult.
+4. **Pós-Carnaval — Recorrência, Multi-instância (M4) e Scrapers (M2/M5):**
+   seguir espaços local (sem conta) + lembretes locais após teste de interesse,
+   conexão de 2ª instância oficial via `public.instancias_oficiais` (já
+   preparada), scrapers externos apenas após autorização humana (§12),
+   benchmarks ADR-0002/0003, iOS (H3) e arquivamento do legado.
+
+## 4. Melhorias registradas
+
+| Melhoria                                                                                                                      | Onde                                     | Observação                                              |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------- |
+| Regra "todo PR = uma tarefa, com branch próprio" diverge do fluxo real (commit direto na `main`)                              | `AGENTS.md`                              | exige autorização para editar instruções de agente      |
+| Reconciliar `deploy/` vs `infra/k8s/` num único caminho de deploy (incluindo worker de coleta)                                | `deploy/`, `infra/k8s/`, `skaffold.yaml` | antes de M1/F3 do Carnaval                              |
+| Chunk do painel acima de 500 kB                                                                                               | `apps/painel`                            | medir antes de dividir; não esconder alterando o limite |
+| Pendências da fundação: F0-10 (lista, branch `spike/lista`), F0-11 (mapa), checklist de acessibilidade, build iOS nunca feito | `docs/PLANO-APP-MOBILE.md`               | seguem como gates de M5                                 |
+| ADR-0007 sem decisor assinado                                                                                                 | `docs/adr/0007-importacao-da-agenda.md`  | decisão humana                                          |
+| Supabase Free pausa após ~7 dias sem uso                                                                                      | projeto `farol-dev`                      | relevante para M1                                       |

@@ -22,18 +22,19 @@ Não leia [`PLANO-FASE-0-REVISADO.md`](PLANO-FASE-0-REVISADO.md) nem [`PLANO-APP
 
 ## Vigente
 
-| Documento                                                                     | Papel                                                         | Verificado |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------- |
-| [`../README.md`](../README.md)                                                | mapa do produto, frentes F1–F7, estado medido                 | 19/11/2026 |
-| [`../AGENTS.md`](../AGENTS.md)                                                | convenções operacionais, comandos, segurança                  | 19/11/2026 |
-| [`../CLAUDE.md`](../CLAUDE.md)                                                | específico do Claude Code; importa `AGENTS.md`                | 19/11/2026 |
-| [`ONTOLOGIA-E-FLUXO.md`](ONTOLOGIA-E-FLUXO.md)                                | **glossário único** do domínio e fluxo de 7 etapas            | 19/11/2026 |
-| [`ROADMAP.md`](ROADMAP.md)                                                    | Fase 0 por frente, marcos M1–M5 e ordem dos crawlers          | 19/11/2026 |
-| [`PLANO-UNIFICADO-2026-11-16.md`](PLANO-UNIFICADO-2026-11-16.md)              | contratos, tarefas U0–U8 e gates                              | 19/11/2026 |
-| [Plano dos crawlers](plans/2026-11-19-gitnexus-plan-crawler-quatro-fontes.md) | pesquisa e detalhamento de U2; implementação não iniciada     | 19/11/2026 |
-| [`setup-maquina.md`](setup-maquina.md)                                        | versões exigidas da máquina de desenvolvimento                | 11/11/2026 |
-| [`adr/`](adr/)                                                                | decisões; cada ADR declara o próprio status e o que o superou | 19/11/2026 |
-| `../apps/*/README.md`, `../workers/*/README.md`, `../packages/*/README.md`    | como rodar e testar cada pacote                               | 19/11/2026 |
+| Documento                                                                     | Papel                                                                                                                                                                                            | Verificado |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| [`../README.md`](../README.md)                                                | mapa do produto, frentes F1–F7, estado medido                                                                                                                                                    | 20/11/2026 |
+| [`../AGENTS.md`](../AGENTS.md)                                                | convenções operacionais, comandos, segurança                                                                                                                                                     | 20/11/2026 |
+| [`../CLAUDE.md`](../CLAUDE.md)                                                | específico do Claude Code; importa `AGENTS.md`                                                                                                                                                   | 19/11/2026 |
+| [`ONTOLOGIA-E-FLUXO.md`](ONTOLOGIA-E-FLUXO.md)                                | **glossário único** do domínio e fluxo de 7 etapas                                                                                                                                               | 19/11/2026 |
+| [`ROADMAP.md`](ROADMAP.md)                                                    | Fase 0 por frente, marcos M1–M5, direção Carnaval 2027 (D1–D4) e ordem dos crawlers                                                                                                              | 20/11/2026 |
+| [`PLANO-UNIFICADO-2026-11-16.md`](PLANO-UNIFICADO-2026-11-16.md)              | contratos, tarefas U0–U8 e gates                                                                                                                                                                 | 20/11/2026 |
+| [Plano dos crawlers](plans/2026-11-19-gitnexus-plan-crawler-quatro-fontes.md) | pesquisa e detalhamento de U2; Sympla C1.1–C1.3 implementados e testados (descoberta, transporte, lease/RPC), sem tráfego vivo; C1.4+ e Outgo/Ingresse bloqueados por autorização pendente (§12) | 20/11/2026 |
+| [Plano de melhorias do app](plans/2026-12-11-plano-melhorias-app-pesquisa.md) | plano de produto/UX do app (U8) derivado da pesquisa Farol; higiene heurística distribuída nas etapas E1–E4; propostas 6/7/8 condicionadas a teste                                               | 11/12/2026 |
+| [`setup-maquina.md`](setup-maquina.md)                                        | versões exigidas da máquina de desenvolvimento                                                                                                                                                   | 11/11/2026 |
+| [`adr/`](adr/)                                                                | decisões; cada ADR declara o próprio status e o que o superou                                                                                                                                    | 19/11/2026 |
+| `../apps/*/README.md`, `../workers/*/README.md`, `../packages/*/README.md`    | como rodar e testar cada pacote                                                                                                                                                                  | 19/11/2026 |
 
 ## Histórico — congelado, não orienta trabalho novo
 
@@ -42,6 +43,7 @@ Não leia [`PLANO-FASE-0-REVISADO.md`](PLANO-FASE-0-REVISADO.md) nem [`PLANO-APP
 | [`PLANO-FASE-0-REVISADO.md`](PLANO-FASE-0-REVISADO.md)             | 12/11/2026   | [`ROADMAP.md`](ROADMAP.md) + [`PLANO-UNIFICADO-2026-11-16.md`](PLANO-UNIFICADO-2026-11-16.md) |
 | [`PLANO-APP-MOBILE.md`](PLANO-APP-MOBILE.md)                       | 17/11/2026   | [`PLANO-UNIFICADO-2026-11-16.md`](PLANO-UNIFICADO-2026-11-16.md) §U8                          |
 | [Relatório do painel](relatorios/painel-funcional.md)              | 19/11/2026   | evidência da validação da curadoria em lote                                                   |
+| [Auditoria 84 pontos](relatorios/auditoria-84-pontos.md)           | 20/11/2026   | mapeamento dos 84 achados heurísticos contra `apps/app` (E1.3)                                |
 | [`relatorios/`](relatorios/)                                       | —            | evidência datada do que foi medido; não é instrução                                           |
 | [`evidencias/`](evidencias/)                                       | —            | prova visual de tela                                                                          |
 | [`checklists/fase-0-contencao.md`](checklists/fase-0-contencao.md) | —            | documento pronto; a execução dos 7 itens é humana e não ocorreu                               |
