@@ -14,6 +14,12 @@ cluster. Este diretório implementa o modelo concreto de hospedagem web
 (painel + app); o worker de coleta não está aqui (ver "Relação com
 `infra/k8s/`" abaixo).
 
+**Publicação pública imediata.** Enquanto domínio e TLS deste modelo não saem (gate humano), o mesmo
+export web pode ir ao EAS Hosting com `pnpm web:publicar`, que valida o ambiente público, o Supabase
+hospedado e o bundle antes de enviar; ver
+[`docs/checklists/publicar-web.md`](../docs/checklists/publicar-web.md). `pnpm web:publicar
+--so-exportar` gera o `apps/app/dist` para quem prefere esta imagem.
+
 A etapa S0.8 validou o build, a execução local da imagem e os manifests.
 A [prévia interna](#prévia-interna-no-k3s) é uma verificação posterior e
 não equivale a um deploy de produção.

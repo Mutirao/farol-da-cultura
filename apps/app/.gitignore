@@ -41,3 +41,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Chave de serviço da Google Play (eas submit): segredo, fica fora do repositório.
+*service-account*.json
+*play-store*.json

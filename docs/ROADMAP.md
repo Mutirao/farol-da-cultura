@@ -102,6 +102,10 @@ dos scrapers externos).
    pausa de 7 dias, domínio + TLS em `deploy/k8s/web.yaml` (hospedagem única
    painel + app web, base para convites E1.7 e QR E2.2), deep links
    `/evento/:id`, upload key Android e ativação de `coleta.yml`.
+   **Estado em 12/12/2026:** Supabase `farol-dev` no ar com as migrações até a `…000400`, mas só com o
+   seed fictício; a web pública está pronta para publicar (`pnpm web:publicar`, EAS Hosting verificado) e
+   espera os passos humanos de [`checklists/publicar-web.md`](checklists/publicar-web.md); lojas em
+   [`checklists/publicar-lojas.md`](checklists/publicar-lojas.md).
 2. **Eixo 1 — Querer ir → Chegar (45%):** checklist auditável dos 84 pontos em
    `apps/app` (E1.3), busca tolerante a erro + filtro "Começa em breve" (E1.4),
    rotas por modo (`a pé`/`ônibus`/`carro`) + informação de volta/último ônibus
