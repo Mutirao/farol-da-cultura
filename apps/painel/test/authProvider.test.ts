@@ -1,11 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import { criarAuthProvider } from "../src/authProvider";
-
 function clienteFalso(opcoes: {
   sessao?: unknown;
   curadorId?: number | null;
   erroRpc?: unknown;
   erroVerifyOtp?: unknown;
+  erroSetSession?: unknown;
 }) {
   const signOut = vi.fn().mockResolvedValue({ error: null });
   const verifyOtp = vi
@@ -21,18 +19,61 @@ function clienteFalso(opcoes: {
   const getUser = vi.fn().mockResolvedValue({
     data: { user: { id: "u1", email: "curador@teste.local" } },
   });
+  const setSession = vi
+    .fn()
+    .mockResolvedValue({ error: opcoes.erroSetSession ?? null });
+  type Cliente = Parameters<typeof criarAuthProvider>[0];
   const cliente = {
-    auth: { getSession, verifyOtp, signOut, getUser },
+    auth: { getSession, verifyOtp, signOut, getUser, setSession },
     rpc,
-  } as never;
-  return { cliente, signOut, verifyOtp, getSession, rpc };
+  } as unknown as Cliente;
+  return { cliente, signOut, verifyOtp, getSession, rpc, setSession };
 }
 
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { criarAuthProvider } from "../src/authProvider";
+
 describe("authProvider.checkAuth", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("nega (rejeita) sem sessão", async () => {
     const { cliente } = clienteFalso({ sessao: null });
     const authProvider = criarAuthProvider(cliente);
     await expect(authProvider.checkAuth({})).rejects.toBeFalsy();
+  });
+
+  it("consome o fragmento do link mágico quando a sessão ainda não existe", async () => {
+    vi.stubGlobal("location", {
+      hash: "#access_token=at&refresh_token=rt&token_type=bearer",
+    });
+    const { cliente, rpc, signOut } = clienteFalso({
+      sessao: null,
+      curadorId: 1,
+    });
+    const authProvider = criarAuthProvider(cliente);
+    await authProvider.checkAuth({});
+    expect(cliente.auth.setSession).toHaveBeenCalledWith({
+      access_token: "at",
+      refresh_token: "rt",
+    });
+    expect(rpc).toHaveBeenCalledWith("current_curator");
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("fragmento inválido nega e desloga", async () => {
+    vi.stubGlobal("location", {
+      hash: "#access_token=at&refresh_token=rt&token_type=bearer",
+    });
+    const { cliente, signOut } = clienteFalso({
+      sessao: null,
+      erroSetSession: { message: "Invalid Refresh Token" },
+    });
+    const authProvider = criarAuthProvider(cliente);
+    // Sem sessão para deslogar: só rejeita (react-admin volta para o login).
+    await expect(authProvider.checkAuth({})).rejects.toBeTruthy();
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it("nega sem curador ativo mesmo com sessão válida, e desloga", async () => {

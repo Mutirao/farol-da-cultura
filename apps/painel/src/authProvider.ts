@@ -39,9 +39,36 @@ export function criarAuthProvider(supabase: SupabaseClient): AuthProvider {
         sessao.session?.user.id ?? null,
       );
       if (!sessao.session) {
-        // Rejeição "muda": ainda não houve tentativa de login, react-admin
-        // só redireciona para a tela de login, sem notificação de erro.
-        return Promise.reject();
+        // Corrida do link mágico: o supabase-js processa o fragmento de forma
+        // assíncrona, e o roteamento pode apagá-lo antes. Consumimos aqui e
+        // seguimos para a checagem de curador (setSession valida no servidor).
+        if (
+          typeof location !== "undefined" &&
+          location.hash.includes("access_token=")
+        ) {
+          const fragmento = Object.fromEntries(
+            new URLSearchParams(location.hash.slice(1)),
+          );
+          const { access_token, refresh_token } = fragmento;
+          if (!access_token || !refresh_token) {
+            return Promise.reject(new Error("fragmento incompleto"));
+          }
+          const { error: erroSetSession } = await supabase.auth.setSession({
+            access_token,
+            refresh_token,
+          });
+          console.debug(
+            "[curadoria-debug] setSession do fragmento:",
+            erroSetSession?.message ?? "ok",
+          );
+          if (erroSetSession) {
+            return Promise.reject(erroSetSession);
+          }
+        } else {
+          // Rejeição "muda": ainda não houve tentativa de login, react-admin
+          // só redireciona para a tela de login, sem notificação de erro.
+          return Promise.reject();
+        }
       }
       const { data: curadorId, error } = await supabase.rpc("current_curator");
       console.debug("[curadoria-debug] current_curator:", {
