@@ -72,6 +72,8 @@ export const m = {
     falhaEnvio:
       "Não foi possível confirmar o envio agora. Se você tem um código provisionado localmente, informe-o a seguir.",
     invalido: "Código inválido ou expirado.",
+    rateLimite:
+      "Limite de envio de e-mail atingido (SMTP gratuito). Tente novamente em 1 hora.",
   },
   evento: {
     titulo: "Evento coletado",
@@ -85,6 +87,16 @@ export const m = {
     falhaCuradoria: "Falha ao registrar a curadoria.",
     aprovado: "Evento aprovado.",
     rejeitado: "Evento rejeitado.",
+    vinculoIndisponivel: "Vínculo indisponível",
+    incorporacaoTitulo: "Registrar incorporação",
+    incorporacaoInstancia: "Instância de destino",
+    incorporacaoMapasId: "ID do registro no Mapas",
+    incorporacaoRegistrar: "Registrar incorporação",
+    incorporacaoRegistrada:
+      'Incorporação registrada. Fica "registrada" até a conferência pela API da instância.',
+    vinculoConfirmado:
+      "O vínculo já foi confirmado nesse destino e não pode ser alterado.",
+    falhaIncorporacao: "Falha ao registrar a incorporação.",
   },
   instancias: {
     titulo: "Instâncias oficiais",
@@ -223,6 +235,10 @@ export const m = {
     avisoPublicado: "Aviso publicado na área de avisos do app.",
     avisoErro: "Não foi possível publicar o aviso. Confira título e mensagem.",
     avisoEncerrar: "Encerrar",
+    avisoEncerrarTexto:
+      "Encerrar este aviso? Ele sai imediatamente da área de avisos do app.",
+    avisoEncerrarConfirmar: "Encerrar aviso",
+    avisoEncerrarCancelar: "Cancelar",
     avisoEncerrado: "Aviso encerrado.",
     semAvisosAtivos: "Nenhum aviso ativo no momento.",
     tiposAviso: {

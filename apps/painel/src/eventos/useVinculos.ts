@@ -5,16 +5,21 @@ import type { EstadoVinculo } from "./acoes";
 // GET /rest/v1/vinculos_institucionais?event_id=in.(...)&select=event_id,
 // estado,mapas_id,verificado_em (contrato do S0.2). Evento sem linha de
 // retorno = sem vínculo.
+export type EstadoLeitura = "carregando" | "pronto" | "erro";
+
 export function useVinculos(
   supabase: SupabaseClient | null,
   ids: readonly number[],
-): Record<number, EstadoVinculo> {
+): { tipo: EstadoLeitura; vinculos: Record<number, EstadoVinculo> } {
   const chave = [...ids].sort((a, b) => a - b).join(",");
-  const [vinculos, setVinculos] = useState<Record<number, EstadoVinculo>>({});
+  const [estado, setEstado] = useState<{
+    tipo: EstadoLeitura;
+    vinculos: Record<number, EstadoVinculo>;
+  }>({ tipo: "carregando", vinculos: {} });
 
   useEffect(() => {
     if (!supabase || ids.length === 0) {
-      setVinculos({});
+      setEstado({ tipo: "pronto", vinculos: {} });
       return;
     }
     let cancelado = false;
@@ -23,12 +28,17 @@ export function useVinculos(
       .select("event_id,estado,mapas_id,verificado_em")
       .in("event_id", [...ids])
       .then(({ data, error }) => {
-        if (cancelado || error || !data) return;
+        if (cancelado) return;
+        // Erro não é "sem vínculo": a coluna precisa dizer que a leitura falhou.
+        if (error || !data) {
+          setEstado({ tipo: "erro", vinculos: {} });
+          return;
+        }
         const mapa: Record<number, EstadoVinculo> = {};
         for (const linha of data as EstadoVinculo[]) {
           mapa[linha.event_id] = linha;
         }
-        setVinculos(mapa);
+        setEstado({ tipo: "pronto", vinculos: mapa });
       });
     return () => {
       cancelado = true;
@@ -36,14 +46,17 @@ export function useVinculos(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chave já resume ids
   }, [supabase, chave]);
 
-  return vinculos;
+  return estado;
 }
 
 export function useVinculo(
   supabase: SupabaseClient | null,
   eventId: number | undefined,
-): EstadoVinculo | undefined {
-  const [vinculo, setVinculo] = useState<EstadoVinculo | undefined>(undefined);
+): { tipo: EstadoLeitura; vinculo?: EstadoVinculo } {
+  const [estado, setEstado] = useState<{
+    tipo: EstadoLeitura;
+    vinculo?: EstadoVinculo;
+  }>({ tipo: "carregando" });
 
   useEffect(() => {
     if (!supabase || eventId === undefined) return;
@@ -53,15 +66,23 @@ export function useVinculo(
       .select("event_id,estado,mapas_id,verificado_em")
       .eq("event_id", eventId)
       .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelado) {
-          setVinculo((data ?? undefined) as EstadoVinculo | undefined);
+      .then(({ data, error }) => {
+        if (cancelado) return;
+        if (error) {
+          setEstado({ tipo: "erro" });
+          return;
         }
+        const vinculo = (data ?? undefined) as EstadoVinculo | undefined;
+        if (vinculo) setEstado({ tipo: "pronto", vinculo });
+        else setEstado({ tipo: "pronto" });
       });
     return () => {
       cancelado = true;
     };
   }, [supabase, eventId]);
 
-  return vinculo?.event_id === eventId ? vinculo : undefined;
+  if (estado.tipo !== "pronto" || estado.vinculo?.event_id !== eventId) {
+    return { tipo: estado.tipo };
+  }
+  return estado;
 }

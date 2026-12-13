@@ -82,6 +82,10 @@ describe("CarnavalPage", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Encerrar" }));
+    // O encerramento exige confirmação: o aviso é público e sai do app na hora.
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Encerrar aviso" }),
+    );
     expect(await screen.findByText("Aviso encerrado.")).toBeTruthy();
     expect(ops.encerrarAviso).toHaveBeenCalledWith(10);
   });

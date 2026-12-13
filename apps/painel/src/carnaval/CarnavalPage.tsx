@@ -15,8 +15,8 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { useCallback, useEffect, useState } from "react";
-import { Authenticated, Title } from "react-admin";
+import { useEffect, useState } from "react";
+import { Authenticated, Confirm, Title } from "react-admin";
 import { baixarBlob } from "../eventos/ExportarAprovadosButton";
 import { formatoData, m } from "../mensagens";
 import { supabase } from "../supabaseClient";
@@ -173,20 +173,27 @@ export function CarnavalConteudo({
     texto: string;
   } | null>(null);
   const [enviandoAviso, setEnviandoAviso] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+  const [avisoParaEncerrar, setAvisoParaEncerrar] = useState<number | null>(
+    null,
+  );
 
-  const recarregar = useCallback(async () => {
-    setEstado({ tipo: "carregando" });
-    try {
-      const dados = await operacoes.carregar(dias);
-      setEstado({ tipo: "pronto", ...dados });
-    } catch {
-      setEstado({ tipo: "erro" });
-    }
-  }, [operacoes, dias]);
-
+  // Mesmo padrão da CoberturaPage: resposta de período antigo não sobrescreve a nova.
   useEffect(() => {
-    void recarregar();
-  }, [recarregar]);
+    let ativo = true;
+    setEstado({ tipo: "carregando" });
+    operacoes
+      .carregar(dias)
+      .then((dados) => {
+        if (ativo) setEstado({ tipo: "pronto", ...dados });
+      })
+      .catch(() => {
+        if (ativo) setEstado({ tipo: "erro" });
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [operacoes, dias, tentativa]);
 
   async function enviarAviso() {
     setEnviandoAviso(true);
@@ -202,7 +209,7 @@ export function CarnavalConteudo({
       setMensagemAviso("");
       setPoloAviso("");
       setFeedbackAviso({ tipo: "success", texto: t.avisoPublicado });
-      await recarregar();
+      setTentativa((n) => n + 1);
     } catch {
       setFeedbackAviso({ tipo: "error", texto: t.avisoErro });
     } finally {
@@ -215,9 +222,11 @@ export function CarnavalConteudo({
     try {
       await operacoes.encerrarAviso(id);
       setFeedbackAviso({ tipo: "success", texto: t.avisoEncerrado });
-      await recarregar();
+      setTentativa((n) => n + 1);
     } catch {
       setFeedbackAviso({ tipo: "error", texto: t.erro });
+    } finally {
+      setAvisoParaEncerrar(null);
     }
   }
 
@@ -244,7 +253,7 @@ export function CarnavalConteudo({
             {p.label}
           </Button>
         ))}
-        <Button variant="outlined" onClick={() => void recarregar()}>
+        <Button variant="outlined" onClick={() => setTentativa((n) => n + 1)}>
           {t.atualizar}
         </Button>
         {estado.tipo === "pronto" ? (
@@ -269,7 +278,7 @@ export function CarnavalConteudo({
       {estado.tipo === "erro" && (
         <Stack spacing={1} alignItems="flex-start">
           <Alert severity="error">{t.erro}</Alert>
-          <Button onClick={() => void recarregar()}>{t.tentar}</Button>
+          <Button onClick={() => setTentativa((n) => n + 1)}>{t.tentar}</Button>
         </Stack>
       )}
 
@@ -483,7 +492,7 @@ export function CarnavalConteudo({
                             size="small"
                             color="warning"
                             variant="outlined"
-                            onClick={() => void encerrar(aviso.id)}
+                            onClick={() => setAvisoParaEncerrar(aviso.id)}
                           >
                             {t.avisoEncerrar}
                           </Button>
@@ -495,6 +504,17 @@ export function CarnavalConteudo({
               </Stack>
             </CardContent>
           </Card>
+          <Confirm
+            isOpen={avisoParaEncerrar !== null}
+            title={t.avisoEncerrar}
+            content={t.avisoEncerrarTexto}
+            confirm={t.avisoEncerrarConfirmar}
+            cancel={t.avisoEncerrarCancelar}
+            onConfirm={() => {
+              if (avisoParaEncerrar !== null) void encerrar(avisoParaEncerrar);
+            }}
+            onClose={() => setAvisoParaEncerrar(null)}
+          />
         </>
       )}
     </Stack>

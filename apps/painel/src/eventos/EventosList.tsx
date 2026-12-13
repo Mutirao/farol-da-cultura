@@ -1,3 +1,4 @@
+import { Chip } from "@mui/material";
 import { createContext, useContext } from "react";
 import {
   BulkActionsToolbar,
@@ -80,10 +81,17 @@ const filtros = [
   />,
 ];
 
-const VinculosContexto = createContext<Record<number, EstadoVinculo>>({});
+const VinculosContexto = createContext<{
+  tipo: "carregando" | "pronto" | "erro";
+  vinculos: Record<number, EstadoVinculo>;
+}>({ tipo: "carregando", vinculos: {} });
 
 function ColunaVinculo({ record }: { record: EventoColetado }) {
-  const vinculos = useContext(VinculosContexto);
+  const { tipo, vinculos } = useContext(VinculosContexto);
+  if (tipo === "carregando") return null;
+  if (tipo === "erro") {
+    return <Chip label={m.evento.vinculoIndisponivel} size="small" />;
+  }
   return <EstadoVinculoTexto vinculo={vinculos[record.id]} />;
 }
 
@@ -102,7 +110,7 @@ function EventosPagina() {
     disableSyncWithStore: true,
   });
   const dados = lista.isPlaceholderData ? [] : (lista.data ?? []);
-  const vinculos = useVinculos(
+  const vinculosLeitura = useVinculos(
     supabase,
     dados.map(({ id }) => id),
   );
@@ -117,7 +125,7 @@ function EventosPagina() {
         onUnselectItems: selecao.clearSelection,
       }}
     >
-      <VinculosContexto.Provider value={vinculos}>
+      <VinculosContexto.Provider value={vinculosLeitura}>
         <Datagrid
           rowClick="show"
           isPending={Boolean(lista.isPending || lista.isPlaceholderData)}

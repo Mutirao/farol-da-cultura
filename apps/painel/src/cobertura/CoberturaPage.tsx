@@ -77,7 +77,11 @@ function ResumoFonteCard({ resumo }: { resumo: ResumoFonte }) {
               ))}
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            {t.ultimaExecucao(dataHora.format(new Date(resumo.ultimaExecucao)))}
+            {Number.isNaN(Date.parse(resumo.ultimaExecucao))
+              ? t.semExecucoes
+              : t.ultimaExecucao(
+                  dataHora.format(new Date(resumo.ultimaExecucao)),
+                )}
           </Typography>
           {resumo.ultimoErro && (
             <Alert severity="warning" sx={{ overflowWrap: "anywhere" }}>

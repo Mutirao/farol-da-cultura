@@ -3,7 +3,6 @@ import {
   baixarExportacaoCsv,
   curarEvento,
   filtrarAprovados,
-  gerarCsvAprovados,
   gerarExportacaoMapas,
   gerarJsonAprovados,
   registrarIncorporacao,
@@ -83,18 +82,6 @@ describe("exportação mínima — só aprovados", () => {
   it("filtrarAprovados devolve só curation_status approved", () => {
     const aprovados = filtrarAprovados(eventos);
     expect(aprovados.map((e) => e.id)).toEqual([1, 4]);
-  });
-
-  it("gerarCsvAprovados não inclui pendentes nem rejeitados", () => {
-    const csv = gerarCsvAprovados(eventos);
-    expect(csv).toContain("Aprovado 1");
-    expect(csv).not.toContain("Pendente");
-    expect(csv).not.toContain("Rejeitado");
-  });
-
-  it("gerarCsvAprovados escapa vírgula no campo", () => {
-    const csv = gerarCsvAprovados(eventos);
-    expect(csv).toContain('"Aprovado, vírgula"');
   });
 
   it("gerarJsonAprovados devolve só os aprovados em JSON válido", () => {

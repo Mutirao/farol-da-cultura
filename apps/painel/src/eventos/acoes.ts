@@ -142,35 +142,6 @@ export function filtrarAprovados(
   });
 }
 
-// Exportação mínima: não é o CSV compatível com o Mapas Culturais (isso é
-// trabalho de U4). Serve só para o curador levar uma lista dos aprovados.
-const COLUNAS_EXPORTACAO = [
-  "id",
-  "external_id",
-  "title",
-  "starts_at",
-  "city",
-  "curation_status",
-  "version",
-] as const;
-
-function escaparCsv(valor: unknown): string {
-  const texto = valor === null || valor === undefined ? "" : String(valor);
-  if (/[",\n]/.test(texto)) return `"${texto.replace(/"/g, '""')}"`;
-  return texto;
-}
-
-export function gerarCsvAprovados(eventos: readonly EventoColetado[]): string {
-  const aprovados = filtrarAprovados(eventos);
-  const linhas = [COLUNAS_EXPORTACAO.join(",")];
-  for (const evento of aprovados) {
-    linhas.push(
-      COLUNAS_EXPORTACAO.map((coluna) => escaparCsv(evento[coluna])).join(","),
-    );
-  }
-  return linhas.join("\n");
-}
-
 export function gerarJsonAprovados(eventos: readonly EventoColetado[]): string {
   return JSON.stringify(filtrarAprovados(eventos), null, 2);
 }

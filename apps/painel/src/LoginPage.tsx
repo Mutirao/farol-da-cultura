@@ -37,12 +37,17 @@ export function LoginPage() {
       notify(m.login.solicitado, {
         type: "info",
       });
-    } catch {
-      // Não revela se o e-mail existe nem por que falhou (ex.: Inbucket
-      // parado no local, SMTP fora do ar em produção): a etapa seguinte
-      // sempre abre, e o curador com código provisionado localmente segue o
-      // roteiro do README em vez de travar aqui.
-      notify(m.login.falhaEnvio, { type: "warning" });
+    } catch (erro) {
+      // Não revela se o e-mail existe (enumeração), mas o 429 do SMTP
+      // compartilhado é o caso comum e merece mensagem própria.
+      const limitado =
+        (erro as { status?: number })?.status === 429 ||
+        /rate.?limit|too many/i.test(
+          (erro as { message?: string })?.message ?? "",
+        );
+      notify(limitado ? m.login.rateLimite : m.login.falhaEnvio, {
+        type: "warning",
+      });
     } finally {
       setCodigoSolicitado(true);
       setEnviando(false);

@@ -78,12 +78,17 @@ export function ExportarAprovadosButton() {
   const exportarJson = async () => {
     setCarregando(true);
     try {
-      const { data } = await dataProvider.getList("events", {
-        filter: { curation_status: "approved" },
-        pagination: { page: 1, perPage: 1000 },
-        sort: { field: "id", order: "ASC" },
-      });
-      const aprovados = data as unknown as EventoColetado[];
+      // Pagina até o fim: uma página só truncaria silenciosamente o arquivo.
+      const aprovados: EventoColetado[] = [];
+      for (let page = 1; page <= 50; page++) {
+        const { data } = await dataProvider.getList("events", {
+          filter: { curation_status: "approved" },
+          pagination: { page, perPage: 1000 },
+          sort: { field: "id", order: "ASC" },
+        });
+        aprovados.push(...(data as unknown as EventoColetado[]));
+        if ((data as unknown[]).length < 1000) break;
+      }
       baixarBlob(
         "farol-aprovados.json",
         gerarJsonAprovados(aprovados),
