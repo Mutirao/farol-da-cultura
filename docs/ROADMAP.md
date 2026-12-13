@@ -136,11 +136,11 @@ scrapers enfileiram candidatos como rascunho no mapas.tec.br. A procedência
 ("Publicado por": Secult Fortaleza, Cultura.CE, Agenda Farol, Funarte…)
 está no catálogo, no worker, no painel e no app, com filtro na Agenda.
 
-| Fatia                                                                                                             | Estado em 12/12/2026                                             |
-| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| F1 catálogo + worker por instância, F2 procedência, F3 app (rótulo, filtro, município sem limite)                 | feitas, com pgTAP (432 testes), testes dos pacotes e e2e         |
-| F4 humano: `db push --remote`, prévia da Funarte (`rejeitadas = 0`), migração de ativação, primeira sincronização | pendente                                                         |
-| F5 scrapers → mapas.tec.br (rascunho nativo, chave por scraper)                                                   | bloqueada: instância fora do ar, sem backup e sem API verificada |
+| Fatia                                                                                                             | Estado em 12/12/2026                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| F1 catálogo + worker por instância, F2 procedência, F3 app (rótulo, filtro, município sem limite)                 | feitas, com pgTAP (432 testes), testes dos pacotes e e2e                                                                                                                                                                                                                                                           |
+| F4 humano: `db push --remote`, prévia da Funarte (`rejeitadas = 0`), migração de ativação, primeira sincronização | pendente                                                                                                                                                                                                                                                                                                           |
+| F5 scrapers → mapas.tec.br                                                                                        | detalhada no [plano dedicado](plans/2026-12-12-plano-mapas-tec-br-fila-e-destaque.md) de 12/12/2026 (instância verificada viva; fila rascunho nativo com JWT, procedência dos bots e **agenda de destaque por fonte** como moeda de troca com parceiros); fatias T0–T6 pendentes, começando pelo backup do cluster |
 
 ## 4. Melhorias registradas
 
