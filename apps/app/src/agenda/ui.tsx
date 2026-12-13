@@ -30,6 +30,7 @@ import {
   type Evento,
   eventoSalvo,
   type Filtros,
+  rotuloProcedencia,
   rotuloQuando,
 } from "./dados";
 import {
@@ -246,6 +247,7 @@ export function CartaoEvento({
     .filter(Boolean)
     .join(" · ");
   const gratuito = data?.gratuito === true;
+  const publicadoPor = rotuloProcedencia(evento);
   return (
     <View
       style={{
@@ -315,6 +317,14 @@ export function CartaoEvento({
               <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
                 {local}
               </Text>
+              {publicadoPor ? (
+                <Text
+                  numberOfLines={1}
+                  style={{ fontSize: 13, color: cores.mutedForeground }}
+                >
+                  {t("detalhe.publicadoPor", { quem: publicadoPor })}
+                </Text>
+              ) : null}
               <Text
                 style={{
                   // Reserva o espaço dos dois botões (2 x 44 pt) da linha de baixo.

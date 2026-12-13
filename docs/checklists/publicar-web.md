@@ -7,13 +7,13 @@ passos 5 e 6 são scripts do repositório. Complementa o [plano unificado](../PL
 
 ## Estado medido em 12/12/2026
 
-| Peça                 | Estado                                                                                                                                                                     |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase `farol-dev` | No ar (`gdmfmgatgpabktnevhnz`), migrações até `20261120000400` aplicadas, RLS correta. **11 eventos, todos `fonte='seed'` (fictícios).** Sem a migração `20261212000100`.  |
-| Sincronização        | `COLETA_ATIVA` não existe e o ambiente `coleta` não existe: todas as execuções do `coleta.yml` foram puladas. Nenhum evento real chegou ao hospedado.                      |
-| Hospedagem web       | EAS Hosting verificado com um deploy de prévia: rotas profundas e inexistentes caem no `index.html` com 200 (SPA), HTTPS com HSTS, manifesto, ícones e imagem de link ok.  |
-| Prévia               | `farol-da-cultura--w1osi1qb9j` (dados fictícios do hospedado): **apagada** em 12/12. O endereço de desenvolvimento `farol-da-cultura.expo.app` segue reservado ao projeto. |
-| Importação real      | Ensaiada numa pilha local isolada: 186 linhas, 169 eventos, 70 espaços, 0 rejeitadas; repetida, não muda nada (idempotente).                                               |
+| Peça                 | Estado                                                                                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supabase `farol-dev` | No ar (`gdmfmgatgpabktnevhnz`), migrações até `20261120000400` aplicadas, RLS correta. **11 eventos, todos `fonte='seed'` (fictícios).** Pendentes: `20261212000100`, `…000200` e `…000300`. |
+| Sincronização        | `COLETA_ATIVA` não existe e o ambiente `coleta` não existe: todas as execuções do `coleta.yml` foram puladas. Nenhum evento real chegou ao hospedado.                                        |
+| Hospedagem web       | EAS Hosting verificado com um deploy de prévia: rotas profundas e inexistentes caem no `index.html` com 200 (SPA), HTTPS com HSTS, manifesto, ícones e imagem de link ok.                    |
+| Prévia               | `farol-da-cultura--w1osi1qb9j` (dados fictícios do hospedado): **apagada** em 12/12. O endereço de desenvolvimento `farol-da-cultura.expo.app` segue reservado ao projeto.                   |
+| Importação real      | Ensaiada numa pilha local isolada: 186 linhas, 169 eventos, 70 espaços, 0 rejeitadas; repetida, não muda nada (idempotente).                                                                 |
 
 ## 1. Enviar a migração nova (humano)
 
@@ -22,7 +22,7 @@ is up to date" e não toca no hospedado (foi o que aconteceu em 12/12). O projet
 mostra `gdmfmgatgpabktnevhnz`).
 
 ```bash
-pnpm supabase db push --remote --dry-run   # lista o que seria aplicado: só 20261212000100_agenda_atualizada_em.sql
+pnpm supabase db push --remote --dry-run   # deve listar três: 20261212000100, 20261212000200 e 20261212000300
 pnpm supabase db push --remote             # pede confirmação e aplica no farol-dev
 ```
 
@@ -33,8 +33,20 @@ Vault, então o `db push` não mexe neles.
 Se o `--dry-run` listar mais do que a `20261212000100`, pare: o histórico do hospedado difere do
 repositório, e vale entender por quê antes de aplicar qualquer coisa.
 
-A migração só acrescenta o carimbo da última sincronização e a função pública
-`agenda_atualizada_em()` (devolve um instante, nada mais).
+As três migrações: o carimbo da última sincronização (`agenda_atualizada_em`,
+que passa a devolver a sincronização **mais antiga** entre as fontes ativas), as
+fontes oficiais do [ADR-0010](../adr/0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md)
+(`rede-das-artes` e `mapas-tec-br`, ambas inativas) e as colunas de procedência.
+
+**Ordem:** migrações primeiro, depois o app. O app novo repete a consulta sem as
+colunas novas se o banco ainda não as tiver (agenda não cai; só some o rótulo),
+mas o carimbo e as instâncias novas precisam estar lá para o aviso de fonte e
+para o painel. Painel e função de borda (`instancias-oficiais`) publicam juntos:
+o contrato de `listar` mudou junto com o worker.
+
+A fonte `rede-das-artes` (Funarte) só entra na agenda quando uma migração
+manual ligar `ativa = true` — e só depois da prévia no painel com
+`rejeitadas = 0`.
 
 ## 2. Limpar a demonstração fictícia (humano, SQL Editor do painel)
 

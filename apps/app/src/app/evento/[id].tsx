@@ -38,6 +38,7 @@ import {
   rotuloDiaCompleto,
   rotuloDuracao,
   rotuloHora,
+  rotuloProcedencia,
   rotuloQuando,
   urlEventoInstitucional,
 } from "../../agenda/dados";
@@ -551,6 +552,7 @@ export default function DetalheEvento() {
       ? distanciaEvento({ ...evento, datas: [dataPrincipal] }, origemConhecida)
       : null;
   const categorias = evento.categorias.map((c) => c.categorias.nome);
+  const publicadoPor = rotuloProcedencia(evento);
   const minutos = dataPrincipal
     ? duracaoMinutos(dataPrincipal.inicio, dataPrincipal.fim)
     : null;
@@ -651,6 +653,11 @@ export default function DetalheEvento() {
               }}
             >
               {categorias.join(" · ")}
+            </Text>
+          ) : null}
+          {publicadoPor ? (
+            <Text style={{ color: cores.mutedForeground, fontSize: 14 }}>
+              {t("detalhe.publicadoPor", { quem: publicadoPor })}
             </Text>
           ) : null}
           <Text

@@ -16,6 +16,8 @@ const instancia = {
   nome: "Mapa Cultural do Ceará",
   site: "https://mapacultural.secult.ce.gov.br",
   fuso: "America/Fortaleza",
+  ativa: true,
+  integral: true,
 };
 const previa = {
   de: "2026-11-19",
@@ -30,8 +32,14 @@ const previa = {
       municipio: "Fortaleza",
       inicio: "2026-11-19T21:00:00Z",
       ocorrencias: 2,
+      procedencia: "Agenda Farol",
     },
   ],
+  procedencias: [
+    { nome: "Agenda Farol", eventos: 1 },
+    { nome: null, eventos: 2 },
+  ],
+  destacados: 2,
   revisao: "a".repeat(64),
   sincronizavel: true,
 };
@@ -59,6 +67,39 @@ it("mantém o foco da busca enquanto aguarda a fonte e evita novo envio", async 
     "listar",
     "buscar",
   ]);
+});
+
+it("a prévia mostra a contagem de destacados quando há", async () => {
+  const operar = vi
+    .fn()
+    .mockImplementation(async ({ acao }) =>
+      acao === "listar"
+        ? { instancias: [instancia], sincronizacao: true }
+        : previa,
+    );
+  render(<InstanciasConteudo operar={operar} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Buscar eventos" }),
+  );
+  expect(await screen.findByText(/2 em destaque/)).toBeTruthy();
+});
+
+it("a prévia mostra de quem é cada evento e quantos cada rótulo pegou", async () => {
+  const operar = vi
+    .fn()
+    .mockImplementation(async ({ acao }) =>
+      acao === "listar"
+        ? { instancias: [instancia], sincronizacao: true }
+        : previa,
+    );
+  render(<InstanciasConteudo operar={operar} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Buscar eventos" }),
+  );
+  expect(
+    await screen.findByText("Publicado por: Agenda Farol (1), sem rótulo (2)"),
+  ).toBeTruthy();
+  expect(screen.getByText(/2 ocorrências · Agenda Farol/)).toBeTruthy();
 });
 
 it("busca sem gravar e atualiza a agenda só após confirmação", async () => {
@@ -99,6 +140,33 @@ it("busca sem gravar e atualiza a agenda só após confirmação", async () => {
     instancia: instancia.id,
     revisao: previa.revisao,
   });
+});
+
+it("fonte cadastrada e ainda desligada avisa, mas a busca continua", async () => {
+  const rede = {
+    ...instancia,
+    id: "rede-das-artes",
+    nome: "Rede das Artes (Funarte)",
+    ativa: false,
+  };
+  const operar = vi
+    .fn()
+    .mockImplementation(async ({ acao }) =>
+      acao === "listar"
+        ? { instancias: [instancia, rede], sincronizacao: true }
+        : { ...previa, sincronizavel: false },
+    );
+  render(<InstanciasConteudo operar={operar} />);
+  expect(await screen.findByRole("heading", { name: rede.nome })).toBeTruthy();
+  // Só a fonte desligada recebe o aviso; a do Ceará, ativa, não.
+  expect(screen.getAllByText(/ainda não ativada/)).toHaveLength(1);
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "Buscar eventos" })[1] as HTMLElement,
+  );
+  expect(await screen.findByText("Oficina oficial")).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Sincronizar agenda" }),
+  ).toBeNull();
 });
 
 it("mantém a consulta disponível quando a sincronização está desativada", async () => {

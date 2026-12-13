@@ -1,4 +1,5 @@
 import { Temporal as TemporalAlternativo } from "@js-temporal/polyfill";
+import { lerCatalogo } from "../../../workers/coleta/src/catalogo.ts";
 import { criarOperacaoInstancias } from "../../../workers/coleta/src/instancias.ts";
 import { buscarLinhas } from "../../../workers/coleta/src/mapaCultural.ts";
 
@@ -49,22 +50,27 @@ const operar = criarOperacaoInstancias({
     if (!resposta.ok) throw new Error("Autorização indisponível");
     return Number.isInteger(await resposta.json());
   },
-  buscar: (de, ate) =>
+  catalogo: () => {
+    if (!url || !servidor) throw new Error("Supabase não configurado");
+    return lerCatalogo(url, servidor);
+  },
+  buscar: (instancia, de, ate) =>
     buscarLinhas(de, ate, {
       base: "",
+      apiUrl: instancia.api_url,
       buscar: (input, init) =>
         fetch(input, { ...init, signal: AbortSignal.timeout(12_000) }),
       // Tentativas existentes do coletor, mas sem espera longa em requisição web.
       esperar: (ms) =>
         new Promise((resolve) => setTimeout(resolve, Math.min(ms, 1_000))),
     }),
-  lerVersao: async () => {
+  lerVersao: async (fonte) => {
     if (!servidor) throw new Error("Supabase não configurado");
     const resposta = await rpc(
-      "versao_agenda_ce",
+      "versao_agenda",
       servidor,
       `Bearer ${servidor}`,
-      {},
+      { p_fonte: fonte },
     );
     if (!resposta.ok) throw new Error("Versão da agenda indisponível");
     const versao = await resposta.json();

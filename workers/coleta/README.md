@@ -1,8 +1,11 @@
 # @farol/coleta
 
-Importa a agenda do Mapa Cultural do Ceará para o Supabase (tarefa M7 de
-[`docs/PLANO-APP-MOBILE.md`](../../docs/PLANO-APP-MOBILE.md); decisão em
-[`docs/adr/0007-importacao-da-agenda.md`](../../docs/adr/0007-importacao-da-agenda.md)).
+Importa a agenda das instâncias oficiais de Mapas para o Supabase (tarefa M7 de
+[`docs/PLANO-APP-MOBILE.md`](../../docs/PLANO-APP-MOBILE.md); decisões em
+[`docs/adr/0007-importacao-da-agenda.md`](../../docs/adr/0007-importacao-da-agenda.md) e
+[`docs/adr/0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md`](../../docs/adr/0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md)).
+As fontes são o Mapa Cultural do Ceará, a Rede das Artes (Funarte) e o mapas.tec.br, todas no
+catálogo `public.instancias_oficiais`; as duas últimas nascem inativas.
 
 ## Papel no fluxo institucional
 
@@ -15,24 +18,29 @@ registradas e ativas; `mapa-cultural-ce` é a primeira, ver migração
 reutilizar o snapshot para Sympla ou outra fonte de cobertura parcial — essas
 seguem para RPC de coleta própria, sem delete por janela. Fonte nova só entra
 na tabela via migração com cobertura integral comprovada, contrato e testes
-pgTAP próprios; subsites (`slug <> base`) são impedidos estruturalmente de
-ativar `cobertura_integral`.
+pgTAP próprios. Um subsite (`slug <> base`) só ativa `cobertura_integral` se declarar o
+escopo (`subsite_id`: o domínio dele lista só os eventos dele, como a Rede das Artes, subsite
+102 da base federal do MinC) e há no máximo uma instância integral ativa por (base, escopo).
 
 O escopo do produto inclui múltiplos scrapers, instâncias e cidades; `janela`,
-`normalizar` e `confirmar` já aceitam `fuso` e `fonte` explícitos (padrão Ceará
+`normalizar` e `confirmar` aceitam `fuso` e `fonte` explícitos (padrão Ceará
 / `America/Fortaleza`), e `confirmar.ts` usa `confirmar_incorporacao_destino`
-para evitar corrida TOCTOU.
+para evitar corrida TOCTOU. O host da API, o fuso padrão e o escopo de cada fonte vêm do
+catálogo (`catalogo.ts`), nunca de pedido do navegador. `normalizar` aceita o contrato de cada
+instância: lista ou texto em `acessibilidade_fisica`, duração 0 como "sem fim", horário no
+fuso da UF do espaço (`fusos.ts`; o fuso padrão da instância é a reserva) e, com `subsiteId`,
+recusa linha de outro subsite.
 Bases compartilhadas, identidades e recortes precisam ser explicitados antes
 da expansão. Ver [ontologia e fluxo](../../docs/ONTOLOGIA-E-FLUXO.md) e
 [plano unificado](../../docs/PLANO-UNIFICADO-2026-11-16.md).
 
 Uma execução faz três coisas:
 
-1. Busca na API pública do Mapa Cultural todas as ocorrências de hoje até 62 dias à frente.
+1. Busca na API pública da instância todas as ocorrências de hoje até 62 dias à frente.
 2. Valida cada linha e monta um lote. Linha ruim é contada e fica de fora.
 3. Entrega o lote a `public.importar_agenda`, que grava tudo numa transação só.
 
-O importador lê `public.versao_agenda_ce()` antes da busca. Se a agenda for
+O importador lê `public.versao_agenda(fonte)` antes da busca. Se a agenda for
 atualizada por outra execução nesse intervalo, o banco recusa o lote e é
 preciso começar uma nova coleta. A mesma regra vale para a sincronização
 pelo painel. Aplique a migração de versionamento antes de atualizar o worker
@@ -56,8 +64,13 @@ e somente habilite a sincronização manual após atualizar os demais importador
 pnpm supabase start
 export SUPABASE_URL=http://127.0.0.1:54321
 export SUPABASE_SECRET_KEY="$(pnpm supabase status -o json | jq -r .SECRET_KEY)"
-pnpm --filter @farol/coleta importar
+pnpm --filter @farol/coleta importar                  # Mapa Cultural do Ceará
+pnpm --filter @farol/coleta importar rede-das-artes   # qualquer slug do catálogo
 ```
+
+Fonte do catálogo ainda inativa (`ativa = false`) sai com `{"fonte": …, "ignorada": …}` e código 0,
+sem buscar nada: ativar é a migração que liga a linha, depois da prévia no painel
+(ADR-0010 D4).
 
 A saída é uma linha de JSON só com contagens: linhas recebidas, rejeitadas por motivo, e o que
 foi criado, alterado e removido. `pnpm supabase db reset` volta o banco local ao seed.
@@ -86,7 +99,7 @@ pnpm supabase test db              # a função importar_agenda (pgTAP)
 ## Ativar a execução agendada
 
 O workflow [`coleta.yml`](../../.github/workflows/coleta.yml) roda todo dia às 05h17 de
-Fortaleza, mas chega desligado. Quem ativa é uma pessoa, nesta ordem:
+Fortaleza, uma linha da matriz por fonte do catálogo, mas chega desligado. Quem ativa é uma pessoa, nesta ordem:
 
 1. Confirmar com a Secult a permissão de uso dos dados. O site do Mapa Cultural aponta a
    documentação da API, mas não declara termos de uso.

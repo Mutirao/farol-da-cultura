@@ -1,6 +1,6 @@
 # Farol da Cultura — plano unificado do ecossistema institucional
 
-**Origem:** 2026-11-16. **Revisão:** 2026-11-19 (detalhamento de U2; direção institucional de 2026-11-17 preservada). **Revisão:** 2026-11-30 (guard de fonte de `importar_agenda` generalizado para registro configurável de fontes full-coverage — ver §2.1 e §4.3; nenhuma tarefa de código autorizada por esta revisão documental). **Estado:** documentação autorizada; execução das novas tarefas e ativação de fontes não autorizadas por esta revisão.
+**Origem:** 2026-11-16. **Revisão:** 2026-11-19 (detalhamento de U2; direção institucional de 2026-11-17 preservada). **Revisão:** 2026-11-30 (guard de fonte de `importar_agenda` generalizado para registro configurável de fontes full-coverage — ver §2.1 e §4.3; nenhuma tarefa de código autorizada por esta revisão documental). **Revisão:** 2026-12-12 (direção das fontes oficiais e do destino dos scrapers registrada no [ADR-0010](adr/0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md) e executada pelo [plano de 12/12/2026](plans/2026-12-12-plano-fontes-oficiais-e-procedencia.md): a preparação de envio passa a ter como destino o mapas.tec.br e a Funarte deixou de ser exemplo não comprovado). **Estado:** documentação autorizada; execução das novas tarefas e ativação de fontes não autorizadas por esta revisão.
 
 **Destino:** este monorepo, `Mutirao/farol-da-cultura`. Esta revisão substitui o roteiro futuro anterior neste mesmo arquivo, preservando o histórico no Git e as entregas já realizadas. Não há dois planos de integração concorrentes.
 

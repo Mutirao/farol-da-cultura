@@ -83,6 +83,11 @@ export const resources = {
         pago: "Pago",
         municipio: "Município",
         todosMunicipios: "Todos os municípios",
+        procedencia: "Publicado por",
+        todaProcedencia: "Todas as fontes",
+        destaque: "Destaque",
+        todosDestaque: "Todos os eventos",
+        emDestaque: "Destaques",
         acessibilidade: "Acessibilidade do espaço",
         todaAcessibilidade: "Todos os recursos",
         resultados: "{{count}} eventos encontrados",
@@ -95,7 +100,7 @@ export const resources = {
         vazio:
           "Nenhum evento com esses filtros. Tente outro período ou limpe os filtros.",
         abrir: "Ver detalhes de {{nome}}",
-        dados: "Programação: Mapa Cultural do Ceará",
+        dados: "Programação: instâncias oficiais do Mapas Culturais",
       },
       detalhe: {
         titulo: "Evento",
@@ -116,6 +121,7 @@ export const resources = {
         compartilharLocal: "Local: {{local}}",
         compartilharIngresso: "Ingresso: {{ingresso}}",
         fonte: "Ver na fonte original",
+        publicadoPor: "Publicado por {{quem}}",
         abrirEspaco: "Conhecer {{nome}}",
         naoEncontrado:
           "Este evento não está mais disponível na programação carregada.",
@@ -225,6 +231,9 @@ export const resources = {
       },
       // Rótulo visível e, em "...Acao", o que o leitor de tela anuncia.
       conta: {
+        baixarApp: "Baixar o aplicativo",
+        lojaGooglePlay: "Google Play",
+        lojaApple: "App Store",
         secao: "Informações",
         avisos: "Avisos da programação",
         avisosAcao: "Abrir a tela de avisos oficiais da programação",
@@ -246,9 +255,9 @@ export const resources = {
         nome: "Farol da Cultura",
         versao: "Versão {{versao}}",
         descricao:
-          "O Farol da Cultura reúne a agenda de eventos culturais do Ceará.",
+          "O Farol da Cultura reúne a agenda de eventos culturais do Ceará e de instâncias parceiras do Mapas Culturais.",
         fonte:
-          "A programação vem do Mapa Cultural do Ceará, da Secretaria da Cultura do Estado.",
+          "A programação vem de instâncias oficiais do Mapas Culturais, como o Mapa Cultural do Ceará, da Secretaria da Cultura do Estado, e a Rede das Artes, da Funarte.",
         licenca: "É software livre, sob a licença AGPL-3.0.",
       },
     },

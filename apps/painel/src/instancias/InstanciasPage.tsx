@@ -120,6 +120,9 @@ function Instancia({
               {t.abrirSite}
             </Link>
           </Box>
+          {!(instancia.ativa && instancia.integral) && (
+            <Alert severity="info">{t.inativa}</Alert>
+          )}
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
             <Button
               ref={botaoBusca}
@@ -172,6 +175,16 @@ function Instancia({
                 <Typography>
                   {t.totais(previa.totalEventos, previa.ocorrencias)}
                 </Typography>
+                {previa.procedencias?.length > 0 && (
+                  <Typography variant="body2">
+                    {t.procedencias(previa.procedencias)}
+                  </Typography>
+                )}
+                {previa.destacados > 0 && (
+                  <Typography variant="body2">
+                    {t.destacados(previa.destacados)}
+                  </Typography>
+                )}
               </Box>
               {previa.rejeitadas > 0 && (
                 <Alert severity="warning">
@@ -210,6 +223,7 @@ function Instancia({
                           dataHora.format(new Date(evento.inicio)),
                           evento.municipio,
                           t.contarOcorrencias(evento.ocorrencias),
+                          evento.procedencia,
                         ]
                           .filter(Boolean)
                           .join(" · ")}

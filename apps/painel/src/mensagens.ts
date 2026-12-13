@@ -99,6 +99,8 @@ export const m = {
     tentar: "Tentar novamente",
     semInstancias: "Nenhuma instância oficial configurada.",
     abrirSite: "Abrir site oficial",
+    inativa:
+      "Fonte cadastrada, ainda não ativada: a busca só lê a instância e a sincronização fica bloqueada até a ativação.",
     desativada:
       "Sincronização pelo painel desativada neste ambiente. A busca continua disponível.",
     previa: "Prévia da consulta",
@@ -108,6 +110,10 @@ export const m = {
       `${eventos} ${eventos === 1 ? "evento" : "eventos"} · ${datas} ${datas === 1 ? "ocorrência" : "ocorrências"}`,
     contarOcorrencias: (n: number) =>
       `${n} ${n === 1 ? "ocorrência" : "ocorrências"}`,
+    procedencias: (lista: { nome: string | null; eventos: number }[]) =>
+      `Publicado por: ${lista.map(({ nome, eventos }) => `${nome ?? "sem rótulo"} (${eventos})`).join(", ")}`,
+    destacados: (n: number) =>
+      `${n} ${n === 1 ? "em destaque" : "em destaque"} (selo do parceiro)`,
     amostra: (n: number) =>
       `A prévia mostra os primeiros ${n} eventos. A sincronização abrange todo o período consultado.`,
     rejeitadas: (n: number) =>
@@ -140,6 +146,8 @@ export const m = {
         "Não foi possível confirmar a sincronização. Consulte a agenda antes de tentar novamente.",
       sincronizacao_desativada:
         "Sincronização pelo painel desativada neste ambiente.",
+      instancia_inativa:
+        "Esta fonte ainda não foi ativada para sincronizar a agenda.",
       previa_desatualizada:
         "Os dados da instância mudaram. Busque os eventos novamente antes de sincronizar.",
       agenda_alterada:

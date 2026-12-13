@@ -16,26 +16,27 @@ A confirmação precisa corresponder ao registro institucional e aos dados que s
 
 ## 2. Vocabulário comum
 
-| Termo                        | Definição e orientação de uso                                                                                                                                | Distinto de                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Instância de Mapas Culturais | Ambiente ou subsite conectado ao ecossistema Mapas. Usar “instância” para ambos e registrar separadamente se compartilham base.                              | Projeto Supabase, cidade, base compartilhada.                                           |
-| Base compartilhada           | Identidade da base institucional na qual os IDs dos registros têm significado. A relação entre instâncias e base exige evidência técnica.                    | URL, identidade visual ou marca de um subsite.                                          |
-| Fonte de dados               | Origem consultada: plataforma, site, perfil de rede social ou instância. Identificar o recorte efetivamente consultado.                                      | Conector ou destino de envio.                                                           |
-| Conector                     | Implementação que acessa uma fonte por API ou raspagem e extrai os registros.                                                                                | Fonte, execução agendada ou autorização de publicação.                                  |
-| Scraper                      | Conector que extrai informações de páginas. Pode atender múltiplos recortes e cidades se o contrato da fonte permitir.                                       | Todo conector: leitura de API também é coleta, mas não precisa ser chamada de raspagem. |
-| Registro coletado            | Informação extraída, acompanhada da identificação original e da evidência necessária. Pode estar inválida ou incompleta.                                     | Registro aprovado ou incorporado.                                                       |
-| Registro normalizado         | Informação representada no modelo interno, com tipos e regras comuns, preservando os dados originais necessários.                                            | Informação aprovada ou institucionalmente incorporada.                                  |
-| Evento                       | A atividade cultural descrita, independente de suas datas de realização.                                                                                     | Ocorrência, anúncio ou execução de coleta.                                              |
-| Ocorrência                   | Realização de um evento em determinada data/horário, com espaço associado quando identificado.                                                               | Evento inteiro ou regra de recorrência ainda não expandida.                             |
-| Espaço cultural              | Entidade que representa o local, quando identificado. Um texto de endereço ou nome extraído é evidência para vínculo, não uma identidade comprovada.         | Cidade, coordenada ou local provisório de um anúncio.                                   |
-| Categoria                    | Vocabulário usado para classificar eventos, com mapeamento explícito quando as instâncias usam taxonomias diferentes.                                        | Classificação etária ou categoria inferida sem evidência.                               |
-| Cidade / município           | Recorte territorial do evento, ocorrência, espaço ou operação, conforme o dado disponível. Manter identidade territorial estável além do rótulo de exibição. | Instância, base ou fonte.                                                               |
-| Curadoria                    | Revisão do registro, das evidências e dos vínculos; decide sua elegibilidade para envio.                                                                     | Incorporação no Mapas ou publicação na agenda.                                          |
-| Preparação de envio          | Formação de um lote/artefato ou requisição para uma instância de destino.                                                                                    | Entrada efetiva dos dados na instância.                                                 |
-| Incorporação na instância    | Entrada dos dados no Mapas, comprovada pela leitura do registro correspondente na API da instância.                                                          | CSV gerado, upload tentado ou retorno de envio isolado.                                 |
-| Sincronização da agenda      | Leitura da API institucional, validação e atualização da projeção de leitura do Farol.                                                                       | Scraping externo ou incorporação no Mapas.                                              |
-| Agenda pública do Farol      | Projeção de registros institucionais confirmados, sujeita às regras de visibilidade do Farol.                                                                | Área de coleta e curadoria ou segunda base institucional.                               |
-| Exibição no aplicativo       | Apresentação da agenda em Android, iOS e web, inclusive tela inicial, busca, filtros e detalhes.                                                             | Publicação institucional ou persistência dos dados.                                     |
+| Termo                        | Definição e orientação de uso                                                                                                                                   | Distinto de                                                                             |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Instância de Mapas Culturais | Ambiente ou subsite conectado ao ecossistema Mapas. Usar “instância” para ambos e registrar separadamente se compartilham base.                                 | Projeto Supabase, cidade, base compartilhada.                                           |
+| Base compartilhada           | Identidade da base institucional na qual os IDs dos registros têm significado. A relação entre instâncias e base exige evidência técnica.                       | URL, identidade visual ou marca de um subsite.                                          |
+| Fonte de dados               | Origem consultada: plataforma, site, perfil de rede social ou instância. Identificar o recorte efetivamente consultado.                                         | Conector ou destino de envio.                                                           |
+| Procedência                  | Quem registrou o evento **dentro** da instância (agente dono ou subsite), como rótulo de exibição ("Secult Fortaleza"). Não é identidade nem autoria do evento. | Fonte, instância, base ou quem realiza o evento.                                        |
+| Conector                     | Implementação que acessa uma fonte por API ou raspagem e extrai os registros.                                                                                   | Fonte, execução agendada ou autorização de publicação.                                  |
+| Scraper                      | Conector que extrai informações de páginas. Pode atender múltiplos recortes e cidades se o contrato da fonte permitir.                                          | Todo conector: leitura de API também é coleta, mas não precisa ser chamada de raspagem. |
+| Registro coletado            | Informação extraída, acompanhada da identificação original e da evidência necessária. Pode estar inválida ou incompleta.                                        | Registro aprovado ou incorporado.                                                       |
+| Registro normalizado         | Informação representada no modelo interno, com tipos e regras comuns, preservando os dados originais necessários.                                               | Informação aprovada ou institucionalmente incorporada.                                  |
+| Evento                       | A atividade cultural descrita, independente de suas datas de realização.                                                                                        | Ocorrência, anúncio ou execução de coleta.                                              |
+| Ocorrência                   | Realização de um evento em determinada data/horário, com espaço associado quando identificado.                                                                  | Evento inteiro ou regra de recorrência ainda não expandida.                             |
+| Espaço cultural              | Entidade que representa o local, quando identificado. Um texto de endereço ou nome extraído é evidência para vínculo, não uma identidade comprovada.            | Cidade, coordenada ou local provisório de um anúncio.                                   |
+| Categoria                    | Vocabulário usado para classificar eventos, com mapeamento explícito quando as instâncias usam taxonomias diferentes.                                           | Classificação etária ou categoria inferida sem evidência.                               |
+| Cidade / município           | Recorte territorial do evento, ocorrência, espaço ou operação, conforme o dado disponível. Manter identidade territorial estável além do rótulo de exibição.    | Instância, base ou fonte.                                                               |
+| Curadoria                    | Revisão do registro, das evidências e dos vínculos; decide sua elegibilidade para envio.                                                                        | Incorporação no Mapas ou publicação na agenda.                                          |
+| Preparação de envio          | Formação de um lote/artefato ou requisição para uma instância de destino.                                                                                       | Entrada efetiva dos dados na instância.                                                 |
+| Incorporação na instância    | Entrada dos dados no Mapas, comprovada pela leitura do registro correspondente na API da instância.                                                             | CSV gerado, upload tentado ou retorno de envio isolado.                                 |
+| Sincronização da agenda      | Leitura da API institucional, validação e atualização da projeção de leitura do Farol.                                                                          | Scraping externo ou incorporação no Mapas.                                              |
+| Agenda pública do Farol      | Projeção de registros institucionais confirmados, sujeita às regras de visibilidade do Farol.                                                                   | Área de coleta e curadoria ou segunda base institucional.                               |
+| Exibição no aplicativo       | Apresentação da agenda em Android, iOS e web, inclusive tela inicial, busca, filtros e detalhes.                                                                | Publicação institucional ou persistência dos dados.                                     |
 
 O núcleo comum aprovado é evento, ocorrência e espaço cultural. Agentes culturais, projetos, oportunidades e outras entidades do Mapas não foram incluídos automaticamente nesta revisão; precisam de requisitos e contratos próprios.
 
@@ -49,6 +50,7 @@ O produto deve atender múltiplos scrapers, múltiplas instâncias conectadas e 
 - URL, abrangência territorial, fuso, taxonomias, permissões, capacidades de API e limites são aspectos distintos da configuração de uma integração.
 - Ausência de localização não equivale a coordenada `0,0`; município desconhecido não vira Fortaleza; horário sem fuso não recebe `America/Fortaleza` por conveniência.
 - O Ceará e o Sympla/Fortaleza são pilotos existentes ou planejados, não limites do produto. Uma nova combinação permanece desativada até ter contrato, permissão e testes próprios.
+- As **fontes oficiais** da agenda são as instâncias registradas em `public.instancias_oficiais`. As três primeiras: Mapa Cultural do Ceará (base própria), Rede das Artes (subsite 102 da base federal do MinC, escopo declarado em `subsite_id`) e mapas.tec.br (destino dos scrapers). Ver [ADR-0010](adr/0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md).
 
 O exemplo Funarte / mapa federal do MinC motivou essa distinção. A relação concreta entre suas bases, IDs, APIs e recortes ainda precisa de verificação; esta documentação não a declara comprovada nem habilita uma conexão.
 
@@ -65,17 +67,16 @@ A identidade institucional é compreendida no contexto de **base + tipo de entid
 
 Um anúncio e um registro institucional podem ter IDs diferentes. O vínculo precisa de evidência; similaridade de título, horário ou local pode produzir candidato para revisão, não fusão automática. Encaminhar o mesmo anúncio a outra instância exige rastrear o resultado daquele destino separadamente.
 
+A **procedência** (`eventos.procedencia`/`procedencia_nome`, ADR-0010 D3) é rótulo de exibição derivado do dono ou do subsite por regra de cada instância; não participa da identidade e nunca substitui `fonte`.
+
 No código atual, `eventos`/`espacos` usam `fonte` + `id_externo`, e favoritos usam `fonte:id_externo`. Na coleta legada, `events` usa `source_id` + `external_id`. O vocabulário novo não altera essas chaves automaticamente: a evolução será aditiva, com migração de vínculos e compatibilidade dos favoritos demonstradas antes do corte. Preservar IDs, relacionamentos, sequences e bytes das exportações históricas.
 
 ## 5. Etapas e evidências do fluxo
 
 ```text
 Fontes externas: redes sociais, plataformas, sites
-    → coleta
-    → normalização
-    → curadoria
-    → preparação de envio
-    → incorporação na instância de Mapas Culturais
+    → coleta (scraper enfileira candidato em mapas.tec.br)
+    → curadoria e publicação no mapas.tec.br (ADR-0010 D2)
     → sincronização da agenda pela API da instância
     → exibição no aplicativo Android / iOS / web
 

@@ -155,7 +155,7 @@ async function eventosComNome(
 ): Promise<unknown[]> {
   const url = new URL("/rest/v1/eventos", apiUrl);
   url.search = new URLSearchParams({
-    select: "id,nome",
+    select: "id,nome,procedencia,procedencia_nome",
     nome: `eq.${nome}`,
   }).toString();
   const resposta = await fetch(url, {
@@ -383,12 +383,14 @@ const PASSOS: Passo[] = [
     nome: "5_instancia_serve_evento",
     async executar(ctx) {
       const { dia, hora } = paraFortaleza(ctx.startsAtUtc);
+      // O dono é o agente "Agenda Farol" (171686): a procedência vem na sincronização.
       ctx.instancia.adicionar({
         event_id: Number(ctx.mapasId),
         occurrence_id: 1,
         starts_on: dia,
         starts_at: hora,
         name: ctx.titulo,
+        owner: 171686,
         rule: { duration: null, price: null },
         space: null,
       });
@@ -486,6 +488,17 @@ const PASSOS: Passo[] = [
         visiveis.length,
         1,
         "anon devia ver o evento sincronizado em /rest/v1/eventos",
+      );
+      assert.equal(
+        (visiveis[0] as { procedencia: string } | undefined)?.procedencia,
+        "agenda-farol",
+        "a procedência do dono (Agenda Farol) devia estar na agenda pública",
+      );
+      assert.equal(
+        (visiveis[0] as { procedencia_nome: string } | undefined)
+          ?.procedencia_nome,
+        "Agenda Farol",
+        "o rótulo da procedência devia estar na agenda pública",
       );
 
       const contagensConfirmacao = await confirmar({

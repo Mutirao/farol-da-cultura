@@ -43,6 +43,9 @@ function evento(
     id,
     fonte: "teste",
     id_externo: String(id),
+    procedencia: null,
+    procedencia_nome: null,
+    destaque: false,
     nome,
     descricao_curta: null,
     descricao_longa: null,
@@ -198,6 +201,8 @@ describe("opcoesDeFiltros", () => {
     };
     expect(opcoesDeFiltros([show], AGORA)).toEqual({
       categorias: ["Música", "Teatro"],
+      // Sem procedência e fonte desconhecida: nenhuma opção de "Publicado por".
+      procedencias: [],
       dias: ["2030-01-10", "2030-01-11", "2030-01-12"],
       // "Fortaleza" e "fortaleza" são o mesmo município: vira uma só opção.
       municipios: ["fortaleza", "Sobral"],
@@ -221,8 +226,27 @@ describe("opcoesDeFiltros", () => {
     );
     expect(opcoes.municipios).toEqual(["Água Verde"]);
     expect(opcoes.recursos).toEqual(["Banheiro adaptado", "É elevador"]);
+    // Rótulo gravado vira uma opção, com o slug para filtrar; sem rótulo, o nome da instância.
+    expect(
+      opcoesDeFiltros(
+        [
+          {
+            ...show,
+            fonte: "mapa-cultural-ce",
+            procedencia: "agenda-farol",
+            procedencia_nome: "Agenda Farol",
+          },
+          { ...show, fonte: "rede-das-artes", id: 9 },
+        ],
+        AGORA,
+      ).procedencias,
+    ).toEqual([
+      { slug: "agenda-farol", rotulo: "Agenda Farol" },
+      { slug: "rede-das-artes", rotulo: "Rede das Artes (Funarte)" },
+    ]);
     expect(opcoesDeFiltros([], AGORA)).toEqual({
       categorias: [],
+      procedencias: [],
       dias: [],
       municipios: [],
       recursos: [],

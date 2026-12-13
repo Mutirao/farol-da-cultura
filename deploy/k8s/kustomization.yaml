@@ -3,6 +3,9 @@ kind: Kustomization
 resources:
   - web.yaml
 images:
+  # Produção: ghcr.io/mutirao/farol-web, tag = sha curto do commit que gerou a
+  # imagem (workflow imagem-web.yml). Em local, `newTag: local` com
+  # `skaffold build` ou `docker build -t farol-web:local`.
   - name: farol-web
-    newName: farol-web
-    newTag: local
+    newName: ghcr.io/mutirao/farol-web
+    newTag: latest

@@ -1,0 +1,74 @@
+name: Imagem web (cluster)
+
+# Constrói e publica a imagem estática (painel + app web, deploy/Dockerfile)
+# que o cluster serve em farol.app.br e painel.farol.app.br. As variáveis
+# abaixo são PÚBLICAS (chave publishable aparece no bundle de qualquer jeito);
+# nenhuma chave secreta entra na imagem (AGENTS.md, regras de segurança).
+# Depois do push, atualize o `newTag` em gitops-caicara-dev
+# (clusters/production/applications/farol-web) para o sha do build.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/app/**"
+      - "apps/painel/**"
+      - "packages/**"
+      - "deploy/**"
+      - ".github/workflows/imagem-web.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: imagem-web
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build e push
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_WEB_URL: https://farol.app.br
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Login no ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build
+        run: |
+          docker build -f deploy/Dockerfile \
+            --build-arg EXPO_PUBLIC_SUPABASE_URL="$EXPO_PUBLIC_SUPABASE_URL" \
+            --build-arg EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
+            --build-arg VITE_SUPABASE_URL="$VITE_SUPABASE_URL" \
+            --build-arg VITE_SUPABASE_PUBLISHABLE_KEY="$VITE_SUPABASE_PUBLISHABLE_KEY" \
+            --build-arg EXPO_PUBLIC_WEB_URL="$EXPO_PUBLIC_WEB_URL" \
+            -t ghcr.io/mutirao/farol-web:${{ github.sha }} \
+            -t ghcr.io/mutirao/farol-web:latest \
+            .
+
+      - name: Varredura do bundle por segredo (imagem pronta)
+        run: |
+          id=$(docker create ghcr.io/mutirao/farol-web:${{ github.sha }})
+          docker export "$id" -o /tmp/farol-web.tar
+          docker rm "$id" >/dev/null
+          mkdir /tmp/farol-web && tar -xf /tmp/farol-web.tar -C /tmp/farol-web
+          if grep -rIl -E "sb_secret_|SUPABASE_SECRET_KEY=[^[:space:]]|service_role" /tmp/farol-web/usr/share/nginx/html; then
+            echo "segredo encontrado no bundle"; exit 1
+          fi
+
+      - name: Push
+        run: docker push --all-tags ghcr.io/mutirao/farol-web
+
+      - name: Tag publicada
+        run: echo "imagem=ghcr.io/mutirao/farol-web:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
