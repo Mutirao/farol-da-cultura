@@ -9,6 +9,7 @@ import {
   alternarCategoria,
   aplicarData,
   aplicarPeriodo,
+  aplicarProcedencia,
   categoriasDoFiltro,
   DISTANCIAS_KM,
   type Filtros,
@@ -57,6 +58,7 @@ export function FolhaFiltros({
   aoMudar,
   aoLimpar,
   categorias,
+  procedencias,
   dias,
   municipios,
   recursos,
@@ -70,6 +72,8 @@ export function FolhaFiltros({
   aoMudar: (filtros: Filtros) => void;
   aoLimpar: () => void;
   categorias: string[];
+  /** Rótulos de "Publicado por" que existem na agenda, com o slug para filtrar. */
+  procedencias: { slug: string; rotulo: string }[];
   /** Dias (YYYY-MM-DD) com eventos, do mais próximo ao mais distante. */
   dias: string[];
   municipios: string[];
@@ -143,6 +147,28 @@ export function FolhaFiltros({
             />
           ))}
         </Grupo>
+
+        {procedencias.length > 1 ? (
+          <Grupo titulo={t("agenda.procedencia")}>
+            <Chip
+              rotulo={t("agenda.todaProcedencia")}
+              selecionado={filtros.procedencia === ""}
+              aoPressionar={() =>
+                aoMudar({ ...filtros, procedencia: "", procedenciaRotulo: "" })
+              }
+            />
+            {procedencias.map(({ slug, rotulo }) => (
+              <Chip
+                key={slug}
+                rotulo={rotulo}
+                selecionado={filtros.procedencia === slug}
+                aoPressionar={() =>
+                  aoMudar(aplicarProcedencia(filtros, slug, rotulo))
+                }
+              />
+            ))}
+          </Grupo>
+        ) : null}
 
         {categorias.length ? (
           <Grupo titulo={t("agenda.categoria")}>

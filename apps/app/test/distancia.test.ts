@@ -17,6 +17,8 @@ function eventoCom(nome: string, espacos: (Coordenada | null)[]) {
     id: espacos.length,
     fonte: "teste",
     id_externo: nome,
+    procedencia: null,
+    procedencia_nome: null,
     nome,
     descricao_curta: null,
     descricao_longa: null,

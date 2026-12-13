@@ -47,6 +47,8 @@ function registro(
     id,
     fonte: "mapa-cultural-ce",
     id_externo: String(1000 + id),
+    procedencia: null,
+    procedencia_nome: null,
     nome,
     descricao_curta: null,
     descricao_longa: null,

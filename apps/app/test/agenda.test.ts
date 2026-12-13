@@ -4,6 +4,7 @@ import {
   alternarFavorito,
   aplicarData,
   aplicarPeriodo,
+  aplicarProcedencia,
   buscarAgenda,
   buscarAtualizadaEm,
   buscarInstanciasPublicas,
@@ -22,6 +23,7 @@ import {
   filtrosIniciais,
   formatarData,
   formatarDataLonga,
+  INSTANCIAS_NOMES,
   INSTANCIAS_PADRAO,
   limitesPeriodo,
   proximosFavoritos,
@@ -31,6 +33,7 @@ import {
   rotuloDuracao,
   rotuloHora,
   rotuloMaisDatas,
+  rotuloProcedencia,
   rotuloQuando,
   semFiltro,
   urlConviteEvento,
@@ -60,6 +63,8 @@ const evento: Evento = {
   id: 1,
   fonte: "teste",
   id_externo: "1",
+  procedencia: null,
+  procedencia_nome: null,
   nome: "Forró na Praça",
   descricao_curta: "Música ao vivo",
   descricao_longa: null,
@@ -235,6 +240,58 @@ describe("fronteira HTTP", () => {
     ).toHaveLength(201);
     expect(String(buscar.mock.calls[1]?.[0])).toContain("offset=200");
   });
+  it("banco sem as colunas de procedência: repete a página sem elas (app novo, migração velha)", async () => {
+    const semProcedencia = {
+      ...evento,
+      procedencia: undefined,
+      procedencia_nome: undefined,
+    };
+    const buscar = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: "42703",
+            message: "column eventos.procedencia does not exist",
+          }),
+          { status: 400 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(Array(200).fill(evento))),
+      )
+      // Página seguinte já vai direto sem as colunas.
+      .mockResolvedValueOnce(new Response(JSON.stringify([semProcedencia])));
+    const agenda = await buscarAgenda(
+      "https://exemplo.test",
+      "publica",
+      signal,
+      buscar,
+    );
+    expect(agenda).toHaveLength(201);
+    expect(agenda[0]).toEqual(evento);
+    expect(agenda[200]).toEqual(evento);
+    expect(buscar).toHaveBeenCalledTimes(3);
+    const [sem, com] = buscar.mock.calls.map(
+      ([u]) => new URL(String(u)).searchParams.get("select") ?? "",
+    );
+    expect(sem).toContain("procedencia");
+    expect(com).not.toContain("procedencia");
+    expect(com).toContain("descricao_curta");
+    expect(String(buscar.mock.calls[1]?.[0])).toContain("offset=0");
+    expect(String(buscar.mock.calls[2]?.[0])).toContain("offset=200");
+  });
+
+  it("erro 400 que não é coluna ausente não vira fallback", async () => {
+    const buscar = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("{}", { status: 400 }));
+    await expect(
+      buscarAgenda("https://exemplo.test", "publica", signal, buscar),
+    ).rejects.toThrow("HTTP 400");
+    expect(buscar).toHaveBeenCalledTimes(1);
+  });
+
   it("erro em página posterior não entrega uma agenda parcial", async () => {
     const buscar = vi
       .fn<typeof fetch>()
@@ -383,6 +440,8 @@ describe("próximos favoritos", () => {
     ...evento,
     id: 2,
     id_externo: "2",
+    procedencia: null,
+    procedencia_nome: null,
     nome: "Sarau na segunda",
     datas: [
       {
@@ -399,6 +458,8 @@ describe("próximos favoritos", () => {
     ...evento,
     id: 3,
     id_externo: "3",
+    procedencia: null,
+    procedencia_nome: null,
     nome: "Evento encerrado",
     datas: [
       {
@@ -607,6 +668,68 @@ describe("Figma: rótulos de data/hora, chips de filtros e filtros múltiplos", 
     expect(chipsDeFiltros(restante, rotulos)).toEqual([]);
     // A busca textual não vira chip nem é limpa por semFiltro.
     expect(restante.busca).toBe("teatro");
+  });
+
+  it("procedência: rótulo gravado vence, nome da instância é reserva, desconhecida é null", () => {
+    expect(
+      rotuloProcedencia({
+        fonte: "mapa-cultural-ce",
+        procedencia_nome: "Secult Fortaleza",
+      }),
+    ).toBe("Secult Fortaleza");
+    expect(
+      rotuloProcedencia({ fonte: "rede-das-artes", procedencia_nome: null }),
+    ).toBe("Rede das Artes (Funarte)");
+    expect(
+      rotuloProcedencia({ fonte: "seed", procedencia_nome: null }),
+    ).toBeNull();
+    expect(Object.keys(INSTANCIAS_NOMES)).toEqual(
+      Object.keys(INSTANCIAS_PADRAO),
+    );
+  });
+
+  it("filtrar, o chip e a folha usam a mesma escolha de procedência", () => {
+    const farol = {
+      ...evento,
+      id: 7,
+      fonte: "mapa-cultural-ce",
+      procedencia: "agenda-farol",
+      procedencia_nome: "Agenda Farol",
+    };
+    const semRotulo = { ...evento, id: 8, fonte: "rede-das-artes" };
+    expect(filtrar([farol, semRotulo], filtrosIniciais, AGORA)).toHaveLength(2);
+    expect(
+      filtrar(
+        [farol, semRotulo],
+        { ...filtrosIniciais, procedencia: "agenda-farol" },
+        AGORA,
+      ),
+    ).toEqual([farol]);
+    // Sem rótulo gravado, o filtro compara pela fonte (nome da instância).
+    expect(
+      filtrar(
+        [farol, semRotulo],
+        { ...filtrosIniciais, procedencia: "rede-das-artes" },
+        AGORA,
+      ),
+    ).toEqual([semRotulo]);
+
+    let f = aplicarProcedencia(filtrosIniciais, "agenda-farol", "Agenda Farol");
+    expect(f).toMatchObject({
+      procedencia: "agenda-farol",
+      procedenciaRotulo: "Agenda Farol",
+    });
+    expect(chipsDeFiltros(f, rotulos)).toEqual([
+      { chave: "procedencia", rotulo: "Agenda Farol" },
+    ]);
+    f = aplicarProcedencia(f, "agenda-farol", "Agenda Farol");
+    expect(f.procedencia).toBe("");
+    expect(
+      semFiltro(
+        { ...f, procedencia: "x", procedenciaRotulo: "X" },
+        "procedencia",
+      ),
+    ).toEqual(filtrosIniciais);
   });
 
   it("alternarCategoria combina categorias e filtrar usa qualquer uma delas", () => {

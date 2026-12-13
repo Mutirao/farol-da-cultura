@@ -21,6 +21,10 @@ export const EventoSchema = z.object({
   id,
   fonte: z.string(),
   id_externo: z.string(),
+  // ADR-0010 D3: quem registrou o evento no Mapa. Coluna ausente no banco faz o PostgREST
+  // recusar o select inteiro (fallback em buscarAgenda); o catch é para valor fora do formato.
+  procedencia: z.string().nullable().catch(null),
+  procedencia_nome: z.string().nullable().catch(null),
   nome: z.string(),
   descricao_curta: z.string().nullable(),
   descricao_longa: z.string().nullable(),
@@ -237,7 +241,27 @@ export const InstanciaPublicaSchema = z.object({
 
 export const INSTANCIAS_PADRAO: Record<string, string> = {
   "mapa-cultural-ce": "https://mapacultural.secult.ce.gov.br",
+  "rede-das-artes": "https://rededasartes.cultura.gov.br",
+  "mapas-tec-br": "https://mapas.tec.br",
 };
+
+/** Nome de exibição da instância (ADR-0010): o rótulo de "Publicado por" quando não há procedência. */
+export const INSTANCIAS_NOMES: Record<string, string> = {
+  "mapa-cultural-ce": "Mapa Cultural do Ceará",
+  "rede-das-artes": "Rede das Artes (Funarte)",
+  "mapas-tec-br": "Mapas Culturais (mapas.tec.br)",
+};
+
+/**
+ * "Publicado por": o rótulo gravado pelo worker, ou o nome da instância; null quando não há
+ * de quem falar (fonte desconhecida não fabrica rótulo).
+ */
+export function rotuloProcedencia(
+  evento: Pick<Evento, "fonte" | "procedencia_nome">,
+  nomesPorInstancia: Record<string, string> = INSTANCIAS_NOMES,
+): string | null {
+  return evento.procedencia_nome ?? nomesPorInstancia[evento.fonte] ?? null;
+}
 
 /**
  * Monta o link institucional de procedência (U3.4) somente para fonte
@@ -352,7 +376,12 @@ export async function buscarAtualizadaEm(
 }
 
 const SELECAO =
-  "id,fonte,id_externo,nome,descricao_curta,descricao_longa,classificacao_etaria,imagem_url,categorias:eventos_categorias(categorias(nome)),datas:eventos_datas(id,inicio,fim,preco,gratuito,espaco:espacos(id,nome,descricao,endereco,municipio,latitude,longitude,acessibilidade_fisica))";
+  "id,fonte,id_externo,nome,descricao_curta,descricao_longa,classificacao_etaria,imagem_url,procedencia,procedencia_nome,categorias:eventos_categorias(categorias(nome)),datas:eventos_datas(id,inicio,fim,preco,gratuito,espaco:espacos(id,nome,descricao,endereco,municipio,latitude,longitude,acessibilidade_fisica))";
+// App publicado antes das migrações do ADR-0010: repete sem as colunas novas (uma vez por carregamento).
+const SELECAO_SEM_PROCEDENCIA = SELECAO.replace(
+  ",procedencia,procedencia_nome",
+  "",
+);
 
 // Só chave pública no bundle; as permissões de leitura são as políticas RLS do servidor.
 export async function buscarAgenda(
@@ -362,11 +391,12 @@ export async function buscarAgenda(
   buscar: (url: string, opcoes: RequestInit) => Promise<Response> = fetch,
 ): Promise<Evento[]> {
   if (!url || !chavePublica) throw new Error("configuracao");
+  let selecao = SELECAO;
   const eventos: Evento[] = [];
   for (let pagina = 0; pagina < 50; pagina++) {
     const endpoint = new URL("/rest/v1/eventos", url);
     endpoint.search = new URLSearchParams({
-      select: SELECAO,
+      select: selecao,
       order: "id",
       limit: "200",
       offset: String(pagina * 200),
@@ -375,7 +405,17 @@ export async function buscarAgenda(
       headers: { apikey: chavePublica, Accept: "application/json" },
       signal,
     });
-    if (!resposta.ok) throw new Error(`agenda HTTP ${resposta.status}`);
+    if (!resposta.ok) {
+      // PostgREST recusa o select inteiro quando a coluna não existe: banco ainda sem a migração.
+      const semColuna =
+        resposta.status === 400 &&
+        selecao === SELECAO &&
+        ((await resposta.text()) || "").includes("procedencia");
+      if (!semColuna) throw new Error(`agenda HTTP ${resposta.status}`);
+      selecao = SELECAO_SEM_PROCEDENCIA;
+      pagina--;
+      continue;
+    }
     const lote = z.array(EventoSchema).parse(await resposta.json());
     eventos.push(...lote);
     if (lote.length < 200) return eventos;
@@ -385,6 +425,10 @@ export async function buscarAgenda(
 
 export type Filtros = {
   busca: string;
+  /** Slug da procedência escolhida ("" = todas). */
+  procedencia: string;
+  /** Rótulo da escolhida, para o chip e o grupo mostrarem texto. */
+  procedenciaRotulo: string;
   periodo: string;
   data: string;
   categoria: string;
@@ -398,6 +442,8 @@ export type Filtros = {
 };
 export const filtrosIniciais: Filtros = {
   busca: "",
+  procedencia: "",
+  procedenciaRotulo: "",
   periodo: "proximos",
   data: "",
   categoria: "",
@@ -488,6 +534,20 @@ export function aplicarPeriodo(filtros: Filtros, periodo: string): Filtros {
 /** Escolhe um dia específico (YYYY-MM-DD), que prevalece sobre o período pronto. */
 export function aplicarData(filtros: Filtros, dia: string): Filtros {
   return { ...filtros, data: dia, futuro: false };
+}
+
+/** Escolhe uma procedência (toque de novo desliga); o chip do Mapa também usa. */
+export function aplicarProcedencia(
+  filtros: Filtros,
+  slug: string,
+  rotulo: string,
+): Filtros {
+  const mesmo = filtros.procedencia === slug;
+  return {
+    ...filtros,
+    procedencia: mesmo ? "" : slug,
+    procedenciaRotulo: mesmo ? "" : rotulo,
+  };
 }
 
 /** Monta filtros a partir de parâmetros de rota, ignorando valores inválidos. */
@@ -633,6 +693,17 @@ export function opcoesDeFiltros(eventos: Evento[], agora = new Date()) {
         eventos.flatMap((e) => e.categorias.map((c) => c.categorias.nome)),
       ),
     ].sort(porNome),
+    // Uma opção por rótulo distinto; a ordem segue a primeira aparição na agenda.
+    procedencias: [
+      ...new Map(
+        eventos.flatMap((e) => {
+          const rotulo = rotuloProcedencia(e);
+          return rotulo
+            ? [[rotulo, { slug: e.procedencia ?? e.fonte, rotulo }] as const]
+            : [];
+        }),
+      ).values(),
+    ],
     dias: [
       ...new Set(
         eventos.flatMap((e) => e.datas.map((d) => diaLocalDe(d.inicio))),
@@ -677,6 +748,12 @@ export function filtrar(
         !evento.categorias.some((c) =>
           categoriasAtivas.includes(c.categorias.nome),
         )
+      )
+        return [];
+      // Filtro de procedência: rótulo gravado, ou o nome da instância, compara pelo slug.
+      if (
+        filtros.procedencia &&
+        (evento.procedencia ?? evento.fonte) !== filtros.procedencia
       )
         return [];
       if (filtros.distanciaKm !== null && origem) {
@@ -880,6 +957,12 @@ export function chipsDeFiltros(
       rotulo: rotulos.ingresso[filtros.ingresso] ?? filtros.ingresso,
     });
   }
+  if (filtros.procedencia) {
+    chips.push({
+      chave: "procedencia",
+      rotulo: filtros.procedenciaRotulo || filtros.procedencia,
+    });
+  }
   if (filtros.municipio) {
     chips.push({ chave: "municipio", rotulo: filtros.municipio });
   }
@@ -909,6 +992,8 @@ export function semFiltro(filtros: Filtros, chave: string): Filtros {
     };
   }
   if (chave === "ingresso") return { ...filtros, ingresso: "" };
+  if (chave === "procedencia")
+    return { ...filtros, procedencia: "", procedenciaRotulo: "" };
   if (chave === "municipio") return { ...filtros, municipio: "" };
   if (chave === "acessibilidade") return { ...filtros, acessibilidade: "" };
   if (chave === "distancia") return { ...filtros, distanciaKm: null };
