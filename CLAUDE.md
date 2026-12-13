@@ -9,6 +9,12 @@
 - Skills de comunidade fixadas por SHA/tag em `skills-lock.json` (`.agents/skills/`); skills do projeto em `.claude/skills/` — `farol-native-ui` prevalece sobre as skills oficiais `expo-ui`/`expo-router` quando divergirem (ver `docs/adr/0001-divergencias-plano-docs-2026-11.md`).
 - **Arquivos de instrução de agente** (este arquivo e `AGENTS.md`) exigem aprovação síncrona do usuário para serem criados/editados por um agente — não tente contornar essa proteção.
 
+<!-- omh:agent-instructions:begin -->
+- `CLAUDE.md` por pasta (importam `AGENTS.md` e somam o local): `apps/app`, `apps/painel`, `supabase`, `workers/coleta`, `workers/sympla`, `packages/tokens`, `packages/compat-csv`.
+- O hook `typecheck.sh` roda `turbo run typecheck --affected` e sai 0 sem rodar nada se faltar `jq`; ele não substitui `pnpm turbo run typecheck test` antes do PR.
+- O bloco GitNexus abaixo é regenerado pela ferramenta e aponta para `.claude/skills/gitnexus-*`, mas essas skills estão instaladas em `~/.claude/skills/`. Não edite o bloco à mão.
+<!-- omh:agent-instructions:end -->
+
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 

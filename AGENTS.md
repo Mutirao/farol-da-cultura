@@ -4,16 +4,19 @@ Guia operacional do monorepo. Fonte de verdade para convenções; `CLAUDE.md` im
 
 ## Comandos
 
-- `pnpm install` — instala dependências do workspace (pnpm 12.18.0, lockfile congelado em CI).
+- `pnpm install` — instala dependências do workspace (Node 26.10.0 de `.nvmrc`, pnpm 12.18.0, lockfile congelado em CI). Máquina: `docs/setup-maquina.md`.
 - `pnpm turbo run typecheck test` — tipos e testes em todos os pacotes afetados. O único lint do projeto é `pnpm biome ci .` (nunca use `expo lint` nem ESLint; regra em `docs/PLANO-UNIFICADO-2026-11-16.md` §6).
-- `pnpm biome ci .` — único formatter/linter do projeto; roda no CI como job `check`.
-- `pnpm supabase start` / `pnpm supabase db reset` / `pnpm supabase test db` — ambiente Supabase local (Docker) + pgTAP de fumaça.
+- `pnpm biome ci .` — único formatter/linter do projeto; roda no CI como job `check` (`pnpm lint` é o mesmo; `pnpm format` grava).
+- `pnpm run check:tooling` (tsc de `scripts/`) e `pnpm --filter @farol/painel build` — também rodam no job `check`.
+- `pnpm supabase start` / `pnpm supabase db reset` / `pnpm supabase test db` — ambiente Supabase local (Docker, API `54321`, banco `54322`) + pgTAP de fumaça.
 - `pnpm --filter <pkg> <script>` — roda um script só nesse pacote do workspace.
 - `cd apps/app && APP_VARIANT=development npx expo start --dev-client` — Metro para o app (raiz do router é `apps/app/src/app/`, convenção `src/`).
+- Em `apps/app`, o que o App CI roda: `npx expo install --check`, `npx expo-doctor`, `npx expo export --platform android --platform ios --platform web` (com `APP_VARIANT=production`).
+- `pnpm painel:local` (curador + código de login no Supabase local, ver `scripts/dev/README.md`), `pnpm e2e:esqueleto` (corrente S0.9, `scripts/e2e/README.md`), `pnpm web:verificar` / `pnpm web:publicar` (versão web, cabeçalho de `scripts/web/publicar.ts`).
 
 ## Estrutura do monorepo
 
-- `apps/app/` — aplicativo público Expo SDK 58 (5 abas nativas: início, agenda, mapa, favoritos, perfil; boas-vindas `/splash` só na primeira abertura nativa; identidade azul/amarelo/ameixa do Figma de 12/2026 em `@farol/tokens`). Raiz do router: `src/app/`. Escopo do produto: Android, iOS e web (ADR-0009); `app.config.ts` habilita as três plataformas e a web tem favoritos próprios no navegador (trilha U8).
+- `apps/app/` — aplicativo público Expo SDK 58 (5 abas nativas: início, agenda, mapa, favoritos, perfil — rotas `src/app/(tabs)/index|agenda|mapa|favoritos|conta.tsx`; boas-vindas `/splash` só na primeira abertura nativa; identidade azul/amarelo/ameixa do Figma de 12/2026 em `@farol/tokens`). Raiz do router: `src/app/`. Escopo do produto: Android, iOS e web (ADR-0009); `app.config.ts` habilita as três plataformas e a web tem favoritos próprios no navegador (trilha U8).
 - `apps/painel/` — painel administrativo separado: React-admin 5 + ra-supabase 4 (D6 revisada, ADR-0008). Tem login por código, lista de coletados, aprovação individual/em lote com gate de versão, exportação CSV compatível com o Mapas (29 colunas, `mapas-eventos-v1`) com download histórico, cobertura por fonte (`resumo_cobertura_fontes`), instâncias oficiais e estado do vínculo coletado ↔ institucional.
 - `packages/compat-csv/` — `@farol/compat-csv`: renderer puro do CSV de 29 colunas compatível com o Mapas Culturais (`mapas-eventos-v1`), com paridade SHA-256 testada contra a RPC SQL `gerar_exportacao_mapas`.
 - `packages/tokens/` — `@farol/tokens`: paleta, contraste testado, gera `dist/native.ts` e `dist/theme.css`.
@@ -21,10 +24,13 @@ Guia operacional do monorepo. Fonte de verdade para convenções; `CLAUDE.md` im
 - `packages/i18n/` — i18next + expo-localization, pt-BR.
 - `packages/tsconfig/` — tsconfig base compatível com TS 7.
 - `workers/coleta/` — sincronização da agenda a partir da API de instâncias oficiais do Mapas Culturais (piloto Ceará), guard configurado em `public.instancias_oficiais` (fontes full-coverage registradas e ativas; `mapa-cultural-ce` é a primeira; `confirmar.ts` usa `confirmar_incorporacao_destino` sem TOCTOU). `workers/sympla/` (`@farol/sympla`) tem parser, descoberta, transporte, lease/RPC protegida (C1.1–C1.3, sem tráfego vivo); novos scrapers ficam em pacotes próprios.
-- `supabase/` — config local, migrations, testes pgTAP, seed.
+- `supabase/` — config local, migrations, testes pgTAP, seed, Edge Function `functions/instancias-oficiais`.
+- `scripts/` — ferramentas TS da raiz (bootstrap do painel, e2e, publicação web, instância de teste do Mapas em `scripts/instancia-teste/`, `migracao/`), checadas por `tsconfig.tooling.json`; `scripts/transporte/auditar_gtfs.py` é a auditoria GTFS.
+- `deploy/` (imagem nginx única para painel + app web, `deploy/README.md`), `infra/k8s/` e `skaffold.yaml` — hospedagem; reconciliação `deploy/` vs `infra/k8s/` pendente (README raiz).
+- `tooling/biome-plugins/` — regras GritQL do Biome com fixtures (`test.sh`).
 - `docs/` — plano unificado vigente (`docs/PLANO-UNIFICADO-2026-11-16.md`), ontologia e fluxo (`docs/ONTOLOGIA-E-FLUXO.md`), ADRs, checklists, relatórios e históricos (Fase 0, plano mobile, `docs/relatorios/portao-0.md`).
 - `.claude/` — settings, hooks, skills do projeto (`.claude/skills/`) e de comunidade (`.agents/skills/`).
-- `.github/workflows/` — CI: `ci.yml` (lint/typecheck/test + gitleaks), `agent-tools.yml` (hooks + skills check), `supabase-smoke.yml` (pgTAP), `app-ci.yml` (expo-doctor/export), `e2e.yml` (esqueleto ponta a ponta), `coleta.yml` (importação agendada, inerte até a variável de repositório `COLETA_ATIVA=true`).
+- `.github/workflows/` — CI: `ci.yml` (lint/`check:tooling`/build do painel/typecheck/test + gitleaks no histórico inteiro), `agent-tools.yml` (hooks + plugins GritQL + skills check), `supabase-smoke.yml` (pgTAP), `app-ci.yml` (expo install --check/expo-doctor/export), `e2e.yml` (corrente ponta a ponta `pnpm e2e:esqueleto`), `coleta.yml` (importação agendada, inerte até a variável de repositório `COLETA_ATIVA=true`).
 
 ## Convenções
 
@@ -36,6 +42,23 @@ Guia operacional do monorepo. Fonte de verdade para convenções; `CLAUDE.md` im
 - Todo PR = uma tarefa do [`docs/ROADMAP.md`](docs/ROADMAP.md) (Fase 0, S0.x) ou do [`docs/PLANO-UNIFICADO-2026-11-16.md`](docs/PLANO-UNIFICADO-2026-11-16.md) (U0–U8), com branch próprio e CI obrigatório antes do merge. `docs/PLANO-FASE-0-REVISADO.md` é histórico: não implemente tarefas dele.
 - Documentação: [`docs/README.md`](docs/README.md) é o índice e a vigência de cada arquivo. Documento novo ou reescrito declara status no topo (`Vigente` / `Histórico` / `Stub`); plano encerrado vira histórico, não ordem de serviço.
 - Identificadores do app por `APP_VARIANT`: `br.com.farol.cultura.dev` (development), `.preview` (preview), `br.com.farol.cultura` (production).
+- Commits: Conventional Commits em pt-BR com escopo da frente — `feat(app):`, `fix(coleta):`, `feat(curadoria,compat-csv):`, `docs(...)`.
+- Scripts e workers rodam TypeScript direto no Node 26 (`node src/importar.ts`, sem tsx/ts-node): imports relativos levam extensão `.ts` e o tsconfig usa `verbatimModuleSyntax`.
+- Env do app: `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` em `apps/app/.env.local` (mais `EXPO_PUBLIC_WEB_URL`, só para links de convite e `web:publicar`; painel: `VITE_SUPABASE_*`); sem elas o app mostra `agenda.semConfiguracao`. Modelo em `.env.example`.
+
+<!-- omh:agent-instructions:begin -->
+## Gates e armadilhas
+
+- Regras por pasta ficam em `CLAUDE.md` locais (`apps/app`, `apps/painel`, `supabase`, `workers/coleta`, `workers/sympla`, `packages/tokens`, `packages/compat-csv`). Agentes que só carregam `AGENTS.md` devem ler o da pasta antes de editá-la.
+- Gerado, nunca editar à mão: `packages/tokens/dist/{native.ts,theme.css}` (versionado) vem de `packages/tokens/tokens.json` + `src/generate.ts`; regenere com `pnpm --filter @farol/tokens build`; `packages/tokens/test/theme.test.ts` falha se o `dist` divergir do gerador.
+- PR roda sempre `ci.yml`, `agent-tools.yml` e `app-ci.yml`; `supabase-smoke.yml` só dispara se o PR toca `supabase/**`, `package.json` ou `pnpm-lock.yaml`, e `e2e.yml` também com `scripts/e2e/**`, `scripts/instancia-teste/**` ou `workers/{coleta,sympla}/**` — rode-os localmente quando mexer em SQL ou workers.
+- No CI, PR usa `pnpm turbo run typecheck test --affected`; localmente em `main` sem mudanças isso roda 0 tarefas. Use o comando sem `--affected`, e `--force` para furar o cache do turbo.
+- `pnpm biome ci .` local falha em `.claude/settings.local.json` quando ele só está no gitignore global (o Biome lê só o `.gitignore` do repo); `pnpm biome format --write .claude/settings.local.json` resolve sem afetar o CI.
+- `pnpm supabase test db` roda no Supabase local de desenvolvimento (banco de demonstração); cada teste abre `begin` e termina em `rollback`. `pnpm painel:local` exige esse Supabase já de pé e recusa host fora de localhost.
+- `pnpm e2e:esqueleto` sobe pilha isolada em portas `+10000` (`64321`/`64322`) e precisa de Docker; falha com "port is already allocated" se outra pilha (ex.: `supabase_*_farol_app_teste`) ocupa essas portas — não derrube pilha alheia sem perguntar.
+- Tráfego vivo do Sympla exige `--autorizado` e decisão humana (plano dos crawlers §12); `coletar-rede` só aceita manifesto de fixtures. `pnpm web:publicar` executa `eas deploy --prod` — só com pedido explícito (`--so-exportar` para ensaiar). `supabase db push` é negado em `.claude/settings.json`.
+- Verificados em 12/12/2026 (exit 0): `pnpm turbo run typecheck test --force`, `pnpm run check:tooling`, `pnpm --filter @farol/painel build`, `pnpm --filter @farol/tokens build` (sem diff), `pnpm supabase test db`, `bash .claude/hooks/tests/run.sh`, `bash tooling/biome-plugins/test.sh`, `npx expo install --check`, `npx expo-doctor`. Não verificados localmente: `npx expo export`, `pnpm e2e:esqueleto` (porta ocupada), `pnpm web:*`.
+<!-- omh:agent-instructions:end -->
 
 ## Regras de segurança (resumo — detalhe completo em `.claude/claude-security-guidance.md`)
 
