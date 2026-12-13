@@ -4,8 +4,30 @@ Uma imagem (`deploy/Dockerfile`) serve o painel administrativo
 (`apps/painel`, build Vite) e o export web do aplicativo público
 (`apps/app`, Expo Router `output: "single"`, ver nota em
 `apps/app/app.config.ts`) por nginx não privilegiado, distinguindo os dois
-por `Host` (`deploy/nginx.conf`): `painel.farol.local` e `app.farol.local`,
-cada um com fallback de SPA próprio. Host desconhecido recebe 404.
+por `Host` (`deploy/nginx.conf`): **produção no k3s é `farol.app.br` (app) e
+`painel.farol.app.br` (painel)**; os hosts `painel.farol.local` e
+`app.farol.local` continuam válidos para verificação local e para as probes.
+Host desconhecido recebe 404.
+
+## Produção no cluster (2026-12-12)
+
+1. **CI:** `.github/workflows/imagem-web.yml` constrói e publica
+   `ghcr.io/mutirao/farol-web:<sha do commit>` a cada push em `main` que
+   tocar app/painel/packages/deploy, com varredura de segredo no bundle.
+   As variáveis `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+   `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` são **variáveis de
+   repositório** (chave publishable é pública por natureza; nunca segredo).
+   `EXPO_PUBLIC_WEB_URL` é fixada em `https://farol.app.br` no build.
+2. **GitOps:** `lpirola/gitops-caicara-dev`, branch `farol-web`:
+   `clusters/production/applications/farol-web` aplica este `deploy/k8s/`
+   no namespace `farol` com a tag do último build (atualize o `newTag`), e o
+   Cloudflare Tunnel recebe as entradas `farol.app.br` e
+   `painel.farol.app.br` → traefik. DNS (Cloudflare): `farol.app.br` e
+   `painel.farol.app.br` apontando para o CNAME do túnel.
+3. **Lojas:** os links da Google Play e da App Store ficam em
+   `apps/app/src/agenda/paginas.ts` e aparecem no rodapé da web e no Perfil
+   (`URL_GOOGLE_PLAY` é determinística pelo bundle; a App Store entra pelo
+   env `EXPO_PUBLIC_APP_STORE_URL` quando a listagem existir).
 
 Direção (decisão de 16-17/11/2026, `docs/PLANO-UNIFICADO-2026-11-16.md` e
 `docs/adr/0009-ecossistema-institucional.md`): Kubernetes/Skaffold para

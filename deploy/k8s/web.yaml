@@ -84,9 +84,8 @@ spec:
       port: 80
       targetPort: http
 ---
-# ingressClassName fica sem valor fixo: depende do controller do cluster
-# (ex.: "nginx" num kind com o addon ingress-nginx). Hosts são placeholder
-# para teste local/kind, não domínio real.
+# Produção no k3s (gitops-caicara-dev): farol.app.br (app web) e
+# painel.farol.app.br (painel), ambos pelo Cloudflare Tunnel → traefik.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -94,8 +93,9 @@ metadata:
   labels:
     app.kubernetes.io/name: farol-web
 spec:
+  ingressClassName: traefik
   rules:
-    - host: painel.farol.local
+    - host: farol.app.br
       http:
         paths:
           - path: /
@@ -105,7 +105,7 @@ spec:
                 name: farol-web
                 port:
                   name: http
-    - host: app.farol.local
+    - host: painel.farol.app.br
       http:
         paths:
           - path: /

@@ -5,7 +5,12 @@ import { View } from "react-native";
 import { ColunaCentral, TituloPagina } from "../../agenda/componentes";
 import { RESERVA_ABAS_WEB } from "../../agenda/layout";
 import { abrirPagina } from "../../agenda/links";
-import { URL_PRIVACIDADE, URL_TERMOS } from "../../agenda/paginas";
+import {
+  URL_GOOGLE_PLAY,
+  URL_PRIVACIDADE,
+  URL_TERMOS,
+  urlAppStore,
+} from "../../agenda/paginas";
 
 export default function Screen() {
   const router = useRouter();
@@ -38,6 +43,18 @@ export default function Screen() {
               label={t("conta.sobre")}
               onPress={() => router.push("/sobre")}
             />
+            <Button
+              accessibilityLabel={`${t("conta.baixarApp")}: ${t("conta.lojaGooglePlay")}`}
+              label={t("conta.lojaGooglePlay")}
+              onPress={() => void abrirPagina(URL_GOOGLE_PLAY)}
+            />
+            {urlAppStore() ? (
+              <Button
+                accessibilityLabel={`${t("conta.baixarApp")}: ${t("conta.lojaApple")}`}
+                label={t("conta.lojaApple")}
+                onPress={() => void abrirPagina(urlAppStore() as string)}
+              />
+            ) : null}
           </ListSection>
         </NativeUIProvider>
       </ColunaCentral>

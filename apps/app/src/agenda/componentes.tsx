@@ -18,7 +18,12 @@ import { useCores } from "./cores";
 import { Icone, type NomeIcone } from "./icones";
 import { COLUNA_MAX } from "./layout";
 import { abrirPagina } from "./links";
-import { URL_PRIVACIDADE, URL_TERMOS } from "./paginas";
+import {
+  URL_GOOGLE_PLAY,
+  URL_PRIVACIDADE,
+  URL_TERMOS,
+  urlAppStore,
+} from "./paginas";
 
 const ALVO_MINIMO = 44;
 
@@ -60,11 +65,51 @@ export function RodapeLegal() {
     { rotulo: t("conta.termos"), url: URL_TERMOS },
     { rotulo: t("conta.privacidade"), url: URL_PRIVACIDADE },
   ];
+  const lojas = [
+    { rotulo: t("conta.lojaGooglePlay"), url: URL_GOOGLE_PLAY },
+    { rotulo: t("conta.lojaApple"), url: urlAppStore() },
+  ].filter((l): l is { rotulo: string; url: string } => l.url !== null);
   return (
     <View style={{ gap: spacing["2"], padding: spacing["4"] }}>
       <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
         {t("agenda.dados")}
       </Text>
+      {lojas.length ? (
+        <>
+          <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+            {t("conta.baixarApp")}
+          </Text>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: spacing["4"],
+            }}
+          >
+            {lojas.map(({ rotulo, url }) => (
+              <Pressable
+                key={url}
+                accessibilityRole="link"
+                accessibilityLabel={rotulo}
+                onPress={() => void abrirPagina(url)}
+                hitSlop={8}
+                style={{ minHeight: ALVO_MINIMO, justifyContent: "center" }}
+              >
+                <Text
+                  style={{
+                    color: cores.brandLink,
+                    fontSize: 14,
+                    fontWeight: "600",
+                    textDecorationLine: "underline",
+                  }}
+                >
+                  {rotulo}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : null}
       <View
         style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing["4"] }}
       >

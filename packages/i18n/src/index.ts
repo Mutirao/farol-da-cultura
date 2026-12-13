@@ -231,6 +231,9 @@ export const resources = {
       },
       // Rótulo visível e, em "...Acao", o que o leitor de tela anuncia.
       conta: {
+        baixarApp: "Baixar o aplicativo",
+        lojaGooglePlay: "Google Play",
+        lojaApple: "App Store",
         secao: "Informações",
         avisos: "Avisos da programação",
         avisosAcao: "Abrir a tela de avisos oficiais da programação",

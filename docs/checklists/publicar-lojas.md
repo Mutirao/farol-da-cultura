@@ -117,3 +117,13 @@ Sem anúncios, sem rastreamento entre apps, sem SDK de terceiros de análise ou 
   anúncios.
 - **Palavras-chave (iOS, até 100):** agenda,cultura,eventos,Ceará,Fortaleza,shows,teatro,exposição,gratuito
 - **Contato de suporte e URL de marketing:** a definir (e-mail e página institucional).
+
+## Links das lojas na web
+
+O link da Google Play é determinístico pelo bundle de produção
+(`br.com.farol.cultura`) e o da App Store entra pelo env
+`EXPO_PUBLIC_APP_STORE_URL` quando o App Store Connect gerar o ID do app.
+Os dois ficam em `apps/app/src/agenda/paginas.ts` e aparecem no rodapé da
+versão web e no Perfil do app (`conta.baixarApp`). Quando publicar, atualize
+o link da Apple e rode o workflow `imagem-web.yml` para publicar a imagem do
+cluster.
