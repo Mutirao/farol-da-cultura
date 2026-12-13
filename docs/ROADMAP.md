@@ -125,6 +125,23 @@ dos scrapers externos).
    preparada), scrapers externos apenas após autorização humana (§12),
    benchmarks ADR-0002/0003, iOS (H3) e arquivamento do legado.
 
+### Fontes oficiais e procedência (ADR-0010, 12/12/2026)
+
+O [ADR-0010](adr/0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md) e o
+[plano de 12/12/2026](plans/2026-12-12-plano-fontes-oficiais-e-procedencia.md)
+definem a direção que fecha o destino da preparação de envio: **toda a agenda
+vem da API de uma instância de Mapas** — Mapa Cultural do Ceará, Rede das
+Artes (Funarte) e mapas.tec.br, no catálogo `instancias_oficiais` — e os
+scrapers enfileiram candidatos como rascunho no mapas.tec.br. A procedência
+("Publicado por": Secult Fortaleza, Cultura.CE, Agenda Farol, Funarte…)
+está no catálogo, no worker, no painel e no app, com filtro na Agenda.
+
+| Fatia                                                                                                             | Estado em 12/12/2026                                             |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| F1 catálogo + worker por instância, F2 procedência, F3 app (rótulo, filtro, município sem limite)                 | feitas, com pgTAP (432 testes), testes dos pacotes e e2e         |
+| F4 humano: `db push --remote`, prévia da Funarte (`rejeitadas = 0`), migração de ativação, primeira sincronização | pendente                                                         |
+| F5 scrapers → mapas.tec.br (rascunho nativo, chave por scraper)                                                   | bloqueada: instância fora do ar, sem backup e sem API verificada |
+
 ## 4. Melhorias registradas
 
 | Melhoria                                                                                                                      | Onde                                     | Observação                                              |
