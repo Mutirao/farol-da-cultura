@@ -8,6 +8,8 @@ const variants = {
 const variant = process.env.APP_VARIANT ?? "development";
 if (!(variant in variants)) throw new Error(`APP_VARIANT inválida: ${variant}`);
 const selected = variants[variant as keyof typeof variants];
+// Build de loja: sem as ferramentas de desenvolvimento e só com as permissões que o app usa.
+const producao = variant === "production";
 
 // Deep links (E1.7/E2.2): habilitados automaticamente quando EXPO_PUBLIC_WEB_URL
 // HTTPS for definido no build (sem fixar domínio de produção antes do gate humano).
@@ -56,6 +58,17 @@ const config: ExpoConfig = {
       monochromeImage: "./assets/images/adaptive-icon-monochrome.png",
       backgroundColor: CREME,
     },
+    // O modelo do Expo ainda declara armazenamento e sobreposição de tela; o app só usa
+    // localização e internet, e a Play pede justificativa para o que sobra.
+    ...(producao
+      ? {
+          blockedPermissions: [
+            "android.permission.READ_EXTERNAL_STORAGE",
+            "android.permission.WRITE_EXTERNAL_STORAGE",
+            "android.permission.SYSTEM_ALERT_WINDOW",
+          ],
+        }
+      : {}),
     ...(webHost
       ? {
           intentFilters: [
@@ -75,13 +88,20 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-localization",
-    "expo-dev-client",
+    // Cliente de desenvolvimento só nas variantes de desenvolvimento: no build de loja ele deixaria
+    // no Info.plist as frases de rede local e movimento, sem uso no app.
+    ...(producao ? [] : ["expo-dev-client"]),
     [
       // Sem a chave de uso, o iOS derruba o app ao pedir a localização (e a App Store recusa).
+      // Só "enquanto em uso": as chaves "sempre" (com texto genérico) ficam de fora.
       "expo-location",
       {
         locationWhenInUsePermission:
           "O Farol usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada.",
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        // Sem localização em segundo plano, não há uso de atividade de movimento.
+        motionUsagePermission: false,
       },
     ],
     [

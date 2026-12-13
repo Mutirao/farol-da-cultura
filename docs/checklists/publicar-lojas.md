@@ -8,16 +8,17 @@ configuração de build; o que falta é cadastro e conteúdo de loja. Complement
 
 ## O que já está pronto no repositório
 
-| Item                                | Onde                                                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Identificadores por variante        | `br.com.farol.cultura` (produção), `.preview`, `.dev` em `apps/app/app.config.ts`                                 |
-| Ícone, ícone adaptativo e monocromo | `apps/app/assets/images/` (extraídos dos mockups do Lab.Público: trocar pelos arquivos oficiais quando existirem) |
-| Splash nativo com a marca           | plugin `expo-splash-screen` (fundo creme, logo vertical)                                                          |
-| Permissão de localização (iOS)      | plugin `expo-location` com a frase de uso: sem ela o iOS derruba o app ao pedir a posição e a App Store recusa    |
-| Criptografia                        | `ITSAppUsesNonExemptEncryption: false` (só HTTPS do sistema): some a pergunta de exportação a cada envio          |
-| Versão e número de build            | `appVersionSource: remote` + `autoIncrement` no perfil `production` (`apps/app/eas.json`)                         |
-| Envio                               | perfil `submit.production` em `apps/app/eas.json` (Play: trilha `internal`, rascunho)                             |
-| Política de privacidade e termos    | `https://farol.mutirao.org.br/politica-de-privacidade` e `/termo-de-uso` (abertos no Perfil)                      |
+| Item                                | Onde                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Identificadores por variante        | `br.com.farol.cultura` (produção), `.preview`, `.dev` em `apps/app/app.config.ts`                                                                                                                                                                                                                            |
+| Ícone, ícone adaptativo e monocromo | `apps/app/assets/images/` (extraídos dos mockups do Lab.Público: trocar pelos arquivos oficiais quando existirem)                                                                                                                                                                                            |
+| Splash nativo com a marca           | plugin `expo-splash-screen` (fundo creme, logo vertical)                                                                                                                                                                                                                                                     |
+| Permissão de localização (iOS)      | plugin `expo-location` com a frase de uso: sem ela o iOS derruba o app ao pedir a posição e a App Store recusa                                                                                                                                                                                               |
+| Permissões enxutas (só produção)    | Android: bloqueia armazenamento (leitura/escrita) e sobreposição de tela, que o modelo do Expo declara e o app não usa. iOS: só localização "enquanto em uso"; sem as chaves "sempre" nem de movimento. Sobra a frase de rede local do cliente de desenvolvimento, inofensiva. Conferido com `expo prebuild` |
+| Criptografia                        | `ITSAppUsesNonExemptEncryption: false` (só HTTPS do sistema): some a pergunta de exportação a cada envio                                                                                                                                                                                                     |
+| Versão e número de build            | `appVersionSource: remote` + `autoIncrement` no perfil `production` (`apps/app/eas.json`)                                                                                                                                                                                                                    |
+| Envio                               | perfil `submit.production` em `apps/app/eas.json` (Play: trilha `internal`, rascunho)                                                                                                                                                                                                                        |
+| Política de privacidade e termos    | `https://farol.mutirao.org.br/politica-de-privacidade` e `/termo-de-uso` (abertos no Perfil)                                                                                                                                                                                                                 |
 
 ## Bloqueios que decidem o prazo (decidir primeiro)
 
