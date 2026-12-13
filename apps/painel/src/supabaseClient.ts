@@ -10,14 +10,16 @@ export const apiKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as
 
 export const supabaseConfigurado = Boolean(instanceUrl && apiKey);
 
-// Sessão persistida em localStorage: o login por código não usa redirect de
-// URL (detectSessionInUrl desligado), o código é digitado na própria tela.
+// Sessão persistida em localStorage. O login por código é digitado na própria
+// tela; detectSessionInUrl fica ligado para o e-mail de "Magic link or OTP"
+// (com link, além do código) criar a sessão na volta do redirect — usado como
+// acesso de emergência quando o SMTP compartilhado bloqueia o envio.
 export const supabase: SupabaseClient | null = supabaseConfigurado
   ? createClient(instanceUrl as string, apiKey as string, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: false,
+        detectSessionInUrl: true,
       },
     })
   : null;
