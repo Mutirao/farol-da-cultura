@@ -18,7 +18,10 @@ export function criarAuthProvider(supabase: SupabaseClient): AuthProvider {
         token,
         type: "email",
       });
+      console.debug("[curadoria-debug] verifyOtp:", error?.message ?? "ok");
       if (error) throw error;
+      const { data: quem } = await supabase.auth.getUser();
+      console.debug("[curadoria-debug] user.id:", quem.user?.id ?? null);
     },
 
     async logout() {
@@ -29,12 +32,22 @@ export function criarAuthProvider(supabase: SupabaseClient): AuthProvider {
     // desativado perde acesso mesmo com JWT ainda vigente.
     async checkAuth() {
       const { data: sessao } = await supabase.auth.getSession();
+      console.debug(
+        "[curadoria-debug] checkAuth sessão:",
+        Boolean(sessao.session),
+        "| user.id:",
+        sessao.session?.user.id ?? null,
+      );
       if (!sessao.session) {
         // Rejeição "muda": ainda não houve tentativa de login, react-admin
         // só redireciona para a tela de login, sem notificação de erro.
         return Promise.reject();
       }
       const { data: curadorId, error } = await supabase.rpc("current_curator");
+      console.debug("[curadoria-debug] current_curator:", {
+        curadorId,
+        erro: error?.message ?? null,
+      });
       if (error || curadorId === null || curadorId === undefined) {
         await supabase.auth.signOut();
         throw new Error("operador sem vínculo de curador ativo");
