@@ -7,20 +7,28 @@ passos 5 e 6 são scripts do repositório. Complementa o [plano unificado](../PL
 
 ## Estado medido em 12/12/2026
 
-| Peça                 | Estado                                                                                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase `farol-dev` | No ar (`gdmfmgatgpabktnevhnz`), migrações até `20261120000400` aplicadas, RLS correta. **11 eventos, todos `fonte='seed'` (fictícios).** Sem a migração `20261212000100`. |
-| Sincronização        | `COLETA_ATIVA` não existe e o ambiente `coleta` não existe: todas as execuções do `coleta.yml` foram puladas. Nenhum evento real chegou ao hospedado.                     |
-| Hospedagem web       | EAS Hosting verificado com um deploy de prévia: rotas profundas e inexistentes caem no `index.html` com 200 (SPA), HTTPS com HSTS, manifesto, ícones e imagem de link ok. |
-| Prévia no ar         | `https://farol-da-cultura--w1osi1qb9j.expo.app` (dados fictícios do hospedado). Apague com `eas deploy:delete` se não quiser o link público.                              |
-| Importação real      | Ensaiada numa pilha local isolada: 186 linhas, 169 eventos, 70 espaços, 0 rejeitadas; repetida, não muda nada (idempotente).                                              |
+| Peça                 | Estado                                                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supabase `farol-dev` | No ar (`gdmfmgatgpabktnevhnz`), migrações até `20261120000400` aplicadas, RLS correta. **11 eventos, todos `fonte='seed'` (fictícios).** Sem a migração `20261212000100`.  |
+| Sincronização        | `COLETA_ATIVA` não existe e o ambiente `coleta` não existe: todas as execuções do `coleta.yml` foram puladas. Nenhum evento real chegou ao hospedado.                      |
+| Hospedagem web       | EAS Hosting verificado com um deploy de prévia: rotas profundas e inexistentes caem no `index.html` com 200 (SPA), HTTPS com HSTS, manifesto, ícones e imagem de link ok.  |
+| Prévia               | `farol-da-cultura--w1osi1qb9j` (dados fictícios do hospedado): **apagada** em 12/12. O endereço de desenvolvimento `farol-da-cultura.expo.app` segue reservado ao projeto. |
+| Importação real      | Ensaiada numa pilha local isolada: 186 linhas, 169 eventos, 70 espaços, 0 rejeitadas; repetida, não muda nada (idempotente).                                               |
 
 ## 1. Enviar a migração nova (humano)
 
+O CLI do Supabase mira o banco **local por padrão**: sem `--remote`, `db push` responde "Local database
+is up to date" e não toca no hospedado (foi o que aconteceu em 12/12). O projeto já está ligado (o CLI
+mostra `gdmfmgatgpabktnevhnz`).
+
 ```bash
-pnpm supabase link --project-ref gdmfmgatgpabktnevhnz   # se ainda não estiver ligado
-pnpm supabase db push                                    # deve listar só 20261212000100_agenda_atualizada_em.sql
+pnpm supabase db push --remote --dry-run   # lista o que seria aplicado: só 20261212000100_agenda_atualizada_em.sql
+pnpm supabase db push --remote             # pede confirmação e aplica no farol-dev
 ```
+
+Autenticação: o token de `pnpm supabase login` (precisa do escopo `database_write`) ou a senha do banco
+com `--password` (Dashboard › Project Settings › Database). O `config.toml` não declara segredos do
+Vault, então o `db push` não mexe neles.
 
 A migração só acrescenta o carimbo da última sincronização e a função pública
 `agenda_atualizada_em()` (devolve um instante, nada mais).
@@ -97,8 +105,11 @@ isso o WhatsApp não mostra a imagem do link); faz `eas deploy --prod`; confere 
 tempo.
 
 - Só gerar o export, sem enviar (por exemplo, para o modelo de `deploy/`): `--so-exportar`.
-- Prévia sem tocar na produção: exporte com `--so-exportar` e rode `eas deploy` (sem `--prod`).
-- Desfazer: `eas deploy:alias` aponta o endereço para um deploy anterior; `eas deploy:delete` apaga um.
+- Prévia sem tocar na produção: exporte com `--so-exportar` e rode, dentro de `apps/app`, `eas deploy --dev-domain
+  <nome>` (sem `--prod`) **com as três variáveis `EXPO_PUBLIC_*` exportadas no shell**: elas vencem o
+  `.env.local`, que de outro modo iria para o manifesto.
+- Desfazer (dentro de `apps/app`: fora dele o EAS diz "project not configured"): `eas deploy:alias` aponta o
+  endereço para um deploy anterior; `eas deploy:delete <id>` apaga um (o id é o trecho depois de `--` na URL de prévia).
 
 ## 7. Depois
 
