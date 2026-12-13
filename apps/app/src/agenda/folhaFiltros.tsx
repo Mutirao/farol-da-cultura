@@ -170,6 +170,19 @@ export function FolhaFiltros({
           </Grupo>
         ) : null}
 
+        <Grupo titulo={t("agenda.destaque")}>
+          <Chip
+            rotulo={t("agenda.todosDestaque")}
+            selecionado={!filtros.destaque}
+            aoPressionar={() => aoMudar({ ...filtros, destaque: false })}
+          />
+          <Chip
+            rotulo={t("agenda.emDestaque")}
+            selecionado={filtros.destaque}
+            aoPressionar={() => aoMudar({ ...filtros, destaque: true })}
+          />
+        </Grupo>
+
         {categorias.length ? (
           <Grupo titulo={t("agenda.categoria")}>
             {categorias.map((nome) => (

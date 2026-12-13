@@ -180,6 +180,11 @@ function Instancia({
                     {t.procedencias(previa.procedencias)}
                   </Typography>
                 )}
+                {previa.destacados > 0 && (
+                  <Typography variant="body2">
+                    {t.destacados(previa.destacados)}
+                  </Typography>
+                )}
               </Box>
               {previa.rejeitadas > 0 && (
                 <Alert severity="warning">

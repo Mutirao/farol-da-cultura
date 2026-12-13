@@ -25,6 +25,8 @@ export const EventoSchema = z.object({
   // recusar o select inteiro (fallback em buscarAgenda); o catch é para valor fora do formato.
   procedencia: z.string().nullable().catch(null),
   procedencia_nome: z.string().nullable().catch(null),
+  // Selo de destaque do parceiro aplicado na instância (plano 12/12 §2).
+  destaque: z.boolean().catch(false),
   nome: z.string(),
   descricao_curta: z.string().nullable(),
   descricao_longa: z.string().nullable(),
@@ -376,12 +378,12 @@ export async function buscarAtualizadaEm(
 }
 
 const SELECAO =
-  "id,fonte,id_externo,nome,descricao_curta,descricao_longa,classificacao_etaria,imagem_url,procedencia,procedencia_nome,categorias:eventos_categorias(categorias(nome)),datas:eventos_datas(id,inicio,fim,preco,gratuito,espaco:espacos(id,nome,descricao,endereco,municipio,latitude,longitude,acessibilidade_fisica))";
+  "id,fonte,id_externo,nome,descricao_curta,descricao_longa,classificacao_etaria,imagem_url,procedencia,procedencia_nome,destaque,categorias:eventos_categorias(categorias(nome)),datas:eventos_datas(id,inicio,fim,preco,gratuito,espaco:espacos(id,nome,descricao,endereco,municipio,latitude,longitude,acessibilidade_fisica))";
 // App publicado antes das migrações do ADR-0010: repete sem as colunas novas (uma vez por carregamento).
 const SELECAO_SEM_PROCEDENCIA = SELECAO.replace(
   ",procedencia,procedencia_nome",
   "",
-);
+).replace(",destaque", "");
 
 // Só chave pública no bundle; as permissões de leitura são as políticas RLS do servidor.
 export async function buscarAgenda(
@@ -429,6 +431,8 @@ export type Filtros = {
   procedencia: string;
   /** Rótulo da escolhida, para o chip e o grupo mostrarem texto. */
   procedenciaRotulo: string;
+  /** Só o que o parceiro destacou com o selo (plano 12/12 §2). */
+  destaque: boolean;
   periodo: string;
   data: string;
   categoria: string;
@@ -444,6 +448,7 @@ export const filtrosIniciais: Filtros = {
   busca: "",
   procedencia: "",
   procedenciaRotulo: "",
+  destaque: false,
   periodo: "proximos",
   data: "",
   categoria: "",
@@ -756,6 +761,7 @@ export function filtrar(
         (evento.procedencia ?? evento.fonte) !== filtros.procedencia
       )
         return [];
+      if (filtros.destaque && !evento.destaque) return [];
       if (filtros.distanciaKm !== null && origem) {
         const km = distanciaEvento(evento, origem);
         if (km === null || km > filtros.distanciaKm) return [];
@@ -932,6 +938,8 @@ export type RotulosFiltros = {
   ingresso: Record<string, string>;
   distancia: (km: number) => string;
   data: (diaIso: string) => string;
+  /** Rótulo do chip de destaque (plano 12/12 §2). */
+  destaque?: string;
 };
 
 /** Um chip por filtro ativo; a busca textual fica no próprio campo, não vira chip. */
@@ -962,6 +970,9 @@ export function chipsDeFiltros(
       chave: "procedencia",
       rotulo: filtros.procedenciaRotulo || filtros.procedencia,
     });
+  }
+  if (filtros.destaque) {
+    chips.push({ chave: "destaque", rotulo: rotulos.destaque ?? "Destaques" });
   }
   if (filtros.municipio) {
     chips.push({ chave: "municipio", rotulo: filtros.municipio });
@@ -994,6 +1005,7 @@ export function semFiltro(filtros: Filtros, chave: string): Filtros {
   if (chave === "ingresso") return { ...filtros, ingresso: "" };
   if (chave === "procedencia")
     return { ...filtros, procedencia: "", procedenciaRotulo: "" };
+  if (chave === "destaque") return { ...filtros, destaque: false };
   if (chave === "municipio") return { ...filtros, municipio: "" };
   if (chave === "acessibilidade") return { ...filtros, acessibilidade: "" };
   if (chave === "distancia") return { ...filtros, distanciaKm: null };

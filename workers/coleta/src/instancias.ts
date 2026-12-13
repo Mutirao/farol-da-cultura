@@ -184,6 +184,7 @@ export function criarOperacaoInstancias({
       totalEventos: eventos.length,
       ocorrencias: datas.length,
       rejeitadas: totalRejeitadas,
+      destacados: lote.eventos.filter((e) => e.destaque).length,
       procedencias: [...porProcedencia]
         .map(([nome, total]) => ({ nome, eventos: total }))
         .sort(

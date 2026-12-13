@@ -39,6 +39,7 @@ const previa = {
     { nome: "Agenda Farol", eventos: 1 },
     { nome: null, eventos: 2 },
   ],
+  destacados: 2,
   revisao: "a".repeat(64),
   sincronizavel: true,
 };
@@ -66,6 +67,21 @@ it("mantém o foco da busca enquanto aguarda a fonte e evita novo envio", async 
     "listar",
     "buscar",
   ]);
+});
+
+it("a prévia mostra a contagem de destacados quando há", async () => {
+  const operar = vi
+    .fn()
+    .mockImplementation(async ({ acao }) =>
+      acao === "listar"
+        ? { instancias: [instancia], sincronizacao: true }
+        : previa,
+    );
+  render(<InstanciasConteudo operar={operar} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Buscar eventos" }),
+  );
+  expect(await screen.findByText(/2 em destaque/)).toBeTruthy();
 });
 
 it("a prévia mostra de quem é cada evento e quantos cada rótulo pegou", async () => {

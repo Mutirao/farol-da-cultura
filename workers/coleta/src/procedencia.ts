@@ -9,10 +9,15 @@ type Regra = Procedencia & { agente?: number; subsite?: number };
 type Config = {
   /** Primeira que casar vence: o agente dono antes do subsite. */
   regras: readonly Regra[];
-  /** Toda a instância tem um só publicador (a Rede das Artes é da Funarte). */
+  /** Toda a instância tem um só publicador (a Rede das Artes é da Funarte; o mapas.tec.br é "Mapas Tec BR"). */
   padrao?: Procedencia;
   /** Subsite sem regra vira `subsite-<id>` com o nome dele (subsites municipais do Ceará). */
   porSubsite?: boolean;
+  /**
+   * Selo de destaque (plano 12/12 §2): o parceiro aplica o selo na própria instância e o evento
+   * ganha vitrine no Farol. Nome do selo, porque `seals` das ocorrências traz nomes, não IDs.
+   */
+  selosDestaque?: readonly string[];
 };
 
 const secultfor = {
@@ -24,6 +29,7 @@ const secultfor = {
 // agentes demais para um deploy por rótulo; o mapas.tec.br ganha as dele (dono = scraper) com a fila.
 const CONFIG: Record<string, Config> = {
   "mapa-cultural-ce": {
+    selosDestaque: ["Destaque Farol da Cultura", "Destaque Cultura.CE"],
     regras: [
       { agente: 24944, ...secultfor },
       { subsite: 77, ...secultfor },
@@ -42,9 +48,19 @@ const CONFIG: Record<string, Config> = {
   },
   "rede-das-artes": {
     regras: [],
+    selosDestaque: [],
     padrao: {
       procedencia: "rede-das-artes",
       procedencia_nome: "Funarte · Rede das Artes",
+    },
+  },
+  // Rótulo único da instância (decisão 12/12): o que diferencia na vitrine é o selo de destaque.
+  "mapas-tec-br": {
+    regras: [],
+    selosDestaque: ["Farol Destaque"],
+    padrao: {
+      procedencia: "mapas-tec-br",
+      procedencia_nome: "Mapas Tec BR",
     },
   },
 };
@@ -76,4 +92,17 @@ export function procedenciaDe(
   return config.porSubsite && evento.subsite && nome
     ? { procedencia: `subsite-${evento.subsite.id}`, procedencia_nome: nome }
     : null;
+}
+
+/** True quando uma das ocorrências do evento traz um selo de destaque da instância. */
+export function destaqueDe(
+  instancia: string,
+  nomesDeSelos: readonly (string | null | undefined)[],
+): boolean {
+  const config = Object.hasOwn(CONFIG, instancia) ? CONFIG[instancia] : null;
+  const selos = config?.selosDestaque ?? [];
+  return (
+    selos.length > 0 &&
+    nomesDeSelos.some((nome) => nome != null && selos.includes(nome))
+  );
 }

@@ -65,6 +65,7 @@ const evento: Evento = {
   id_externo: "1",
   procedencia: null,
   procedencia_nome: null,
+  destaque: false,
   nome: "Forró na Praça",
   descricao_curta: "Música ao vivo",
   descricao_longa: null,
@@ -276,7 +277,9 @@ describe("fronteira HTTP", () => {
       ([u]) => new URL(String(u)).searchParams.get("select") ?? "",
     );
     expect(sem).toContain("procedencia");
+    expect(sem).toContain("destaque");
     expect(com).not.toContain("procedencia");
+    expect(com).not.toContain("destaque");
     expect(com).toContain("descricao_curta");
     expect(String(buscar.mock.calls[1]?.[0])).toContain("offset=0");
     expect(String(buscar.mock.calls[2]?.[0])).toContain("offset=200");
@@ -302,6 +305,16 @@ describe("fronteira HTTP", () => {
     await expect(
       buscarAgenda("https://exemplo.test", "publica", signal, buscar),
     ).rejects.toThrow("HTTP 500");
+  });
+  it("campo de destaque fora do formato não derruba o evento", async () => {
+    const buscar = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify([{ ...evento, destaque: "sim" }])),
+      );
+    await expect(
+      buscarAgenda("https://exemplo.test", "publica", signal, buscar),
+    ).resolves.toEqual([evento]);
   });
   it.each([
     {},
@@ -442,6 +455,7 @@ describe("próximos favoritos", () => {
     id_externo: "2",
     procedencia: null,
     procedencia_nome: null,
+    destaque: false,
     nome: "Sarau na segunda",
     datas: [
       {
@@ -460,6 +474,7 @@ describe("próximos favoritos", () => {
     id_externo: "3",
     procedencia: null,
     procedencia_nome: null,
+    destaque: false,
     nome: "Evento encerrado",
     datas: [
       {
@@ -668,6 +683,26 @@ describe("Figma: rótulos de data/hora, chips de filtros e filtros múltiplos", 
     expect(chipsDeFiltros(restante, rotulos)).toEqual([]);
     // A busca textual não vira chip nem é limpa por semFiltro.
     expect(restante.busca).toBe("teatro");
+  });
+
+  it("destaque: filtro, chip e limpeza usam o campo gravado pelo worker", () => {
+    const destacado = { ...evento, id: 9, destaque: true };
+    expect(filtrar([destacado, evento], filtrosIniciais, AGORA)).toHaveLength(
+      2,
+    );
+    expect(
+      filtrar(
+        [destacado, evento],
+        { ...filtrosIniciais, destaque: true },
+        AGORA,
+      ),
+    ).toEqual([destacado]);
+
+    const comDestaque = { ...filtrosIniciais, destaque: true };
+    expect(chipsDeFiltros(comDestaque, rotulos)).toEqual([
+      { chave: "destaque", rotulo: "Destaques" },
+    ]);
+    expect(semFiltro(comDestaque, "destaque")).toEqual(filtrosIniciais);
   });
 
   it("procedência: rótulo gravado vence, nome da instância é reserva, desconhecida é null", () => {

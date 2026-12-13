@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { procedenciaDe } from "../src/procedencia.ts";
+import { destaqueDe, procedenciaDe } from "../src/procedencia.ts";
 
 describe("procedenciaDe", () => {
   it.each([
@@ -53,9 +53,45 @@ describe("procedenciaDe", () => {
     }
   });
 
+  it("no mapas.tec.br toda a instância é Mapas Tec BR, qualquer que seja o dono", () => {
+    for (const evento of [{}, { owner: 237 }, { owner: 24944 }]) {
+      expect(procedenciaDe("mapas-tec-br", evento)).toEqual({
+        procedencia: "mapas-tec-br",
+        procedencia_nome: "Mapas Tec BR",
+      });
+    }
+  });
+
   it("instância sem regra e nome inesperado de instância não recebem procedência", () => {
-    for (const instancia of ["mapas-tec-br", "outra", "constructor", ""]) {
+    for (const instancia of ["outra", "constructor", ""]) {
       expect(procedenciaDe(instancia, { owner: 24944 })).toBeNull();
     }
+  });
+});
+
+describe("destaqueDe", () => {
+  it.each([
+    ["Destaque Farol da Cultura", true],
+    ["Destaque Cultura.CE", true],
+    ["Farol da Cultura", false],
+    ["", false],
+  ])("no Ceará, o selo %j dá destaque = %j", (selo, esperado) => {
+    expect(destaqueDe("mapa-cultural-ce", [selo])).toBe(esperado);
+  });
+
+  it("no mapas.tec.br o selo é o Farol Destaque", () => {
+    expect(destaqueDe("mapas-tec-br", ["Farol Destaque"])).toBe(true);
+    expect(destaqueDe("mapas-tec-br", ["Selo Mapas"])).toBe(false);
+  });
+
+  it("Rede das Artes não tem selo de destaque; instância sem regra também não", () => {
+    for (const instancia of ["rede-das-artes", "outra"]) {
+      expect(destaqueDe(instancia, ["Destaque Farol da Cultura"])).toBe(false);
+    }
+  });
+
+  it("nomes vazios ou ausentes não dão destaque", () => {
+    expect(destaqueDe("mapa-cultural-ce", [null, undefined, ""])).toBe(false);
+    expect(destaqueDe("mapa-cultural-ce", [])).toBe(false);
   });
 });

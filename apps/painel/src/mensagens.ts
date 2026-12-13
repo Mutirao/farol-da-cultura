@@ -112,6 +112,8 @@ export const m = {
       `${n} ${n === 1 ? "ocorrência" : "ocorrências"}`,
     procedencias: (lista: { nome: string | null; eventos: number }[]) =>
       `Publicado por: ${lista.map(({ nome, eventos }) => `${nome ?? "sem rótulo"} (${eventos})`).join(", ")}`,
+    destacados: (n: number) =>
+      `${n} ${n === 1 ? "em destaque" : "em destaque"} (selo do parceiro)`,
     amostra: (n: number) =>
       `A prévia mostra os primeiros ${n} eventos. A sincronização abrange todo o período consultado.`,
     rejeitadas: (n: number) =>

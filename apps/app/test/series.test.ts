@@ -49,6 +49,7 @@ function registro(
     id_externo: String(1000 + id),
     procedencia: null,
     procedencia_nome: null,
+    destaque: false,
     nome,
     descricao_curta: null,
     descricao_longa: null,

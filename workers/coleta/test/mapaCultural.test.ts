@@ -73,6 +73,7 @@ describe("normalizar", () => {
               "https://mapacultural.secult.ce.gov.br/files/event/10/a.jpg",
             procedencia: null,
             procedencia_nome: null,
+            destaque: false,
             categorias: ["Música", "Teatro"],
             datas: [
               {
@@ -612,6 +613,42 @@ describe("contrato da Rede das Artes (ADR-0010)", () => {
     expect(rejeitadas).toEqual({ "fora do escopo do subsite": 3 });
   });
 
+  it("o selo de destaque marca o evento, em qualquer ocorrência da série", () => {
+    const comSelo = normalizar(
+      [
+        linha({ seals: [{ name: "Farol da Cultura" }] }),
+        linha({
+          occurrence_id: 78,
+          starts_on: "2030-01-11",
+          seals: [{ name: "Destaque Farol da Cultura" }],
+        }),
+        linha({ occurrence_id: 79, starts_on: "2030-01-12", seals: [] }),
+      ],
+      JANELA,
+    );
+    expect(comSelo.rejeitadas).toEqual({});
+    expect(comSelo.lote.eventos[0]).toMatchObject({ destaque: true });
+
+    const semSelo = normalizar(
+      [
+        linha({ seals: [{ name: "Farol da Cultura" }] }),
+        linha({ occurrence_id: 78, starts_on: "2030-01-11" }),
+      ],
+      JANELA,
+    );
+    expect(semSelo.lote.eventos[0]).toMatchObject({ destaque: false });
+    // Formato inesperado de selos não rejeita a linha nem dá destaque.
+    const torto = normalizar([linha({ seals: "texto" })], JANELA);
+    expect(torto.rejeitadas).toEqual({});
+    expect(torto.lote.eventos[0]).toMatchObject({ destaque: false });
+    // O selo "Destaque Farol da Cultura" no mapas.tec.br não é o mesmo selo.
+    expect(
+      normalizar([linha({ seals: [{ name: "Farol Destaque" }] })], JANELA, {
+        instancia: "mapas-tec-br",
+      }).lote.eventos[0],
+    ).toMatchObject({ destaque: true });
+  });
+
   it("a Funarte é a procedência de toda a instância, qualquer que seja o dono", () => {
     const { lote } = normalizar(linhas, JANELA, {
       ...instancia,
@@ -628,9 +665,22 @@ describe("contrato da Rede das Artes (ADR-0010)", () => {
   it("instância sem regra não inventa procedência", () => {
     const { lote } = normalizar(linhas, JANELA, {
       ...instancia,
-      instancia: "mapas-tec-br",
+      instancia: "instancia-desconhecida",
     });
     expect(lote.eventos.map((e) => e.procedencia)).toEqual([null, null]);
+  });
+
+  it("no mapas.tec.br o rótulo é único (Mapas Tec BR) e o selo é o Farol Destaque", () => {
+    const { lote } = normalizar(linhas, JANELA, {
+      ...instancia,
+      instancia: "mapas-tec-br",
+    });
+    expect(
+      lote.eventos.map((e) => [e.procedencia, e.procedencia_nome]),
+    ).toEqual([
+      ["mapas-tec-br", "Mapas Tec BR"],
+      ["mapas-tec-br", "Mapas Tec BR"],
+    ]);
   });
 
   it("sem escopo declarado (instância da base inteira) não confere o subsite", () => {

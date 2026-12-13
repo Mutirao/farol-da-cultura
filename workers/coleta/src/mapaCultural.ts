@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import process from "node:process";
 import { z } from "zod";
 import { fusoDaUF } from "./fusos.ts";
-import { procedenciaDe } from "./procedencia.ts";
+import { destaqueDe, procedenciaDe } from "./procedencia.ts";
 
 /** Fonte padrão (Ceará): o slug da instância no catálogo é o que vai em `eventos.fonte`. */
 export const FONTE = "mapa-cultural-ce";
@@ -30,6 +30,11 @@ const Linha = z.object({
   longDescription: z.string().nullish(),
   classificacaoEtaria: z.string().nullish(),
   terms: z.object({ linguagem: z.array(z.string()).nullish() }).nullish(),
+  // Selos aplicados ao evento; só o nome interessa. Forma inesperada vira null: sem destaque, sem rejeitar.
+  seals: z
+    .array(z.object({ name: z.string().nullish() }).nullish())
+    .nullish()
+    .catch(null),
   // Dono do evento: só o id entra, para a regra de procedência. Forma inesperada vira null.
   owner: z.number().int().nullish().catch(null),
   // Subsite do evento. Forma inesperada vira null: o escopo é conferido só onde a instância declara um.
@@ -91,6 +96,8 @@ type Evento = {
   /** Quem registrou o evento no Mapa (ADR-0010 D3); null para agente individual ou instância sem regra. */
   procedencia: string | null;
   procedencia_nome: string | null;
+  /** Selo de destaque do parceiro aplicado na própria instância (plano 12/12 §2). */
+  destaque: boolean;
   categorias: string[];
   datas: Data[];
 };
@@ -197,7 +204,7 @@ export async function buscarLinhas(
     "@from": primeiroDia,
     "@to": ultimoDia,
     "@select":
-      "id,name,shortDescription,longDescription,classificacaoEtaria,terms,owner,subsite.name",
+      "id,name,shortDescription,longDescription,classificacaoEtaria,terms,owner,subsite.name,seals",
     "@files": "(avatar.avatarBig):url",
     "space:@select":
       "id,name,shortDescription,location,endereco,En_Municipio,En_Estado,acessibilidade_fisica",
@@ -371,8 +378,19 @@ export function normalizar(
       rejeitar("data repetida");
       continue;
     }
+    // O selo pode chegar em qualquer ocorrência da série.
+    if (evento && !evento.destaque) {
+      evento.destaque = destaqueDe(
+        instancia,
+        linha.seals?.map((selo) => selo?.name) ?? [],
+      );
+    }
     if (!evento) {
       const rotulo = procedenciaDe(instancia, linha);
+      const destaque = destaqueDe(
+        instancia,
+        linha.seals?.map((selo) => selo?.name) ?? [],
+      );
       evento = {
         id_externo: eventoId,
         nome,
@@ -382,6 +400,7 @@ export function normalizar(
         imagem_url: urlHttps(linha["@files:avatar.avatarBig"]?.url),
         procedencia: rotulo?.procedencia ?? null,
         procedencia_nome: rotulo?.procedencia_nome ?? null,
+        destaque,
         categorias: lista(linha.terms?.linguagem),
         datas: [],
       };

@@ -27,6 +27,7 @@ const rotulosFiltros = (): RotulosFiltros => ({
     embreve: t("home.emBreve"),
   },
   ingresso: { gratuito: t("agenda.gratuito"), pago: t("agenda.pago") },
+  destaque: t("agenda.emDestaque"),
   distancia: (km) =>
     km === 2
       ? t("agenda.ate2km")

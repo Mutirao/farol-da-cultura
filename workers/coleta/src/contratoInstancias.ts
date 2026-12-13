@@ -22,6 +22,8 @@ export type PreviaOficial = {
   totalEventos: number;
   ocorrencias: number;
   rejeitadas: number;
+  /** Eventos com o selo de destaque do parceiro (plano 12/12 §2). */
+  destacados: number;
   eventos: {
     id: string;
     nome: string;
