@@ -30,6 +30,9 @@ Autenticação: o token de `pnpm supabase login` (precisa do escopo `database_wr
 com `--password` (Dashboard › Project Settings › Database). O `config.toml` não declara segredos do
 Vault, então o `db push` não mexe neles.
 
+Se o `--dry-run` listar mais do que a `20261212000100`, pare: o histórico do hospedado difere do
+repositório, e vale entender por quê antes de aplicar qualquer coisa.
+
 A migração só acrescenta o carimbo da última sincronização e a função pública
 `agenda_atualizada_em()` (devolve um instante, nada mais).
 

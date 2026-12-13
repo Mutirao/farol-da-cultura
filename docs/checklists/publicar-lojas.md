@@ -22,13 +22,14 @@ configuração de build; o que falta é cadastro e conteúdo de loja. Complement
 
 ## Bloqueios que decidem o prazo (decidir primeiro)
 
-1. **De quem são as contas e a listagem antiga.** O app antigo (Flutter, `br.com.farol.cultura`,
-   versão 1.1.7 no seu aparelho) usa o mesmo identificador do app novo de produção. Para publicar o novo
-   como **atualização** da listagem existente, a conta que a detém precisa autorizar, e o `versionCode`
-   do primeiro envio tem de ser **maior** que o da última versão antiga. Descubra-o no Play Console
-   (Versões > Explorador de pacotes) ou, com o aparelho ligado:
-   `adb shell dumpsys package br.com.farol.cultura | grep versionCode`. Depois:
-   `eas build:version:set -p android --profile production` e informe um valor maior.
+1. **De quem são as contas e a listagem antiga.** O app antigo (Flutter, `br.com.farol.cultura`)
+   usa o mesmo identificador do app novo de produção. **Medido em 12/12/2026** no Moto G35: versão
+   1.1.7, `versionCode` **29**, instalado pela Play Store (`installerPackageName=com.android.vending`),
+   ou seja, a listagem existe. Para publicar o novo como **atualização** dela, a conta que a detém
+   precisa autorizar, e o `versionCode` do primeiro envio tem de ser **maior** que o maior já enviado
+   (o 29 é só o deste aparelho: confira no Play Console, Versões > Explorador de pacotes). Depois:
+   `eas build:version:set -p android --profile production` com 30 ou mais; com `autoIncrement`, o
+   primeiro build sai com o número seguinte.
 2. **Chave de upload do Android.** O keystore antigo (`agendaCultural.jks`) é público (checklist de
    contenção, item 1). Peça o **reset da chave de upload** no Play Console (Integridade do app) e
    cadastre a chave nova, a que o EAS gera e guarda (`eas credentials -p android`). Nunca reaproveite a
@@ -37,7 +38,9 @@ configuração de build; o que falta é cadastro e conteúdo de loja. Complement
    (US$ 99/ano). Conta de **pessoa** sai em horas; de **organização** pede número D-U-N-S e leva dias.
 4. **Conta de pessoa no Google Play.** Contas pessoais novas só liberam produção depois de um teste
    fechado com pelo menos 12 testadores por 14 dias seguidos. Conta de organização não tem essa trava.
-   Isso muda o calendário: comece o teste fechado cedo.
+   Isso muda o calendário: comece o teste fechado cedo. Como o app novo seria **atualização** de uma
+   listagem já publicada (bloqueio 1), a trava em geral não se aplica; confirme no Play Console antes
+   de montar o grupo de testadores.
 
 ## Apple (iOS)
 
@@ -64,13 +67,17 @@ configuração de build; o que falta é cadastro e conteúdo de loja. Complement
 
 ## Google Play (Android)
 
-1. Crie a conta de desenvolvedor (US$ 25, uma vez) e conclua a verificação de identidade.
-2. Play Console > Criar app: "Farol da Cultura", pt-BR, gratuito, app (não jogo).
+1. Conta de desenvolvedor: a listagem antiga já existe na Play (bloqueio 1). Se a conta que a detém é
+   de vocês, use-a. Se não, o identificador `br.com.farol.cultura` está ocupado: peça a transferência
+   do app ou publique com outro identificador (mudam `app.config.ts`, os links de convite e o
+   `assetlinks.json`). Conta nova custa US$ 25, uma vez, com verificação de identidade.
+2. Com a listagem existente, **não use "Criar app"**: abra o app atual no Play Console e siga no passo 3.
+   "Criar app" ("Farol da Cultura", pt-BR, gratuito, app) só vale numa conta nova, com outro identificador.
 3. No terminal:
 
    ```bash
    cd apps/app
-   eas build:version:set -p android --profile production   # versionCode > o da listagem antiga
+   eas build:version:set -p android --profile production   # 30 ou mais (a listagem antiga está em 29)
    eas build -p android --profile production                # gera o .aab (o EAS guarda o keystore)
    ```
 4. **O primeiro envio é manual** (a API da Play não aceita criar a primeira versão): Versões > Testes
