@@ -71,6 +71,8 @@ describe("normalizar", () => {
             classificacao_etaria: "Livre",
             imagem_url:
               "https://mapacultural.secult.ce.gov.br/files/event/10/a.jpg",
+            procedencia: null,
+            procedencia_nome: null,
             categorias: ["Música", "Teatro"],
             datas: [
               {
@@ -87,6 +89,46 @@ describe("normalizar", () => {
         ],
       },
     });
+  });
+
+  it("dá a procedência pelo dono e pelo subsite, sem gravar agente individual", () => {
+    const { lote } = normalizar(
+      [
+        linha({ event_id: 1, owner: 171686 }),
+        linha({ event_id: 2, owner: 24944 }),
+        linha({ event_id: 3, owner: 162648 }),
+        // Dono individual em subsite municipal: vale o nome do subsite.
+        linha({
+          event_id: 4,
+          owner: 999,
+          subsite: { id: 37, name: "Aquiraz" },
+        }),
+        // A regra do dono vem antes da do subsite.
+        linha({
+          event_id: 5,
+          owner: 24944,
+          subsite: { id: 37, name: "Aquiraz" },
+        }),
+        // Dono individual sem subsite: sem rótulo e sem nome.
+        linha({ event_id: 6, owner: 999 }),
+        // Formato inesperado de dono e subsite não rejeita a linha.
+        linha({ event_id: 7, owner: "texto", subsite: "texto" }),
+      ],
+      JANELA,
+    );
+    expect(lote.eventos.map((e) => [e.id_externo, e.procedencia_nome])).toEqual(
+      [
+        ["1", "Agenda Farol"],
+        ["2", "Secult Fortaleza"],
+        ["3", "Cultura.CE"],
+        ["4", "Aquiraz"],
+        ["5", "Secult Fortaleza"],
+        ["6", null],
+        ["7", null],
+      ],
+    );
+    expect(lote.eventos[3]?.procedencia).toBe("subsite-37");
+    expect(JSON.stringify(lote)).not.toContain("999");
   });
 
   it("remove o literal 'undefined' e vírgulas vazias do endereço da fonte", () => {
@@ -568,6 +610,27 @@ describe("contrato da Rede das Artes (ADR-0010)", () => {
     );
     expect(lote.eventos).toEqual([]);
     expect(rejeitadas).toEqual({ "fora do escopo do subsite": 3 });
+  });
+
+  it("a Funarte é a procedência de toda a instância, qualquer que seja o dono", () => {
+    const { lote } = normalizar(linhas, JANELA, {
+      ...instancia,
+      instancia: "rede-das-artes",
+    });
+    expect(
+      lote.eventos.map((e) => [e.procedencia, e.procedencia_nome]),
+    ).toEqual([
+      ["rede-das-artes", "Funarte · Rede das Artes"],
+      ["rede-das-artes", "Funarte · Rede das Artes"],
+    ]);
+  });
+
+  it("instância sem regra não inventa procedência", () => {
+    const { lote } = normalizar(linhas, JANELA, {
+      ...instancia,
+      instancia: "mapas-tec-br",
+    });
+    expect(lote.eventos.map((e) => e.procedencia)).toEqual([null, null]);
   });
 
   it("sem escopo declarado (instância da base inteira) não confere o subsite", () => {

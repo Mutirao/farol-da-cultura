@@ -123,6 +123,7 @@ export function criarOperacaoInstancias({
         somenteJanela: true,
         fuso: instancia.fuso,
         subsiteId: instancia.subsite_id,
+        instancia: instancia.slug,
       },
     );
     const totalRejeitadas = Object.values(rejeitadas).reduce(
@@ -162,6 +163,7 @@ export function criarOperacaoInstancias({
           municipio:
             espacos.get(primeira.espaco_id_externo ?? "")?.municipio ?? null,
           ocorrencias: e.datas.length,
+          procedencia: e.procedencia_nome,
         };
       })
       .sort(
@@ -169,12 +171,31 @@ export function criarOperacaoInstancias({
           Date.parse(a.inicio) - Date.parse(b.inicio) ||
           a.id.localeCompare(b.id),
       );
+    // Quantos eventos cada rótulo pegou, para conferir as regras antes de sincronizar.
+    const porProcedencia = new Map<string | null, number>();
+    for (const e of lote.eventos)
+      porProcedencia.set(
+        e.procedencia_nome,
+        (porProcedencia.get(e.procedencia_nome) ?? 0) + 1,
+      );
     const previa: PreviaOficial = {
       de: primeiroDia,
       ate: ultimoDia,
       totalEventos: eventos.length,
       ocorrencias: datas.length,
       rejeitadas: totalRejeitadas,
+      procedencias: [...porProcedencia]
+        .map(([nome, total]) => ({ nome, eventos: total }))
+        .sort(
+          (a, b) =>
+            b.eventos - a.eventos ||
+            // Empate: rótulo antes de "sem rótulo".
+            (a.nome === null
+              ? 1
+              : b.nome === null
+                ? -1
+                : a.nome.localeCompare(b.nome)),
+        ),
       eventos: eventos.slice(0, 50),
       revisao,
       sincronizavel,

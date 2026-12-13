@@ -32,7 +32,12 @@ const previa = {
       municipio: "Fortaleza",
       inicio: "2026-11-19T21:00:00Z",
       ocorrencias: 2,
+      procedencia: "Agenda Farol",
     },
+  ],
+  procedencias: [
+    { nome: "Agenda Farol", eventos: 1 },
+    { nome: null, eventos: 2 },
   ],
   revisao: "a".repeat(64),
   sincronizavel: true,
@@ -61,6 +66,24 @@ it("mantém o foco da busca enquanto aguarda a fonte e evita novo envio", async 
     "listar",
     "buscar",
   ]);
+});
+
+it("a prévia mostra de quem é cada evento e quantos cada rótulo pegou", async () => {
+  const operar = vi
+    .fn()
+    .mockImplementation(async ({ acao }) =>
+      acao === "listar"
+        ? { instancias: [instancia], sincronizacao: true }
+        : previa,
+    );
+  render(<InstanciasConteudo operar={operar} />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Buscar eventos" }),
+  );
+  expect(
+    await screen.findByText("Publicado por: Agenda Farol (1), sem rótulo (2)"),
+  ).toBeTruthy();
+  expect(screen.getByText(/2 ocorrências · Agenda Farol/)).toBeTruthy();
 });
 
 it("busca sem gravar e atualiza a agenda só após confirmação", async () => {

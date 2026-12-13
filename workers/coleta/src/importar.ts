@@ -42,7 +42,7 @@ async function importar(
   const { lote, rejeitadas } = normalizar(
     linhas,
     { de: periodo.de, ate: periodo.ate },
-    { fuso: i.fuso, subsiteId: i.subsite_id },
+    { fuso: i.fuso, subsiteId: i.subsite_id, instancia: i.slug },
   );
   if (lote.eventos.length === 0) {
     throw new Error("nenhuma data válida na resposta da fonte");

@@ -28,7 +28,11 @@ export type PreviaOficial = {
     inicio: string;
     municipio: string | null;
     ocorrencias: number;
+    /** Rótulo "Publicado por"; null para agente individual. */
+    procedencia: string | null;
   }[];
+  /** Eventos por rótulo (null = sem rótulo), do maior para o menor. */
+  procedencias: { nome: string | null; eventos: number }[];
   revisao: string;
   sincronizavel: boolean;
 };

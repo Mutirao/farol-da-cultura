@@ -110,6 +110,8 @@ export const m = {
       `${eventos} ${eventos === 1 ? "evento" : "eventos"} · ${datas} ${datas === 1 ? "ocorrência" : "ocorrências"}`,
     contarOcorrencias: (n: number) =>
       `${n} ${n === 1 ? "ocorrência" : "ocorrências"}`,
+    procedencias: (lista: { nome: string | null; eventos: number }[]) =>
+      `Publicado por: ${lista.map(({ nome, eventos }) => `${nome ?? "sem rótulo"} (${eventos})`).join(", ")}`,
     amostra: (n: number) =>
       `A prévia mostra os primeiros ${n} eventos. A sincronização abrange todo o período consultado.`,
     rejeitadas: (n: number) =>

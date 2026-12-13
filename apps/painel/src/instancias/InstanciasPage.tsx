@@ -175,6 +175,11 @@ function Instancia({
                 <Typography>
                   {t.totais(previa.totalEventos, previa.ocorrencias)}
                 </Typography>
+                {previa.procedencias?.length > 0 && (
+                  <Typography variant="body2">
+                    {t.procedencias(previa.procedencias)}
+                  </Typography>
+                )}
               </Box>
               {previa.rejeitadas > 0 && (
                 <Alert severity="warning">
@@ -213,6 +218,7 @@ function Instancia({
                           dataHora.format(new Date(evento.inicio)),
                           evento.municipio,
                           t.contarOcorrencias(evento.ocorrencias),
+                          evento.procedencia,
                         ]
                           .filter(Boolean)
                           .join(" · ")}

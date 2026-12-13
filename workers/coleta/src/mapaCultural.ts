@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import process from "node:process";
 import { z } from "zod";
 import { fusoDaUF } from "./fusos.ts";
+import { procedenciaDe } from "./procedencia.ts";
 
 /** Fonte padrão (Ceará): o slug da instância no catálogo é o que vai em `eventos.fonte`. */
 export const FONTE = "mapa-cultural-ce";
@@ -29,6 +30,8 @@ const Linha = z.object({
   longDescription: z.string().nullish(),
   classificacaoEtaria: z.string().nullish(),
   terms: z.object({ linguagem: z.array(z.string()).nullish() }).nullish(),
+  // Dono do evento: só o id entra, para a regra de procedência. Forma inesperada vira null.
+  owner: z.number().int().nullish().catch(null),
   // Subsite do evento. Forma inesperada vira null: o escopo é conferido só onde a instância declara um.
   subsite: z
     .object({ id: z.number().int(), name: z.string().nullish() })
@@ -85,6 +88,9 @@ type Evento = {
   descricao_longa: string | null;
   classificacao_etaria: string | null;
   imagem_url: string | null;
+  /** Quem registrou o evento no Mapa (ADR-0010 D3); null para agente individual ou instância sem regra. */
+  procedencia: string | null;
+  procedencia_nome: string | null;
   categorias: string[];
   datas: Data[];
 };
@@ -191,7 +197,7 @@ export async function buscarLinhas(
     "@from": primeiroDia,
     "@to": ultimoDia,
     "@select":
-      "id,name,shortDescription,longDescription,classificacaoEtaria,terms,subsite.name",
+      "id,name,shortDescription,longDescription,classificacaoEtaria,terms,owner,subsite.name",
     "@files": "(avatar.avatarBig):url",
     "space:@select":
       "id,name,shortDescription,location,endereco,En_Municipio,En_Estado,acessibilidade_fisica",
@@ -293,7 +299,8 @@ const urlHttps = (valor: string | null | undefined) =>
 /**
  * Transforma as linhas da fonte no lote do banco. Linha ruim é contada em `rejeitadas` e
  * fica de fora; as boas seguem. `fuso` é o padrão da instância: a UF do espaço prevalece.
- * `subsiteId` (instância escopada a um subsite) recusa linha de outro subsite.
+ * `subsiteId` (instância escopada a um subsite) recusa linha de outro subsite. `instancia` é o
+ * slug do catálogo: as regras de procedência são dela.
  */
 export function normalizar(
   linhas: unknown[],
@@ -302,7 +309,13 @@ export function normalizar(
     somenteJanela = false,
     fuso = FUSO,
     subsiteId = null,
-  }: { somenteJanela?: boolean; fuso?: string; subsiteId?: number | null } = {},
+    instancia = FONTE,
+  }: {
+    somenteJanela?: boolean;
+    fuso?: string;
+    subsiteId?: number | null;
+    instancia?: string;
+  } = {},
 ): { lote: Lote; rejeitadas: Record<string, number> } {
   const espacos = new Map<string, Espaco>();
   const eventos = new Map<string, Evento>();
@@ -359,6 +372,7 @@ export function normalizar(
       continue;
     }
     if (!evento) {
+      const rotulo = procedenciaDe(instancia, linha);
       evento = {
         id_externo: eventoId,
         nome,
@@ -366,6 +380,8 @@ export function normalizar(
         descricao_longa: texto(linha.longDescription),
         classificacao_etaria: texto(linha.classificacaoEtaria),
         imagem_url: urlHttps(linha["@files:avatar.avatarBig"]?.url),
+        procedencia: rotulo?.procedencia ?? null,
+        procedencia_nome: rotulo?.procedencia_nome ?? null,
         categorias: lista(linha.terms?.linguagem),
         datas: [],
       };

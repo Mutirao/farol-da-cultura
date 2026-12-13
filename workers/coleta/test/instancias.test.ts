@@ -162,6 +162,34 @@ describe("operação de agenda por instância", () => {
     expect(importar).not.toHaveBeenCalled();
   });
 
+  it("a prévia conta os eventos por procedência e mostra o rótulo em cada um", async () => {
+    const { operar, buscar } = preparar();
+    buscar.mockResolvedValue([
+      { ...linhas[0], event_id: 1, owner: 171686 },
+      { ...linhas[0], event_id: 2, owner: 171686 },
+      { ...linhas[0], event_id: 3, owner: 162648 },
+      { ...linhas[0], event_id: 4, owner: 12345 },
+    ]);
+    const { corpo } = await operar("sessao", busca);
+    expect(corpo).toMatchObject({
+      procedencias: [
+        { nome: "Agenda Farol", eventos: 2 },
+        { nome: "Cultura.CE", eventos: 1 },
+        { nome: null, eventos: 1 },
+      ],
+    });
+    expect(
+      (corpo.eventos as { id: string; procedencia: string | null }[]).map(
+        (e) => [e.id, e.procedencia],
+      ),
+    ).toEqual([
+      ["1", "Agenda Farol"],
+      ["2", "Agenda Farol"],
+      ["3", "Cultura.CE"],
+      ["4", null],
+    ]);
+  });
+
   it("lista o catálogo inteiro, inclusive a fonte ainda desligada", async () => {
     const { operar } = preparar();
     expect((await operar("sessao", { acao: "listar" })).corpo).toEqual({
