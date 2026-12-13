@@ -75,7 +75,7 @@ export function App() {
   return (
     <Admin
       title={m.titulo}
-      dataProvider={criarDataProvider(instanceUrl, supabase)}
+      dataProvider={criarDataProvider(instanceUrl, supabase, apiKey)}
       authProvider={criarAuthProvider(supabase)}
       loginPage={LoginPage}
       layout={LayoutPainel}

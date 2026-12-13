@@ -17,8 +17,12 @@ export const colunasExportacoes = [
 export function criarDataProvider(
   instanceUrl: string,
   supabaseClient: SupabaseClient,
+  apiKey: string,
 ): DataProvider {
-  const http = supabaseHttpClient({ supabaseClient });
+  // A apiKey precisa ser explícita: com chaves publicáveis (sb_publishable_*)
+  // o PostgREST exige o header apikey em toda chamada; sem ela, 401 mesmo
+  // com a sessão do curador no Authorization.
+  const http = supabaseHttpClient({ apiKey, supabaseClient });
   return supabaseDataProvider({
     instanceUrl,
     supabaseClient,

@@ -18,14 +18,23 @@ afterEach(() => {
 describe("criarDataProvider", () => {
   it("a busca por título sai com curingas do ra-supabase (substring, não igualdade)", async () => {
     const pedidos: string[] = [];
-    vi.stubGlobal("fetch", async (input: string | URL | Request) => {
-      pedidos.push(String(input));
-      return new Response("[]", {
-        status: 200,
-        headers: { "content-range": "*/0" },
-      });
-    });
-    const provider = criarDataProvider("https://x.supabase.co", cliente);
+    vi.stubGlobal(
+      "fetch",
+      async (input: string | URL | Request, init?: RequestInit) => {
+        pedidos.push(String(input));
+        const cabec = new Headers(init?.headers);
+        cabec.forEach((v, k) => pedidos.push(`${k}: ${v}`));
+        return new Response("[]", {
+          status: 200,
+          headers: { "content-range": "*/0" },
+        });
+      },
+    );
+    const provider = criarDataProvider(
+      "https://x.supabase.co",
+      cliente,
+      "chave-publicavel",
+    );
     await provider.getList("events", {
       filter: { "title@ilike": "farol" },
       pagination: { page: 1, perPage: 25 },
@@ -35,5 +44,8 @@ describe("criarDataProvider", () => {
     // O ra-supabase já envolve o valor com curingas (ilike.*farol* = substring):
     // guarda contra "corrigir" para igualdade exata no futuro.
     expect(url.searchParams.get("title")).toBe("ilike.*farol*");
+    // A apiKey publicável precisa viajar em toda chamada do dataProvider
+    // (PostgREST com chave nova devolve 401 sem o header apikey).
+    expect(pedidos).toContain("apikey: chave-publicavel");
   });
 });
