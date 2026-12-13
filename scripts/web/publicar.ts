@@ -9,11 +9,15 @@
 //   EXPO_PUBLIC_WEB_URL=https://<nome>.expo.app \
 //   node scripts/web/publicar.ts [--dev-domain <nome>] [--sem-verificar] [--so-exportar]
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { verificarSupabase } from "./verificar-supabase.ts";
-import { procurarSegredosNoBundle, validarAmbientePublico } from "./web-lib.ts";
+import {
+  procurarSegredosNoBundle,
+  tornarImagemAbsoluta,
+  validarAmbientePublico,
+} from "./web-lib.ts";
 
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
 const APP = join(RAIZ, "apps/app");
@@ -103,6 +107,12 @@ if (achados.some((p) => p.nivel === "erro"))
   falhar(
     "segredo no bundle: o export foi mantido em apps/app/dist só para inspeção; nada foi enviado",
   );
+// Pré-visualização de link (WhatsApp etc.) exige og:image absoluta.
+const indexHtml = join(DIST, "index.html");
+writeFileSync(
+  indexHtml,
+  tornarImagemAbsoluta(readFileSync(indexHtml, "utf8"), webUrl),
+);
 if (args.includes("--so-exportar")) {
   console.log(`✔ export pronto em ${DIST} (nada foi enviado)`);
   process.exit(0);

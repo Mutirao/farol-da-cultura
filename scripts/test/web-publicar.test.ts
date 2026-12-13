@@ -5,6 +5,7 @@ import {
   type Problema,
   papelDoJwt,
   procurarSegredosNoBundle,
+  tornarImagemAbsoluta,
   totalDoContentRange,
   validarAmbientePublico,
 } from "../web/web-lib.ts";
@@ -268,5 +269,25 @@ describe("verificarSupabase (com a rede simulada)", () => {
     );
     expect(linhas[0]?.ok).toBe("aviso");
     expect(linhas.find((l) => l.nome === "sincronização")?.ok).toBe("erro");
+  });
+});
+
+describe("tornarImagemAbsoluta", () => {
+  const html =
+    '<head><meta property="og:image" content="/og-image.png" /></head>';
+  it("troca o caminho relativo pela URL absoluta do site (só a origem)", () => {
+    expect(
+      tornarImagemAbsoluta(html, "https://farol-da-cultura.expo.app"),
+    ).toContain('content="https://farol-da-cultura.expo.app/og-image.png"');
+    expect(
+      tornarImagemAbsoluta(html, "https://farol.app/qualquer/caminho"),
+    ).toContain('content="https://farol.app/og-image.png"');
+  });
+  it("é idempotente e falha se a tag não existe", () => {
+    const uma = tornarImagemAbsoluta(html, WEB_OK);
+    expect(tornarImagemAbsoluta(uma, WEB_OK)).toBe(uma);
+    expect(() => tornarImagemAbsoluta("<head></head>", WEB_OK)).toThrow(
+      "og:image",
+    );
   });
 });

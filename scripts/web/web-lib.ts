@@ -203,3 +203,19 @@ export function totalDoContentRange(cabecalho: string | null): number | null {
   const total = cabecalho?.split("/")[1];
   return total && /^\d+$/.test(total) ? Number(total) : null;
 }
+
+/**
+ * WhatsApp, Telegram e Facebook só resolvem `og:image` com URL absoluta, e o template do
+ * export usa caminho relativo (o domínio só é conhecido na publicação). Devolve o HTML com a
+ * imagem absoluta; lança se a tag não existir, para a publicação não sair sem pré-visualização.
+ */
+export function tornarImagemAbsoluta(html: string, webUrl: string): string {
+  const origem = new URL(webUrl).origin;
+  const resultado = html.replace(
+    /(<meta property="og:image" content=")\/([^"]+)(")/,
+    `$1${origem}/$2$3`,
+  );
+  if (resultado === html && !html.includes(`content="${origem}/`))
+    throw new Error("index.html sem a tag og:image relativa esperada");
+  return resultado;
+}
