@@ -63,9 +63,7 @@ jobs:
           docker export "$id" -o /tmp/farol-web.tar
           docker rm "$id" >/dev/null
           mkdir /tmp/farol-web && tar -xf /tmp/farol-web.tar -C /tmp/farol-web
-          if grep -rIl -E "sb_secret_|SUPABASE_SECRET_KEY=[^[:space:]]|service_role" /tmp/farol-web/usr/share/nginx/html; then
-            echo "segredo encontrado no bundle"; exit 1
-          fi
+          node --experimental-strip-types scripts/web/varrer-bundle.ts /tmp/farol-web/usr/share/nginx/html
 
       - name: Push
         run: docker push --all-tags ghcr.io/mutirao/farol-web
