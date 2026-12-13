@@ -1,8 +1,10 @@
 name: Coleta
 
-# Importa a agenda do Mapa Cultural do Ceará para o Supabase (M7).
+# Importa a agenda das instâncias oficiais de Mapas para o Supabase (M7; ADR-0010).
 # Chega desligada: o job só roda depois que uma pessoa definir a variável de repositório
 # COLETA_ATIVA=true e configurar o ambiente "coleta". Ver workers/coleta/README.md.
+# Uma linha da matriz por fonte do catálogo: a que ainda está inativa sai com 0 sem importar,
+# e a ativação é só a migração que liga a linha em public.instancias_oficiais.
 
 on:
   schedule:
@@ -23,11 +25,15 @@ concurrency:
 
 jobs:
   importar:
-    name: importar
+    name: importar ${{ matrix.instancia }}
     if: vars.COLETA_ATIVA == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: coleta
+    strategy:
+      fail-fast: false
+      matrix:
+        instancia: [mapa-cultural-ce, rede-das-artes, mapas-tec-br]
     env:
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -46,4 +52,4 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @farol/coleta importar
+      - run: pnpm --filter @farol/coleta importar ${{ matrix.instancia }}

@@ -1,7 +1,31 @@
 import { describe, expect, it, vi } from "vitest";
+import type { InstanciaCatalogo } from "../src/catalogo.ts";
 import { criarOperacaoInstancias } from "../src/instancias.ts";
 
 const fonte = "mapa-cultural-ce";
+const ceara: InstanciaCatalogo = {
+  slug: fonte,
+  nome: "Mapa Cultural do Ceará",
+  base: fonte,
+  site_url: "https://mapacultural.secult.ce.gov.br",
+  api_url: "https://mapacultural.secult.ce.gov.br",
+  fuso: "America/Fortaleza",
+  subsite_id: null,
+  cobertura_integral: true,
+  ativa: true,
+};
+// Fonte cadastrada e ainda desligada, escopada ao subsite 102 de uma base compartilhada.
+const rede: InstanciaCatalogo = {
+  slug: "rede-das-artes",
+  nome: "Rede das Artes (Funarte)",
+  base: "mapas-minc",
+  site_url: "https://rededasartes.cultura.gov.br",
+  api_url: "https://rededasartes.cultura.gov.br",
+  fuso: "America/Sao_Paulo",
+  subsite_id: 102,
+  cobertura_integral: true,
+  ativa: false,
+};
 const linhas = [
   {
     event_id: 42,
@@ -14,13 +38,14 @@ const linhas = [
   },
 ];
 
-function preparar(sincronizacao = true) {
+function preparar(sincronizacao = true, catalogo = [ceara, rede]) {
   const buscar = vi.fn().mockResolvedValue(linhas);
   const importar = vi.fn().mockResolvedValue({ eventos: { criados: 1 } });
   const autorizar = vi.fn().mockResolvedValue(true);
   const lerVersao = vi.fn().mockResolvedValue(3);
   const operar = criarOperacaoInstancias({
     autorizar,
+    catalogo: async () => catalogo,
     buscar,
     lerVersao,
     importar,
@@ -60,7 +85,7 @@ describe("operação de agenda por instância", () => {
       rejeitadas: 0,
       sincronizavel: true,
     });
-    expect(buscar).toHaveBeenCalledWith("2026-11-19", "2027-01-20");
+    expect(buscar).toHaveBeenCalledWith(ceara, "2026-11-19", "2027-01-20");
     expect(importar).not.toHaveBeenCalled();
     expect(lerVersao).not.toHaveBeenCalled();
   });
@@ -80,6 +105,7 @@ describe("operação de agenda por instância", () => {
       eventos: [expect.objectContaining({ id_externo: "42" })],
       versao_esperada: 3,
     });
+    expect(lerVersao).toHaveBeenCalledWith(fonte);
     expect(lerVersao.mock.invocationCallOrder[0]).toBeLessThan(
       buscar.mock.invocationCallOrder[1] ?? 0,
     );
@@ -132,6 +158,81 @@ describe("operação de agenda por instância", () => {
     expect(resposta).toMatchObject({
       status: 409,
       corpo: { erro: "previa_desatualizada" },
+    });
+    expect(importar).not.toHaveBeenCalled();
+  });
+
+  it("lista o catálogo inteiro, inclusive a fonte ainda desligada", async () => {
+    const { operar } = preparar();
+    expect((await operar("sessao", { acao: "listar" })).corpo).toEqual({
+      instancias: [
+        {
+          id: fonte,
+          nome: "Mapa Cultural do Ceará",
+          site: "https://mapacultural.secult.ce.gov.br",
+          fuso: "America/Fortaleza",
+          ativa: true,
+          integral: true,
+        },
+        {
+          id: "rede-das-artes",
+          nome: "Rede das Artes (Funarte)",
+          site: "https://rededasartes.cultura.gov.br",
+          fuso: "America/Sao_Paulo",
+          ativa: false,
+          integral: true,
+        },
+      ],
+      sincronizacao: true,
+    });
+  });
+
+  it("fonte ainda desligada tem prévia, mas nunca sincroniza", async () => {
+    const { operar, buscar, importar, lerVersao } = preparar();
+    const linhaDaRede = {
+      ...linhas[0],
+      subsite: { id: 102, name: "Rede das Artes" },
+    };
+    buscar.mockResolvedValue([linhaDaRede]);
+    const previa = await operar("sessao", {
+      acao: "buscar",
+      instancia: "rede-das-artes",
+    });
+    expect(previa.corpo).toMatchObject({
+      totalEventos: 1,
+      rejeitadas: 0,
+      sincronizavel: false,
+    });
+    // O fuso da instância define o dia da janela e a busca usa o catálogo, não o pedido.
+    expect(buscar).toHaveBeenCalledWith(rede, "2026-11-19", "2027-01-20");
+
+    expect(
+      await operar("sessao", {
+        acao: "sincronizar",
+        instancia: "rede-das-artes",
+        revisao: previa.corpo.revisao,
+      }),
+    ).toEqual({ status: 403, corpo: { erro: "instancia_inativa" } });
+    expect(lerVersao).not.toHaveBeenCalled();
+    expect(importar).not.toHaveBeenCalled();
+  });
+
+  it("instância escopada recusa linha de outro subsite", async () => {
+    const ativa = { ...rede, ativa: true };
+    const { operar, buscar, importar } = preparar(true, [ceara, ativa]);
+    buscar.mockResolvedValue([
+      { ...linhas[0], subsite: { id: 102, name: "Rede das Artes" } },
+      { ...linhas[0], event_id: 43, subsite: { id: 4, name: "Mapas BR" } },
+      { ...linhas[0], event_id: 44 },
+    ]);
+    const previa = await operar("sessao", {
+      acao: "buscar",
+      instancia: "rede-das-artes",
+    });
+    expect(previa.corpo).toMatchObject({
+      totalEventos: 1,
+      rejeitadas: 2,
+      sincronizavel: false,
     });
     expect(importar).not.toHaveBeenCalled();
   });

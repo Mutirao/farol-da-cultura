@@ -99,6 +99,8 @@ export const m = {
     tentar: "Tentar novamente",
     semInstancias: "Nenhuma instância oficial configurada.",
     abrirSite: "Abrir site oficial",
+    inativa:
+      "Fonte cadastrada, ainda não ativada: a busca só lê a instância e a sincronização fica bloqueada até a ativação.",
     desativada:
       "Sincronização pelo painel desativada neste ambiente. A busca continua disponível.",
     previa: "Prévia da consulta",
@@ -140,6 +142,8 @@ export const m = {
         "Não foi possível confirmar a sincronização. Consulte a agenda antes de tentar novamente.",
       sincronizacao_desativada:
         "Sincronização pelo painel desativada neste ambiente.",
+      instancia_inativa:
+        "Esta fonte ainda não foi ativada para sincronizar a agenda.",
       previa_desatualizada:
         "Os dados da instância mudaram. Busque os eventos novamente antes de sincronizar.",
       agenda_alterada:

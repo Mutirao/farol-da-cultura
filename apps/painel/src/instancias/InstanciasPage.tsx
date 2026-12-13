@@ -120,6 +120,9 @@ function Instancia({
               {t.abrirSite}
             </Link>
           </Box>
+          {!(instancia.ativa && instancia.integral) && (
+            <Alert severity="info">{t.inativa}</Alert>
+          )}
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
             <Button
               ref={botaoBusca}

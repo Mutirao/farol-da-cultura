@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   carregarFixtures,
@@ -212,14 +213,12 @@ describe("normalizar", () => {
       gratuito: null,
     });
 
+    // Duração 0 é "sem hora de fim" (ADR-0010 D6): a Rede das Artes manda 0 em todas as linhas.
     const duracaoZero = normalizar(
       [linha({ rule: { duration: 0, price: "Pago" } })],
       JANELA,
     ).lote.eventos[0]?.datas[0];
-    expect(duracaoZero).toMatchObject({
-      fim: "2030-01-10T19:00:00Z",
-      gratuito: false,
-    });
+    expect(duracaoZero).toMatchObject({ fim: null, gratuito: false });
   });
 
   it("descarta imagem que não é https", () => {
@@ -382,6 +381,43 @@ describe("MAPA_CULTURAL_BASE", () => {
     expect(() => resolverBase(valor)).toThrow("MAPA_CULTURAL_BASE recusada");
   });
 
+  it("usa a api_url do catálogo quando não há base local", async () => {
+    const pedidos: URL[] = [];
+    const buscar = (async (url: URL) => {
+      pedidos.push(url);
+      return new Response("[]");
+    }) as typeof fetch;
+    await buscarLinhas("2030-01-01", "2030-03-04", {
+      buscar,
+      base: "",
+      apiUrl: "https://rededasartes.cultura.gov.br",
+    });
+    expect(pedidos[0]?.origin).toBe("https://rededasartes.cultura.gov.br");
+    // O que a procedência e o fuso precisam: subsite e UF do espaço.
+    expect(pedidos[0]?.searchParams.get("@select")).toContain("subsite.name");
+    expect(pedidos[0]?.searchParams.get("space:@select")).toContain(
+      "En_Estado",
+    );
+  });
+
+  it.each([
+    "http://rededasartes.cultura.gov.br",
+    "https://usuario:senha@rededasartes.cultura.gov.br",
+  ])("recusa a api_url %s do catálogo", (apiUrl) => {
+    expect(() => resolverBase("", apiUrl)).toThrow(
+      "api_url da instância recusada",
+    );
+  });
+
+  it("a base local de teste prevalece sobre a api_url do catálogo", () => {
+    expect(
+      resolverBase(
+        "http://127.0.0.1:8787",
+        "https://rededasartes.cultura.gov.br",
+      ).origin,
+    ).toBe("http://127.0.0.1:8787");
+  });
+
   it("busca na base local quando ela é aceita", async () => {
     const pedidos: URL[] = [];
     const buscar = (async (url: URL) => {
@@ -466,5 +502,77 @@ describe("MAPA_CULTURAL_BASE", () => {
       { fuso: "America/Manaus" },
     );
     expect(lote.eventos[0]?.datas[0]?.inicio).toBe("2030-01-10T20:00:00Z");
+  });
+});
+
+describe("contrato da Rede das Artes (ADR-0010)", () => {
+  // Amostra fictícia no formato real do subsite 102 (Mapas v7): duração 0, lista em
+  // acessibilidade_fisica, recorrência diária e espaços de dois estados.
+  const linhas = JSON.parse(
+    readFileSync(
+      new URL("./fixtures/rede-das-artes.json", import.meta.url),
+      "utf8",
+    ),
+  ) as Record<string, unknown>[];
+  const instancia = { fuso: "America/Sao_Paulo", subsiteId: 102 };
+
+  it("lê lista em acessibilidade_fisica, duração 0 e subsite sem rejeitar nada", () => {
+    const { lote, rejeitadas } = normalizar(linhas, JANELA, instancia);
+    expect(rejeitadas).toEqual({});
+    expect(
+      lote.eventos.map((evento) => [evento.id_externo, evento.datas.length]),
+    ).toEqual([
+      ["91001", 2],
+      ["91002", 1],
+    ]);
+    expect(lote.espacos).toMatchObject([
+      {
+        id_externo: "71001",
+        municipio: "Florianópolis",
+        acessibilidade_fisica: ["Rampa de acesso", "Banheiro adaptado"],
+      },
+      { id_externo: "71002", municipio: "Manaus", acessibilidade_fisica: [] },
+    ]);
+    expect(lote.eventos.flatMap((e) => e.datas).map((d) => d.fim)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("converte o horário no fuso da UF do espaço, não no padrão da instância", () => {
+    const { lote } = normalizar(linhas, JANELA, instancia);
+    // 14h em SC (-03:00) e 19h em Manaus (-04:00).
+    expect(lote.eventos[0]?.datas[0]?.inicio).toBe("2030-01-10T17:00:00Z");
+    expect(lote.eventos[1]?.datas[0]?.inicio).toBe("2030-01-12T23:00:00Z");
+  });
+
+  it("sem UF no espaço vale o fuso padrão da instância", () => {
+    const semUF = structuredClone(linhas);
+    const espaco = (semUF[2]?.space ?? {}) as Record<string, unknown>;
+    delete espaco.En_Estado;
+    expect(
+      normalizar(semUF, JANELA, instancia).lote.eventos[1]?.datas[0]?.inicio,
+    ).toBe("2030-01-12T22:00:00Z");
+  });
+
+  it("com escopo declarado recusa linha de outro subsite ou sem subsite", () => {
+    const { lote, rejeitadas } = normalizar(
+      [
+        { ...linhas[0], subsite: { id: 4, name: "Mapas BR" } },
+        { ...linhas[2], subsite: null },
+        { ...linhas[2], subsite: "formato inesperado" },
+      ],
+      JANELA,
+      instancia,
+    );
+    expect(lote.eventos).toEqual([]);
+    expect(rejeitadas).toEqual({ "fora do escopo do subsite": 3 });
+  });
+
+  it("sem escopo declarado (instância da base inteira) não confere o subsite", () => {
+    expect(
+      normalizar(linhas, JANELA, { fuso: "America/Sao_Paulo" }).rejeitadas,
+    ).toEqual({});
   });
 });

@@ -16,6 +16,8 @@ const instancia = {
   nome: "Mapa Cultural do Ceará",
   site: "https://mapacultural.secult.ce.gov.br",
   fuso: "America/Fortaleza",
+  ativa: true,
+  integral: true,
 };
 const previa = {
   de: "2026-11-19",
@@ -99,6 +101,33 @@ it("busca sem gravar e atualiza a agenda só após confirmação", async () => {
     instancia: instancia.id,
     revisao: previa.revisao,
   });
+});
+
+it("fonte cadastrada e ainda desligada avisa, mas a busca continua", async () => {
+  const rede = {
+    ...instancia,
+    id: "rede-das-artes",
+    nome: "Rede das Artes (Funarte)",
+    ativa: false,
+  };
+  const operar = vi
+    .fn()
+    .mockImplementation(async ({ acao }) =>
+      acao === "listar"
+        ? { instancias: [instancia, rede], sincronizacao: true }
+        : { ...previa, sincronizavel: false },
+    );
+  render(<InstanciasConteudo operar={operar} />);
+  expect(await screen.findByRole("heading", { name: rede.nome })).toBeTruthy();
+  // Só a fonte desligada recebe o aviso; a do Ceará, ativa, não.
+  expect(screen.getAllByText(/ainda não ativada/)).toHaveLength(1);
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "Buscar eventos" })[1] as HTMLElement,
+  );
+  expect(await screen.findByText("Oficina oficial")).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Sincronizar agenda" }),
+  ).toBeNull();
 });
 
 it("mantém a consulta disponível quando a sincronização está desativada", async () => {

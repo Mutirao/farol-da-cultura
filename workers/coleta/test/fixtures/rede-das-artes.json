@@ -1,0 +1,143 @@
+[
+  {
+    "id": 91001,
+    "name": "Exposição de Teste da Rede",
+    "shortDescription": "Evento fictício no formato da Rede das Artes (Mapas v7).",
+    "longDescription": null,
+    "classificacaoEtaria": "Livre",
+    "terms": { "tag": [], "linguagem": ["Artes Visuais", "Exposição"] },
+    "subsite": {
+      "id": 102,
+      "name": "Rede das Artes",
+      "@entityType": "subsite"
+    },
+    "owner": 7000001,
+    "@entityType": "event",
+    "@files:avatar.avatarBig": {
+      "url": "https://rededasartes.cultura.gov.br/files/event/91001/file/1/exemplo.jpg"
+    },
+    "occurrence_id": 81001,
+    "event_id": 91001,
+    "starts_on": "2030-01-10",
+    "starts_at": "14:00:00",
+    "ends_on": null,
+    "ends_at": "14:00:00",
+    "rule": {
+      "startsOn": "2030-01-01",
+      "startsAt": "14:00",
+      "endsAt": "14:00",
+      "frequency": "daily",
+      "until": "2030-03-01",
+      "description": "Diariamente de 01 de Janeiro a 01 de Março de 2030 das 14:00 às 21:00",
+      "price": "Gratuito",
+      "priceInfo": "",
+      "spaceId": 71001,
+      "space": 71001,
+      "duration": 0,
+      "day": null
+    },
+    "space": {
+      "id": 71001,
+      "location": { "latitude": "-27.5941206", "longitude": "-48.4952776" },
+      "name": "Centro Cultural de Teste (SC)",
+      "shortDescription": "Espaço fictício em Florianópolis.",
+      "endereco": "Rua de Teste, 1, Centro, Florianópolis, SC",
+      "En_Municipio": "Florianópolis",
+      "En_Estado": "SC",
+      "acessibilidade_fisica": ["Rampa de acesso", "Banheiro adaptado"]
+    }
+  },
+  {
+    "id": 91001,
+    "name": "Exposição de Teste da Rede",
+    "shortDescription": "Evento fictício no formato da Rede das Artes (Mapas v7).",
+    "longDescription": null,
+    "classificacaoEtaria": "Livre",
+    "terms": { "tag": [], "linguagem": ["Artes Visuais", "Exposição"] },
+    "subsite": {
+      "id": 102,
+      "name": "Rede das Artes",
+      "@entityType": "subsite"
+    },
+    "owner": 7000001,
+    "@entityType": "event",
+    "@files:avatar.avatarBig": {
+      "url": "https://rededasartes.cultura.gov.br/files/event/91001/file/1/exemplo.jpg"
+    },
+    "occurrence_id": 81001,
+    "event_id": 91001,
+    "starts_on": "2030-01-11",
+    "starts_at": "14:00:00",
+    "ends_on": null,
+    "ends_at": "14:00:00",
+    "rule": {
+      "startsOn": "2030-01-01",
+      "startsAt": "14:00",
+      "endsAt": "14:00",
+      "frequency": "daily",
+      "until": "2030-03-01",
+      "description": "Diariamente de 01 de Janeiro a 01 de Março de 2030 das 14:00 às 21:00",
+      "price": "Gratuito",
+      "priceInfo": "",
+      "spaceId": 71001,
+      "space": 71001,
+      "duration": 0,
+      "day": null
+    },
+    "space": {
+      "id": 71001,
+      "location": { "latitude": "-27.5941206", "longitude": "-48.4952776" },
+      "name": "Centro Cultural de Teste (SC)",
+      "shortDescription": "Espaço fictício em Florianópolis.",
+      "endereco": "Rua de Teste, 1, Centro, Florianópolis, SC",
+      "En_Municipio": "Florianópolis",
+      "En_Estado": "SC",
+      "acessibilidade_fisica": ["Rampa de acesso", "Banheiro adaptado"]
+    }
+  },
+  {
+    "id": 91002,
+    "name": "Concerto de Teste em Manaus",
+    "shortDescription": "Outro evento fictício, em outro fuso.",
+    "longDescription": null,
+    "classificacaoEtaria": "12 anos",
+    "terms": { "tag": [], "linguagem": ["Música"] },
+    "subsite": {
+      "id": 102,
+      "name": "Rede das Artes",
+      "@entityType": "subsite"
+    },
+    "owner": 7000002,
+    "@entityType": "event",
+    "occurrence_id": 81002,
+    "event_id": 91002,
+    "starts_on": "2030-01-12",
+    "starts_at": "19:00:00",
+    "ends_on": null,
+    "ends_at": "19:00:00",
+    "rule": {
+      "startsOn": "2030-01-12",
+      "startsAt": "19:00",
+      "endsAt": "19:00",
+      "frequency": "once",
+      "until": "2030-01-12",
+      "description": "12 de Janeiro às 19:00",
+      "price": "Pago",
+      "priceInfo": "",
+      "spaceId": 71002,
+      "space": 71002,
+      "duration": 0,
+      "day": null
+    },
+    "space": {
+      "id": 71002,
+      "location": { "latitude": "-3.1190275", "longitude": "-60.0217314" },
+      "name": "Teatro de Teste (AM)",
+      "shortDescription": null,
+      "endereco": "Avenida de Teste, 2, Centro, Manaus, AM",
+      "En_Municipio": "Manaus",
+      "En_Estado": "AM",
+      "acessibilidade_fisica": []
+    }
+  }
+]

@@ -3,6 +3,9 @@ export type InstanciaOficial = {
   nome: string;
   site: string;
   fuso: string;
+  /** No catálogo e ligada: só com `ativa` e `integral` a prévia pode virar sincronização. */
+  ativa: boolean;
+  integral: boolean;
 };
 export type CatalogoOficial = {
   instancias: InstanciaOficial[];

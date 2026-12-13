@@ -1,8 +1,9 @@
 import { Buffer } from "node:buffer";
 import process from "node:process";
 import { z } from "zod";
+import { fusoDaUF } from "./fusos.ts";
 
-/** Identificador da fonte gravado em cada registro (proveniência). */
+/** Fonte padrão (Ceará): o slug da instância no catálogo é o que vai em `eventos.fonte`. */
 export const FONTE = "mapa-cultural-ce";
 
 const BASE = "https://mapacultural.secult.ce.gov.br";
@@ -28,6 +29,11 @@ const Linha = z.object({
   longDescription: z.string().nullish(),
   classificacaoEtaria: z.string().nullish(),
   terms: z.object({ linguagem: z.array(z.string()).nullish() }).nullish(),
+  // Subsite do evento. Forma inesperada vira null: o escopo é conferido só onde a instância declara um.
+  subsite: z
+    .object({ id: z.number().int(), name: z.string().nullish() })
+    .nullish()
+    .catch(null),
   "@files:avatar.avatarBig": z.object({ url: z.string() }).nullish(),
   rule: z.object({
     duration: z.number().nullish(),
@@ -40,7 +46,11 @@ const Linha = z.object({
       shortDescription: z.string().nullish(),
       endereco: z.string().nullish(),
       En_Municipio: z.string().nullish(),
-      acessibilidade_fisica: z.string().nullish(),
+      En_Estado: z.string().nullish(),
+      // Texto com ";" no Ceará, lista na Rede das Artes (Mapas v7).
+      acessibilidade_fisica: z
+        .union([z.string(), z.array(z.string())])
+        .nullish(),
       location: z
         .object({ latitude: numeroOuTexto, longitude: numeroOuTexto })
         .nullish(),
@@ -119,14 +129,22 @@ async function lerComLimite(resposta: Response): Promise<string> {
 }
 
 /**
- * Origem da API da instância. Sem valor (ou vazio) é a instância do Ceará. Qualquer outro
- * valor só vale para a instância de teste local: http(s) em 127.0.0.1 ou localhost, sem
- * credencial nem caminho. O resto lança antes de qualquer requisição; `FONTE` não muda.
+ * Origem da API da instância. Sem valor (ou vazio) é `padrao`: a `api_url` da instância no
+ * catálogo (HTTPS, sem credencial) ou, sem ela, o Ceará. Qualquer outro valor só vale para a
+ * instância de teste local: http(s) em 127.0.0.1 ou localhost, sem credencial nem caminho. O
+ * resto lança antes de qualquer requisição; a fonte gravada não muda.
  */
 export function resolverBase(
   valor: string | undefined = process.env.MAPA_CULTURAL_BASE,
+  padrao: string = BASE,
 ): URL {
-  if (!valor) return new URL(BASE);
+  if (!valor) {
+    const api = new URL(padrao);
+    if (api.protocol !== "https:" || api.username || api.password) {
+      throw new Error("api_url da instância recusada: só https sem credencial");
+    }
+    return new URL(api.origin);
+  }
   const url = URL.canParse(valor) ? new URL(valor) : null;
   const local =
     url !== null &&
@@ -148,7 +166,8 @@ export function resolverBase(
 /**
  * Busca todas as ocorrências entre os dois dias, inclusive. Qualquer falha lança: lote
  * incompleto não pode chegar ao banco, porque lá a ausência de uma data significa remoção.
- * `base` (padrão: MAPA_CULTURAL_BASE) passa por `resolverBase` antes de abrir rede.
+ * `base` (padrão: MAPA_CULTURAL_BASE, só local) e `apiUrl` (a do catálogo; padrão: Ceará)
+ * passam por `resolverBase` antes de abrir rede.
  */
 export async function buscarLinhas(
   primeiroDia: string,
@@ -157,23 +176,25 @@ export async function buscarLinhas(
     buscar = fetch,
     esperar = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms)),
     base = process.env.MAPA_CULTURAL_BASE,
+    apiUrl,
   }: {
     buscar?: typeof fetch;
     esperar?: (ms: number) => Promise<void>;
     base?: string | undefined;
+    apiUrl?: string;
   } = {},
 ): Promise<unknown[]> {
   // shortcut: uma requisição só, sem paginar. Em 12/11/2026 a API devolveu 264 linhas para
   // 90 dias sem impor limite. Paginar se a janela passar de alguns milhares de linhas.
-  const url = new URL("/api/event/findOccurrences", resolverBase(base));
+  const url = new URL("/api/event/findOccurrences", resolverBase(base, apiUrl));
   url.search = new URLSearchParams({
     "@from": primeiroDia,
     "@to": ultimoDia,
     "@select":
-      "id,name,shortDescription,longDescription,classificacaoEtaria,terms",
+      "id,name,shortDescription,longDescription,classificacaoEtaria,terms,subsite.name",
     "@files": "(avatar.avatarBig):url",
     "space:@select":
-      "id,name,shortDescription,location,endereco,En_Municipio,acessibilidade_fisica",
+      "id,name,shortDescription,location,endereco,En_Municipio,En_Estado,acessibilidade_fisica",
   }).toString();
 
   for (let tentativa = 1; ; tentativa++) {
@@ -271,12 +292,17 @@ const urlHttps = (valor: string | null | undefined) =>
 
 /**
  * Transforma as linhas da fonte no lote do banco. Linha ruim é contada em `rejeitadas` e
- * fica de fora; as boas seguem.
+ * fica de fora; as boas seguem. `fuso` é o padrão da instância: a UF do espaço prevalece.
+ * `subsiteId` (instância escopada a um subsite) recusa linha de outro subsite.
  */
 export function normalizar(
   linhas: unknown[],
   janelaDoLote: Lote["janela"],
-  { somenteJanela = false, fuso = FUSO } = {},
+  {
+    somenteJanela = false,
+    fuso = FUSO,
+    subsiteId = null,
+  }: { somenteJanela?: boolean; fuso?: string; subsiteId?: number | null } = {},
 ): { lote: Lote; rejeitadas: Record<string, number> } {
   const espacos = new Map<string, Espaco>();
   const eventos = new Map<string, Evento>();
@@ -295,6 +321,11 @@ export function normalizar(
     }
     const linha = lida.data;
 
+    if (subsiteId !== null && linha.subsite?.id !== subsiteId) {
+      rejeitar("fora do escopo do subsite");
+      continue;
+    }
+
     const nome = texto(linha.name);
     if (!nome) {
       rejeitar("evento sem nome");
@@ -306,7 +337,7 @@ export function normalizar(
       inicio = Temporal.PlainDateTime.from(
         `${linha.starts_on}T${linha.starts_at}`,
       )
-        .toZonedDateTime(fuso)
+        .toZonedDateTime(fusoDaUF(linha.space?.En_Estado) ?? fuso)
         .toInstant();
     } catch {
       rejeitar("data inválida");
@@ -354,7 +385,9 @@ export function normalizar(
         municipio: texto(linha.space.En_Municipio),
         ...coordenadas(linha.space.location),
         acessibilidade_fisica: lista(
-          linha.space.acessibilidade_fisica?.split(";"),
+          Array.isArray(linha.space.acessibilidade_fisica)
+            ? linha.space.acessibilidade_fisica
+            : linha.space.acessibilidade_fisica?.split(";"),
         ),
       });
     }
@@ -365,8 +398,9 @@ export function normalizar(
       id_externo: dataId,
       espaco_id_externo: espacoId,
       inicio: inicio.toString(),
+      // Duração 0 é "sem hora de fim" (a Rede das Artes manda 0 sempre): fim desconhecido, não igual ao início.
       fim:
-        typeof minutos === "number" && Number.isInteger(minutos) && minutos >= 0
+        typeof minutos === "number" && Number.isInteger(minutos) && minutos > 0
           ? inicio.add({ minutes: minutos }).toString()
           : null,
       preco,

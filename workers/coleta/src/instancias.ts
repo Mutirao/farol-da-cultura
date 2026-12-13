@@ -1,12 +1,15 @@
+import type { InstanciaCatalogo } from "./catalogo.ts";
 import type { InstanciaOficial, PreviaOficial } from "./contratoInstancias.ts";
-import { FONTE, janela, type Lote, normalizar } from "./mapaCultural.ts";
+import { janela, type Lote, normalizar } from "./mapaCultural.ts";
 
-const ceara: InstanciaOficial = {
-  id: FONTE,
-  nome: "Mapa Cultural do Ceará",
-  site: "https://mapacultural.secult.ce.gov.br",
-  fuso: "America/Fortaleza",
-};
+const paraContrato = (i: InstanciaCatalogo): InstanciaOficial => ({
+  id: i.slug,
+  nome: i.nome,
+  site: i.site_url,
+  fuso: i.fuso,
+  ativa: i.ativa,
+  integral: i.cobertura_integral,
+});
 
 // Ordena a estrutura que chega do Mapas, não o instante em que a busca foi feita.
 async function revisaoDe(lote: Lote): Promise<string> {
@@ -42,6 +45,7 @@ const erro = (status: number, codigo: string): Resposta => ({
 
 export function criarOperacaoInstancias({
   autorizar,
+  catalogo,
   buscar,
   lerVersao,
   importar,
@@ -49,8 +53,14 @@ export function criarOperacaoInstancias({
   agora = () => Temporal.Now.instant(),
 }: {
   autorizar: (sessao: string) => Promise<boolean>;
-  buscar: (de: string, ate: string) => Promise<unknown[]>;
-  lerVersao: () => Promise<number>;
+  /** Catálogo `instancias_oficiais`: o host de cada fonte vem daqui, nunca do pedido. */
+  catalogo: () => Promise<InstanciaCatalogo[]>;
+  buscar: (
+    instancia: InstanciaCatalogo,
+    de: string,
+    ate: string,
+  ) => Promise<unknown[]>;
+  lerVersao: (fonte: string) => Promise<number>;
   importar: (
     fonte: string,
     lote: Lote & { versao_esperada: number },
@@ -67,12 +77,18 @@ export function criarOperacaoInstancias({
     }
     const pedido = entrada as Record<string, unknown>;
     if (pedido.acao === "listar" && Object.keys(pedido).length === 1) {
-      return { status: 200, corpo: { instancias: [ceara], sincronizacao } };
+      return {
+        status: 200,
+        corpo: {
+          instancias: (await catalogo()).map(paraContrato),
+          sincronizacao,
+        },
+      };
     }
     const sync = pedido.acao === "sincronizar";
     if (
       (pedido.acao !== "buscar" && !sync) ||
-      pedido.instancia !== ceara.id ||
+      typeof pedido.instancia !== "string" ||
       Object.keys(pedido).some(
         (key) =>
           !["acao", "instancia", ...(sync ? ["revisao"] : [])].includes(key),
@@ -82,21 +98,32 @@ export function criarOperacaoInstancias({
           !/^[a-f0-9]{64}$/.test(pedido.revisao)))
     )
       return erro(400, "pedido_invalido");
+    const instancia = (await catalogo()).find(
+      (i) => i.slug === pedido.instancia,
+    );
+    if (!instancia) return erro(400, "pedido_invalido");
     if (sync && !sincronizacao) return erro(403, "sincronizacao_desativada");
+    // A prévia de uma fonte ainda desligada é leitura; gravar exige ativa e integral (o banco confere de novo).
+    const liberada = instancia.ativa && instancia.cobertura_integral;
+    if (sync && !liberada) return erro(403, "instancia_inativa");
 
     // Ler antes da consulta remota. O banco confere a versão na transação da escrita.
-    const versao = sync ? await lerVersao() : undefined;
-    const { primeiroDia, ultimoDia, de, ate } = janela(agora());
+    const versao = sync ? await lerVersao(instancia.slug) : undefined;
+    const { primeiroDia, ultimoDia, de, ate } = janela(agora(), instancia.fuso);
     let linhas: unknown[];
     try {
-      linhas = await buscar(primeiroDia, ultimoDia);
+      linhas = await buscar(instancia, primeiroDia, ultimoDia);
     } catch {
       return erro(502, "instancia_indisponivel");
     }
     const { lote, rejeitadas } = normalizar(
       linhas,
       { de, ate },
-      { somenteJanela: true },
+      {
+        somenteJanela: true,
+        fuso: instancia.fuso,
+        subsiteId: instancia.subsite_id,
+      },
     );
     const totalRejeitadas = Object.values(rejeitadas).reduce(
       (a, b) => a + b,
@@ -107,13 +134,13 @@ export function criarOperacaoInstancias({
 
     const revisao = await revisaoDe(lote);
     const sincronizavel =
-      sincronizacao && datas.length > 0 && totalRejeitadas === 0;
+      sincronizacao && liberada && datas.length > 0 && totalRejeitadas === 0;
     if (versao !== undefined) {
       if (pedido.revisao !== revisao) return erro(409, "previa_desatualizada");
       if (!sincronizavel) return erro(422, "lote_inseguro");
       if (!(await autorizar(sessao))) return erro(403, "curador_necessario");
       try {
-        const resultado = await importar(ceara.id, {
+        const resultado = await importar(instancia.slug, {
           ...lote,
           versao_esperada: versao,
         });
