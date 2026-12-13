@@ -51,19 +51,21 @@ select throws_ok(
   'subsite sem escopo (slug <> base, subsite_id nulo) não pode ter cobertura_integral = true');
 
 -- ============ ADR-0010: as três fontes oficiais e o escopo de subsite ============
+-- Nascem inativas na migração 20261212000200 e são ativadas pela 20261212000500
+-- (decisão humana de 2026-12-13); os testes rodam depois de todas as migrações.
 select is(
   (select row(base, subsite_id, cobertura_integral, ativa)::text
    from public.instancias_oficiais where slug = 'rede-das-artes'),
-  '(mapas-minc,102,t,f)',
-  'rede-das-artes: subsite 102 da base federal, integral e ainda inativa');
+  '(mapas-minc,102,t,t)',
+  'rede-das-artes: subsite 102 da base federal, integral e ativa');
 select is(
   (select row(base, subsite_id, cobertura_integral, ativa)::text
    from public.instancias_oficiais where slug = 'mapas-tec-br'),
-  '(mapas-tec-br,,t,f)',
-  'mapas-tec-br: base própria, integral e ainda inativa');
+  '(mapas-tec-br,,t,t)',
+  'mapas-tec-br: base própria, integral e ativa');
 select is(
   (select count(*) from public.instancias_oficiais where ativa and slug in ('rede-das-artes', 'mapas-tec-br')),
-  0::bigint, 'as fontes novas nascem desligadas: ativar é migração humana');
+  2::bigint, 'as fontes novas ficam ativas só pela migração de ativação');
 
 select lives_ok(
   $$insert into public.instancias_oficiais (slug, nome, base, subsite_id, site_url, api_url, fuso, cobertura_integral, ativa)
@@ -105,7 +107,7 @@ select is(
   0::bigint, 'anon não vê instância inativa');
 select is(
   (select count(*) from public.instancias_oficiais where slug in ('rede-das-artes', 'mapas-tec-br')),
-  0::bigint, 'anon não vê as fontes oficiais ainda inativas');
+  2::bigint, 'anon vê as fontes oficiais ativadas');
 select throws_ok(
   $$insert into public.instancias_oficiais (slug, nome, base, site_url, api_url, fuso)
     values ('invasor', 'X', 'invasor', 'https://x.test', 'https://x.test', 'America/Fortaleza')$$,
@@ -119,7 +121,7 @@ select is(
   1::bigint, 'curador ativo vê inclusive instâncias inativas');
 select is(
   (select count(*) from public.instancias_oficiais where slug in ('rede-das-artes', 'mapas-tec-br')),
-  2::bigint, 'curador ativo vê as fontes oficiais ainda inativas');
+  2::bigint, 'curador ativo vê as fontes oficiais');
 select throws_ok(
   $$update public.instancias_oficiais set ativa = true where slug = 'mapa-cultural-pe'$$,
   '42501', null, 'curador não altera instancias_oficiais diretamente');
@@ -143,10 +145,9 @@ select throws_ok(
   '22023', 'importar_agenda: fonte não autorizada para snapshot por janela',
   'versao_agenda recusa fonte de cobertura parcial');
 
-select throws_ok(
-  $$select public.importar_agenda('rede-das-artes', '{}'::jsonb)$$,
-  '22023', 'importar_agenda: fonte não autorizada para snapshot por janela',
-  'rede-das-artes inativa é recusada por importar_agenda');
+select lives_ok(
+  $$select public.versao_agenda('rede-das-artes')$$,
+  'rede-das-artes ativada é aceita pelo guard de versão');
 select lives_ok(
   $$select public.importar_agenda('subsite-escopado', '{
     "janela": {"de": "2030-07-01T03:00:00Z", "ate": "2030-08-01T03:00:00Z"},

@@ -70,7 +70,9 @@ pnpm --filter @farol/coleta importar rede-das-artes   # qualquer slug do catálo
 
 Fonte do catálogo ainda inativa (`ativa = false`) sai com `{"fonte": …, "ignorada": …}` e código 0,
 sem buscar nada: ativar é a migração que liga a linha, depois da prévia no painel
-(ADR-0010 D4).
+(ADR-0010 D4). Fonte que responde **403** ao cliente também sai `ignorada` (bloqueio de
+acesso, sem retry nem contorno — plano dos crawlers §6.2); a Rede das Artes está nesse
+caso para o worker Node (WAF do MinC), mas sincroniza pela função de borda (Deno) via painel.
 
 A saída é uma linha de JSON só com contagens: linhas recebidas, rejeitadas por motivo, e o que
 foi criado, alterado e removido. `pnpm supabase db reset` volta o banco local ao seed.

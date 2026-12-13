@@ -36,9 +36,27 @@ async function importar(
     throw new Error("versão da agenda inválida");
 
   const periodo = janela(undefined, i.fuso);
-  const linhas = await buscarLinhas(periodo.primeiroDia, periodo.ultimoDia, {
-    apiUrl: i.api_url,
-  });
+  let linhas: unknown[];
+  try {
+    linhas = await buscarLinhas(periodo.primeiroDia, periodo.ultimoDia, {
+      apiUrl: i.api_url,
+    });
+  } catch (e) {
+    // Bloqueio de acesso (ex.: o WAF do domínio MinC recusa o cliente Node com
+    // 403 — a mesma busca passa no Deno da função de borda): sai limpo em vez
+    // de pintar o job de vermelho todo dia. Sem retry e sem contorno (plano dos
+    // crawlers §6.2); o caminho autorizado é o allowlist ou a função de borda.
+    if (e instanceof Error && e.message.includes("403")) {
+      console.log(
+        JSON.stringify({
+          fonte: i.slug,
+          ignorada: "fonte respondeu 403 ao cliente; sincronize pelo painel",
+        }),
+      );
+      process.exit(0);
+    }
+    throw e;
+  }
   const { lote, rejeitadas } = normalizar(
     linhas,
     { de: periodo.de, ate: periodo.ate },
