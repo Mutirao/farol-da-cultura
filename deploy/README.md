@@ -11,9 +11,10 @@ Host desconhecido recebe 404.
 
 ## Produção no cluster (2026-12-12)
 
-   O build da imagem aplica a og:image absoluta ao `index.html` (regra de
-   `scripts/web/aplicar-index.ts`, com `EXPO_PUBLIC_WEB_URL` já fixada em
-   `https://farol.app.br`), igual ao caminho do EAS Hosting.
+O build da imagem aplica a og:image absoluta ao `index.html` (regra de
+`scripts/web/aplicar-index.ts`, com `EXPO_PUBLIC_WEB_URL` já fixada em
+`https://farol.app.br`), igual ao caminho do EAS Hosting.
+
 1. **CI:** `.github/workflows/imagem-web.yml` constrói e publica
    `ghcr.io/mutirao/farol-web:<sha do commit>` a cada push em `main` que
    tocar app/painel/packages/deploy, com varredura de segredo no bundle.
