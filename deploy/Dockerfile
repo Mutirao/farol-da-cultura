@@ -61,6 +61,10 @@ ENV EXPO_PUBLIC_SUPABASE_URL=${EXPO_PUBLIC_SUPABASE_URL} \
     CI=1
 WORKDIR /repo/apps/app
 RUN npx expo export --platform web
+# Pré-visualização de link (WhatsApp etc.) exige og:image absoluta; a regra é a
+# mesma de scripts/web/publicar.ts (web-lib.ts).
+COPY scripts/web/web-lib.ts scripts/web/aplicar-index.ts /repo/scripts/web/
+RUN node --experimental-strip-types /repo/scripts/web/aplicar-index.ts
 
 # --- runtime: nginx não privilegiado, dois hosts, sem shell de build ---
 FROM nginxinc/nginx-unprivileged:1.29.3-alpine AS runtime
