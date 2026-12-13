@@ -92,7 +92,12 @@ async function importar(
 
 const slug = process.argv[2] ?? FONTE;
 const [instancia] = await lerCatalogo(url, chave, { slug });
-if (!instancia) throw new Error(`instância ${slug} fora do catálogo`);
+if (!instancia) {
+  // O hospedado ainda sem a migração do catálogo: a linha da matriz sai limpa
+  // em vez de pintar o job de vermelho todo dia (rede/SQL quebrados continuam falhando).
+  console.log(JSON.stringify({ fonte: slug, ignorada: "fora do catálogo" }));
+  process.exit(0);
+}
 if (instancia.ativa && instancia.cobertura_integral) {
   await importar(url, chave, instancia);
 } else {
