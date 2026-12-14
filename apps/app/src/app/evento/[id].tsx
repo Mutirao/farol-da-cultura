@@ -481,17 +481,17 @@ export default function DetalheEvento() {
   );
   if (!evento)
     return (
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: cores.background }}>
         {cabecalho}
         <EstadoAgenda />
         {!carregando ? (
-          <>
+          <View style={{ padding: spacing["4"], gap: spacing["3"] }}>
             <Paragrafo>{t("detalhe.naoEncontrado")}</Paragrafo>
             <Acao
               label={t("detalhe.voltar")}
               onPress={() => router.replace("/agenda")}
             />
-          </>
+          </View>
         ) : null}
       </View>
     );

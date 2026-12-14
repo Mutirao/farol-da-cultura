@@ -44,7 +44,6 @@ export default function Mapa() {
       <View
         style={{
           paddingHorizontal: spacing["4"],
-          paddingTop: spacing["3"],
         }}
       >
         <AlternarOrdem

@@ -82,7 +82,13 @@ export function Tela({
       <Topo titulo={titulo} descricao={descricao}>
         {topo}
       </Topo>
-      <View style={{ flex: 1, backgroundColor: cores.background }}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: cores.background,
+          paddingTop: spacing["3"],
+        }}
+      >
         <ColunaCentral style={{ flex: 1 }}>{children}</ColunaCentral>
       </View>
     </SafeAreaView>

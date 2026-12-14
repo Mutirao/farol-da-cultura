@@ -118,7 +118,6 @@ function AgendaConteudo({ params }: { params: Parametros }) {
       <View
         style={{
           paddingHorizontal: spacing["4"],
-          paddingTop: spacing["3"],
           gap: spacing["3"],
         }}
       >
