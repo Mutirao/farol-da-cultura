@@ -1,7 +1,7 @@
 # ADR-0001: Divergências entre o PLANO-EXECUCAO.md v1.0 e a documentação atual (11/2026)
 
-- **Status:** Aceito
-- **Data:** 2026-11-11
+- **Status:** Aceito; **registro histórico da Fase 0**. Três linhas tiveram desfecho posterior e não devem ser lidas como pendentes: **V20** (painel) foi decidida pelo [ADR-0008](0008-plataforma-unificada.md) — React-admin + ra-supabase, sem Refine; **V22** (observabilidade) virou o [ADR-0004](0004-observabilidade.md); **V24** (executor de testes do app) nunca ganhou ADR — `apps/app` adotou Vitest na prática, e formalizar ou não essa escolha continua em aberto.
+- **Data:** 2026-11-11 (nota de vigência em 2026-12-13)
 - **Decisores:** pessoa (aceite do plano revisado, 11/11/2026, §16)
 - **Requisitos:** QUA-01, QUA-02, SEG-01
 

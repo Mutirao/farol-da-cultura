@@ -1,6 +1,6 @@
 # ADR-0005: App web — escopo da camada universal do Expo UI
 
-- **Status:** Aceito na Fase 0; exclusão futura do alvo web superada pelo [ADR-0009](0009-ecossistema-institucional.md) em 2026-11-17. O princípio de máximo nativo no Expo permanece.
+- **Status:** Histórico da Fase 0. A exclusão do alvo web foi superada pelo [ADR-0009](0009-ecossistema-institucional.md) em 2026-11-17 e a **execução aconteceu** (verificado em 2026-12-13): `apps/app` constrói para web e está hospedado. O princípio de máximo nativo no Expo permanece — e foi cumprido. Registro de execução: [ADR-0011](0011-execucao-web-edge-hospedagem-observabilidade.md) (Proposto).
 - **Data:** 2026-11-11 (decisão em 2026-11-12)
 - **Decisor:** Lucas Pirola, em sessão ativa, 12/11/2026
 - **Requisitos:** OPS-02, OPS-05, D11, D13
@@ -34,6 +34,28 @@ Fatos relevantes:
 - `apps/app` continua mobile-only (iOS/Android) em todas as builds (`eas.json`); nenhuma mudança de escopo imediata.
 - Quando um alvo web for proposto, a avaliação já tem a resposta de princípio ("só a camada Expo UI universal, nada de terceiros"), evitando reabrir a discussão de ferramenta — mas ainda precisa de uma tarefa própria para verificar `expo-router`, `NativeTabs` e mapas em `react-native-web`.
 - Este ADR fica **Aceito** como decisão de princípio; uma tarefa de implementação futura (fora da Fase 0) abre um ADR de execução se/quando o alvo web for de fato construído.
+
+## Nota de execução (2026-12-13)
+
+O "ADR de execução" previsto acima é o
+[ADR-0011](0011-execucao-web-edge-hospedagem-observabilidade.md) (**Proposto**).
+O que foi medido no repositório:
+
+- `apps/app/app.config.ts` declara `platforms: ['ios', 'android', 'web']`, com
+  `web: { output: 'single' }` (SPA com fallback, como o painel).
+- As abas continuam sendo `NativeTabs` **também na web**, com ajuste só de cor
+  por plataforma — a aposta do item 2 desta decisão (só camada universal do
+  Expo, nada de UI de terceiros) se sustentou.
+- O que não tem equivalente universal ganhou implementação por plataforma com a
+  mesma interface, não biblioteca nova: favoritos em `expo-file-system` no
+  aparelho e em `localStorage` (`farol:favoritos-v1`) no navegador
+  (`favoritos.ts` / `favoritos.web.ts`). Mapa continua sendo lista de espaços
+  que abre o app de mapas do aparelho — a pendência do ADR-0003 segue aberta.
+- A hospedagem saiu no mesmo modelo do painel: uma imagem nginx serve
+  `farol.app.br` e `painel.farol.app.br` (`deploy/`).
+
+Continuam **não verificados**: iOS em aparelho e o checklist de acessibilidade
+por plataforma.
 
 ## Alternativas consideradas
 

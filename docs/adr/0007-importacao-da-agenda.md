@@ -1,8 +1,8 @@
 # ADR-0007: Fonte e mecanismo da importação da agenda
 
-- **Status:** Proposto
-- **Data:** 2026-11-12
-- **Decisores:** _______________________ (a D1 do plano é da pessoa; a implementação segue a proposta até ela decidir)
+- **Status:** Aceito de fato — implementado e em operação desde 11/2026; ampliado pelo [ADR-0009](0009-ecossistema-institucional.md) e pelo [ADR-0010](0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md), que hoje definem quais instâncias alimentam a agenda. A **assinatura formal da D1 continua pendente** (decisão humana registrada em `docs/ROADMAP.md` §4).
+- **Data:** 2026-11-12 (revisões em 2026-11-17, 2026-11-30 e 2026-12-13)
+- **Decisores:** _______________________ (a D1 do plano é da pessoa; a implementação seguiu a proposta e está em produção, mas o aceite assinado não foi registrado)
 - **Requisitos:** SEG-01; tarefa M7 e decisão D1 de `docs/PLANO-APP-MOBILE.md`
 
 > **Limite vigente, 2026-11-17:** o [ADR-0009](0009-ecossistema-institucional.md)
@@ -19,6 +19,27 @@
 > genérica de publicação de scraping: fonte de cobertura parcial não pode ser
 > registrada e usa RPC de coleta própria, sem delete por janela. Não ampliar o
 > snapshot sem revisão de cobertura/identidade e testes por recorte.
+>
+> **Revisão 2026-12-13 (estado verificado):** a tabela de configuração prevista
+> na revisão anterior é `public.instancias_oficiais`
+> (`20261120000300_instancias_e_cobertura_integral.sql`), ampliada pelo ADR-0010
+> com `subsite_id` (`20261212000200`) e com **três fontes ativas** depois da
+> ativação humana de 13/12 (`20261212000500_ativar_fontes_oficiais.sql`):
+> `mapa-cultural-ce`, `rede-das-artes` e `mapas-tec-br`. Duas afirmações do
+> corpo original de 12/11/2026 deixaram de valer e ficam registradas aqui, sem
+> reescrita do texto histórico:
+>
+> - **"Sem painel"** — `apps/painel` existe e opera curadoria, cobertura por
+>   fonte e a prévia/sincronização manual por instância.
+> - **"um runtime Deno que o repositório ainda não tem"** — existe:
+>   `supabase/functions/instancias-oficiais/` reutiliza `workers/coleta` para
+>   prévia e sincronização manual autorizada por `current_curator()`. Ela também
+>   é hoje o único caminho que passa pelo WAF do domínio do MinC, que responde
+>   **403** ao cliente Node (`workers/coleta/src/importar.ts` sai `ignorada`,
+>   sem pintar o job de vermelho).
+>
+> O agendamento continua no GitHub Actions, agora como matriz por instância
+> (`.github/workflows/coleta.yml`), inerte até `COLETA_ATIVA=true`.
 
 ## Contexto
 

@@ -2,7 +2,40 @@
 
 - **Status:** Revisão D6 aceita pelo usuário em 2026-11-16; arquitetura parcialmente proposta. Publicação direta de coleta na agenda superada pelo [ADR-0009](0009-ecossistema-institucional.md), de 2026-11-17. Corte, capacidade hospedada e exceção CSV continuam condicionados aos gates.
 - **Data:** 2026-11-16
-- **Referências:** [plano unificado](../PLANO-UNIFICADO-2026-11-16.md), [ADR-0006](0006-painel.md), [ADR-0007](0007-importacao-da-agenda.md), [prova U0.3](../relatorios/unificacao-painel-compatibilidade.md).
+- **Referências:** [plano unificado](../PLANO-UNIFICADO-2026-11-16.md), [ADR-0006](0006-painel.md), [ADR-0007](0007-importacao-da-agenda.md), [ADR-0010](0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md), [ADR-0011](0011-execucao-web-edge-hospedagem-observabilidade.md) (Proposto), [prova U0.3](../relatorios/unificacao-painel-compatibilidade.md).
+
+> **Revisão de vigência (2026-12-13).** O texto de 16/11 abaixo não foi
+> reescrito; este bloco registra o que a implementação resolveu de outro jeito
+> ou congelou, item a item:
+>
+> - **Item 1 (painel, D6): implementado e em operação.** React-admin 5.15.7 +
+>   ra-supabase 4.0.0 em `apps/painel`, sem kit sobreposto. O `dataProvider`
+>   passou a enviar o header `apikey` (chaves `sb_publishable_*` recusam
+>   PostgREST sem ele). `AGENTS.md` já descreve React-admin, não Refine.
+> - **Itens 3 e 4 (coleta própria e curadoria local): congelados pelo
+>   [ADR-0010 D7](0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md).**
+>   `public.events`, a curadoria do painel, o CSV de 29 colunas e
+>   `vinculos_institucionais` ficam preservados, sem recursos novos; a curadoria
+>   de registros de scraper passa a acontecer no mapas.tec.br.
+> - **Item 5 (`importar_agenda`): ampliado.** Deixou de ser restrito a
+>   `mapa-cultural-ce` e passou a valer para o catálogo
+>   `public.instancias_oficiais` (`20261120000300`, `20261212000200`,
+>   `20261212000500`). A vedação a usar o algoritmo destrutivo com cobertura
+>   parcial (Sympla) permanece.
+> - **Item 6 (auth): implementado.** `verifyOtp` no `authProvider`, mais o
+>   consumo explícito do fragmento do link mágico no `checkAuth`
+>   (`detectSessionInUrl: true` em `supabaseClient.ts`), com
+>   `current_curator()` como gate real. Nunca `service_role` no cliente.
+> - **Item 7 (CSV e exceção Edge): resolvido de outra forma.** A exportação
+>   ficou **inteira em SQL** (`gerar_exportacao_mapas` e
+>   `baixar_exportacao_csv`), com paridade SHA-256 testada contra o renderer
+>   `@farol/compat-csv` — nenhuma Edge Function foi criada para CSV. A única
+>   função de borda do repositório é `supabase/functions/instancias-oficiais`
+>   (prévia e sincronização manual por instância), registrada no
+>   [ADR-0011](0011-execucao-web-edge-hospedagem-observabilidade.md).
+>
+> Os gates da seção final continuam abertos onde não há evidência: corte do
+> legado, capacidade hospedada e backup não foram resolvidos por esta revisão.
 
 ## Contexto
 

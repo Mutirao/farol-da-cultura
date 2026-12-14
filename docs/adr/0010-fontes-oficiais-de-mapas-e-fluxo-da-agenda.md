@@ -1,6 +1,6 @@
 # ADR-0010: Fontes oficiais de Mapas e fluxo da agenda
 
-- **Status:** Aceito quanto à direção e às decisões D1–D7; implementação sujeita ao [plano de 2026-12-12](../plans/2026-12-12-plano-fontes-oficiais-e-procedencia.md) e aos gates humanos dele. Complementa o [ADR-0009](0009-ecossistema-institucional.md): fecha o que ele deixou em aberto (destino da preparação de envio e relação com a Funarte).
+- **Status:** Aceito quanto à direção e às decisões D1–D7; implementação sujeita ao [plano de 2026-12-12](../plans/2026-12-12-plano-fontes-oficiais-e-procedencia.md) e aos gates humanos dele. Complementa o [ADR-0009](0009-ecossistema-institucional.md): fecha o que ele deixou em aberto (destino da preparação de envio e relação com a Funarte). **Ver o [adendo de 2026-12-13](#adendo-2026-12-13-2a-rodada-smoke-t1-e-ativação): D3 do mapas.tec.br revisada, agenda de destaque por fonte, API verificada e as três fontes ativadas.**
 - **Data:** 2026-12-12
 - **Decisor:** usuário, em sessão: definiu as três fontes oficiais e o destino dos scrapers, e respondeu às seis perguntas do plano (fila como rascunho nativo; ingerir tudo e filtrar por município no app; `duration 0` sem fim; rótulos; filtro por procedência nesta entrega).
 - **Referências:** [ontologia e fluxo](../ONTOLOGIA-E-FLUXO.md), [ADR-0007](0007-importacao-da-agenda.md), [plano unificado](../PLANO-UNIFICADO-2026-11-16.md), [plano dos crawlers](../plans/2026-11-19-gitnexus-plan-crawler-quatro-fontes.md).
@@ -45,6 +45,7 @@ Rede das Artes · Funarte (subsite 102 da base federal do MinC) ─────�
 1. **Instância:** `eventos.fonte` (já existe). Distingue Ceará, Funarte e mapas.tec.br.
 2. **Procedência:** quem registrou o evento no próprio Mapa (agente dono ou subsite), em `eventos.procedencia` e `eventos.procedencia_nome`. O rótulo é uma regra por instância, versionada no código do worker. No Ceará: Secult Fortaleza (agente 24944 ou subsite 77), Cultura.CE (162648), Agenda Farol (171686) e, em qualquer outro subsite, o nome dele. Na Rede das Artes, toda a instância é "Funarte · Rede das Artes". **Agente individual não tem rótulo e o nome dele não é gravado.**
 3. **Fonte externa:** a plataforma de onde um candidato veio (Sympla etc.). O mapas.tec.br usa um usuário e uma chave por scraper, então o dono do rascunho identifica a plataforma. Depois de publicado, entra no nível 2 por uma regra nova para essa instância. Nada disso existe antes de D2 estar de pé.
+   **Revisado em 12/12 (2ª rodada, decisão 1 — ver [adendo](#adendo-2026-12-13-2a-rodada-smoke-t1-e-ativação)):** o mapas.tec.br usa **rótulo único "Mapas Tec BR"**, sem bot nomeado; o que diferencia na vitrine é o **selo de destaque**.
 
 "Publicado por" diz quem registrou no Mapa, não quem realiza o evento.
 
@@ -86,13 +87,37 @@ Rede das Artes · Funarte (subsite 102 da base federal do MinC) ─────�
 
 Esta decisão autoriza o código e a documentação do plano de 2026-12-12. **Não autoriza:** `db push` no projeto hospedado, ativar as linhas `rede-das-artes` ou `mapas-tec-br`, escrita em qualquer instância, chave de aplicativo no mapas.tec.br, nem deploy do app, do painel ou da função. Ativar uma fonte é decisão humana por migração, depois da prévia. A fila no mapas.tec.br (D2) só começa depois de a instância ter backup, monitoração e a API verificada; até lá é contrato, não implementação.
 
+> **Atualização 2026-12-13:** os dois gates citados acima foram percorridos pela
+> pessoa, não dispensados. A ativação das linhas `rede-das-artes` e
+> `mapas-tec-br` aconteceu por migração humana
+> (`20261212000500_ativar_fontes_oficiais.sql`) depois da prévia, e a chave de
+> aplicativo do mapas.tec.br foi usada por decisão humana no smoke T1 (escrita
+> real, limpa ao fim). O resto do parágrafo continua valendo: `db push` segue
+> negado a agentes, a fila D2 continua sem autorização para produção enquanto o
+> backup não existir, e nenhum deploy foi autorizado aqui.
+
 ## Pendências
 
-1. Verificar a API do mapas.tec.br (hoje 503) e fechar o contrato da fila: chave de aplicativo por scraper, espaço obrigatório do rascunho, selo ou agente por plataforma.
-2. Ativar `rede-das-artes` depois da prévia com `rejeitadas = 0`.
+1. ~~Verificar a API do mapas.tec.br (hoje 503)~~ **feito em 12–13/12** (instância viva, smoke T1 com escrita real). Resta fechar a fila em si: chave de aplicativo por scraper em ambiente de CI, espaço obrigatório do rascunho e idempotência do lado do cliente (T4).
+2. ~~Ativar `rede-das-artes` depois da prévia com `rejeitadas = 0`~~ **feito em 13/12** (`20261212000500`). Resta o **allowlist institucional do user-agent junto ao MinC**: o WAF responde 403 ao cliente Node, e hoje só a função de borda (Deno) sincroniza essa fonte.
 3. Decidir o corte da transição dos eventos "Agenda Farol" quando a fila existir.
 4. Política de revalidação e de retirada de registro (ADR-0009, U1.5).
 5. Confirmar com a Funarte/MinC o compartilhamento de base antes de registrar qualquer outro subsite da base federal.
+6. **Backup do mapas.tec.br (Longhorn) adiado** (decisão 5 da 2ª rodada): pré-requisito para a fila D2 rodar em produção. Enquanto não existir, um problema no disco do nó apaga a fila e a base do parceiro.
+7. **Regras de procedência e selo seguem em código** (`CONFIG` em `workers/coleta/src/procedencia.ts`): incluir um rótulo ou um selo exige deploy do worker e nova sincronização. Migrar para o catálogo quando uma instância trouxer agentes demais — não antes, para não trocar código testado por configuração sem contrato.
+8. **Identidade institucional plena** (`base` + tipo de entidade + ID) continua representada por `(fonte, id_externo)`, com favoritos em `fonte:id_externo` (D5). A evolução é aditiva e depende da deduplicação U3.5.
+
+## Adendo 2026-12-13 (2ª rodada, smoke T1 e ativação)
+
+O corpo acima é de 12/12 e **não foi reescrito**. Entre 12 e 13/12 três coisas mudaram:
+
+**1. Procedência do mapas.tec.br e agenda de destaque por fonte (2ª rodada de decisões, 12/12).** O rótulo da terceira instância é único — "Mapas Tec BR" — e nenhum agente/bot individual é gravado (`padrao` da instância em `workers/coleta/src/procedencia.ts`). O que diferencia um evento na vitrine é um **selo aplicado pelo parceiro dentro do próprio Mapa**: a sincronização lê `seals` das ocorrências e grava `eventos.destaque` (`20261212000400_destaque_do_evento.sql`, pgTAP `017`). Selos reconhecidos hoje: "Farol Destaque" (mapas.tec.br), "Destaque Farol da Cultura" e "Destaque Cultura.CE" (Ceará); a Rede das Artes fica sem selo até a Funarte escolher um. O destaque sai sozinho na re-importação seguinte quando o parceiro remove o selo — o Farol não promove nem retira nada à mão. No app o destaque aparece **só na Agenda** (grupo na folha de filtros e chip), sem carrossel na tela inicial.
+
+**2. API do mapas.tec.br verificada e smoke T1 concluído (13/12).** A instância que respondia `503` em 12/12 está viva (`/api/site/version`, `/health.php` com banco OK). O smoke com chave de aplicativo (JWT do `UserApp`) provou a corrente inteira da fila e está transcrito em [`docs/evidencias/mapas-tec-br-smoke-t1.md`](../evidencias/mapas-tec-br-smoke-t1.md): rascunho (`status: 0`) **não vaza** para `find`/`findOccurrences`, `PATCH /event/single/{id}` com `status: 1` publica, o selo chega em `seals` e a limpeza vai para a lixeira. O contrato descoberto corrige uma suposição do texto original: **a ocorrência exige `application/x-www-form-urlencoded` com os campos no nível raiz** (`eventId`, `spaceId`, `description` e `price` obrigatórios) — JSON não é parseado nesse endpoint.
+
+**3. Ativação humana das três fontes (13/12).** `20261212000500_ativar_fontes_oficiais.sql` ligou `rede-das-artes` e `mapas-tec-br` depois da prévia com `rejeitadas = 0`. Consequência operacional registrada na própria migração: o **WAF do domínio do MinC recusa o cliente Node do worker com 403**, enquanto a mesma busca passa no Deno da função de borda. O worker reporta `ignorada` e sai com 0, em vez de falhar todo dia; o caminho definitivo é o allowlist institucional do user-agent, não um contorno no código.
+
+O que **não** mudou: a fila D2 (T4) continua sem implementação e sem autorização para produção enquanto o backup (T0) estiver adiado, e a coleta própria segue congelada por D7.
 
 ## Apêndice: evidências de 2026-12-12
 

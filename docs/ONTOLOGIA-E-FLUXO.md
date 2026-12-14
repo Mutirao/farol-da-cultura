@@ -52,7 +52,7 @@ O produto deve atender múltiplos scrapers, múltiplas instâncias conectadas e 
 - O Ceará e o Sympla/Fortaleza são pilotos existentes ou planejados, não limites do produto. Uma nova combinação permanece desativada até ter contrato, permissão e testes próprios.
 - As **fontes oficiais** da agenda são as instâncias registradas em `public.instancias_oficiais`. As três primeiras: Mapa Cultural do Ceará (base própria), Rede das Artes (subsite 102 da base federal do MinC, escopo declarado em `subsite_id`) e mapas.tec.br (destino dos scrapers). Ver [ADR-0010](adr/0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md).
 
-O exemplo Funarte / mapa federal do MinC motivou essa distinção. A relação concreta entre suas bases, IDs, APIs e recortes ainda precisa de verificação; esta documentação não a declara comprovada nem habilita uma conexão.
+O exemplo Funarte / mapa federal do MinC motivou essa distinção. Em 12/12/2026 a relação foi **medida** (ADR-0010: os domínios `rededasartes.cultura.gov.br` e `mapa.cultura.gov.br` listam os mesmos 42 subsites, e a API do primeiro é escopada ao subsite 102), e a instância foi ativada em 13/12 com escopo declarado em `subsite_id`. Medição técnica não é confirmação institucional: a **Funarte/MinC ainda não confirmou o compartilhamento de base**, e nenhum outro subsite dessa base pode ser registrado antes disso.
 
 ## 4. Identidade e proveniência
 
@@ -105,7 +105,7 @@ A aprovação da arquitetura não escolhe automaticamente escrita via API. CSV e
 
 A consulta deve declarar instância, base, recorte territorial, janela, paginação e completude. Reconciliar ausência só é permitido dentro do recorte cuja cobertura integral foi demonstrada. Não apagar ocorrências de outra cidade/base porque um lote parcial não as contém.
 
-O algoritmo atual de snapshot está autorizado somente para `mapa-cultural-ce`. Não ampliar o guard nem reutilizá-lo para Sympla ou outra instância sem revisar contrato e testes. Uma execução falha, incompleta, vazia de forma suspeita ou com erro de parser não comprova cancelamento ou retirada institucional.
+O algoritmo de snapshot está autorizado para as instâncias registradas em `public.instancias_oficiais` com `cobertura_integral = true` **e** `ativa = true` — em 13/12/2026: `mapa-cultural-ce`, `rede-das-artes` e `mapas-tec-br` ([ADR-0010](adr/0010-fontes-oficiais-de-mapas-e-fluxo-da-agenda.md) D4, migrações `20261120000300`, `20261212000200` e `20261212000500`). Entrar no catálogo e ser ativada são duas migrações humanas distintas, cada uma com contrato, amostra em teste e prévia com `rejeitadas = 0`. Fonte de cobertura parcial — Sympla ou qualquer scraper — **não é registrável** e não usa esse algoritmo destrutivo. Uma execução falha, incompleta, vazia de forma suspeita ou com erro de parser não comprova cancelamento ou retirada institucional.
 
 O prazo de revalidação e a política para indisponibilidade, ocultação ou remoção na API ainda exigem decisão técnica/operacional. Devem distinguir falha de consulta de retirada comprovada; a implementação não pode resolver isso apagando tudo ou exibindo indefinidamente dados revogados sem regra explícita.
 
