@@ -27,6 +27,10 @@
     {
       "path": "./tooling/biome-plugins/no-jsx-literal-text.grit",
       "includes": ["apps/**"]
+    },
+    {
+      "path": "./tooling/biome-plugins/no-raw-text-size.grit",
+      "includes": ["apps/app/src/**"]
     }
   ],
   "formatter": {
@@ -60,6 +64,19 @@
     {
       "includes": ["packages/ui-native/**"],
       "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    },
+    {
+      "includes": ["apps/app/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": { "skip": ["Texto"] }
+            }
+          }
+        }
+      }
     }
   ]
 }

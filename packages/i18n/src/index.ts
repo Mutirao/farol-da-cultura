@@ -47,7 +47,7 @@ export const resources = {
         ordenarPerto: "Ordenar: mais perto",
         ordemData: "Ordenar: data",
         fimDeSemana: "Fim de semana",
-        limpar: "Limpar filtros",
+        limpar: "Limpar",
         verEventos: "Ver {{count}} eventos",
         verEventoUm: "Ver 1 evento",
         maisDataUm: "+1 data",

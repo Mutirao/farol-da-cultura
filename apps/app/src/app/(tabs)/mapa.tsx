@@ -2,10 +2,10 @@ import { t } from "@farol/i18n";
 import { radius, spacing } from "@farol/tokens/native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useAgenda } from "../../agenda/AgendaProvider";
 import { AlternarOrdem, BarraFiltros } from "../../agenda/barraFiltros";
-import { BotaoPilula } from "../../agenda/componentes";
+import { Botao, Texto } from "../../agenda/componentes";
 import { useCores } from "../../agenda/cores";
 import { formatarDistancia } from "../../agenda/distancia";
 import { espacosComEventos } from "../../agenda/espacos";
@@ -95,37 +95,28 @@ export default function Mapa() {
                   }}
                 >
                   <Icone nome="local" cor={cores.brandLink} tamanho={22} />
-                  <Text
+                  <Texto
+                    papel="bloco"
+                    tom="tinta"
                     accessibilityRole="header"
-                    style={{
-                      flex: 1,
-                      color: cores.brandInk,
-                      fontSize: 19,
-                      fontWeight: "800",
-                    }}
+                    style={{ flex: 1 }}
                   >
                     {espaco.nome}
-                  </Text>
+                  </Texto>
                   <Icone nome="seta" cor={cores.mutedForeground} tamanho={16} />
                 </View>
-                <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+                <Texto papel="apoio" tom="apoio">
                   {[endereco, km !== null ? formatarDistancia(km) : null]
                     .filter(Boolean)
                     .join(" \u00b7 ")}
-                </Text>
-                <Text
-                  style={{
-                    color: cores.brandLink,
-                    fontSize: 15,
-                    fontWeight: "600",
-                  }}
-                >
+                </Texto>
+                <Texto papel="apoio" tom="acao" peso="600">
                   {doEspaco.length === 1
                     ? t("mapa.programacaoUm")
                     : t("mapa.programacao", { count: doEspaco.length })}
-                </Text>
+                </Texto>
               </Pressable>
-              <BotaoPilula
+              <Botao
                 rotulo={t("detalhe.mapa")}
                 variante="secundario"
                 aoPressionar={() => void abrirMapa(espaco)}

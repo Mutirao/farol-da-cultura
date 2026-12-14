@@ -7,7 +7,6 @@ import { type ReactNode, useCallback } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -22,7 +21,13 @@ import {
   rotuloPreco,
   rotulosDia,
 } from "./compartilhar";
-import { BotaoIcone, ColunaCentral, TituloPagina } from "./componentes";
+import {
+  ALVO_MINIMO,
+  BotaoIcone,
+  ColunaCentral,
+  Texto,
+  TituloPagina,
+} from "./componentes";
 import { useCores } from "./cores";
 import {
   type DataEvento,
@@ -65,16 +70,13 @@ export function Tela({
       <TituloPagina titulo={titulo} />
       <ColunaCentral style={{ flex: 1 }}>
         <View style={{ padding: spacing["4"], gap: spacing["2"] }}>
-          <Text
-            accessibilityRole="header"
-            style={{ color: cores.brandInk, fontSize: 28, fontWeight: "800" }}
-          >
+          <Texto papel="display" tom="tinta" accessibilityRole="header">
             {titulo}
-          </Text>
+          </Texto>
           {descricao ? (
-            <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+            <Texto papel="apoio" tom="apoio">
               {descricao}
-            </Text>
+            </Texto>
           ) : null}
         </View>
         {children}
@@ -84,12 +86,7 @@ export function Tela({
 }
 
 export function Paragrafo({ children }: { children: ReactNode }) {
-  const cores = useCores();
-  return (
-    <Text style={{ color: cores.foreground, fontSize: 16, lineHeight: 25 }}>
-      {children}
-    </Text>
-  );
+  return <Texto>{children}</Texto>;
 }
 
 export function Acao({
@@ -127,7 +124,7 @@ export function EstadoAgenda() {
           }}
         >
           <ActivityIndicator
-            color={cores.primary}
+            color={cores.brandLink}
             accessibilityLabel={t("agenda.carregando")}
           />
           <Paragrafo>{t("agenda.carregando")}</Paragrafo>
@@ -135,9 +132,9 @@ export function EstadoAgenda() {
       ) : null}
       {erro ? (
         <>
-          <Text accessibilityRole="alert" style={{ color: cores.destructive }}>
+          <Texto tom="erro" accessibilityRole="alert">
             {erro}
-          </Text>
+          </Texto>
           <Acao
             label={t("agenda.atualizar")}
             onPress={() => void recarregar()}
@@ -289,54 +286,38 @@ export function CartaoEvento({
               />
             ) : null}
             <View style={{ flex: 1, gap: spacing["1"] }}>
-              <Text
-                numberOfLines={3}
-                style={{
-                  fontSize: 17,
-                  lineHeight: 22,
-                  fontWeight: "800",
-                  color: cores.brandInk,
-                }}
-              >
+              <Texto papel="bloco" tom="tinta" numberOfLines={3}>
                 {evento.nome}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 15,
-                  fontWeight: "600",
-                  color: cores.brandLink,
-                }}
-              >
+              </Texto>
+              <Texto papel="apoio" tom="acao" peso="600">
                 {quando}
-              </Text>
+              </Texto>
               {maisDatas ? (
-                <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
+                <Texto papel="apoio" tom="apoio">
                   {maisDatas}
-                </Text>
+                </Texto>
               ) : null}
-              <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
+              <Texto papel="apoio" tom="apoio">
                 {local}
-              </Text>
+              </Texto>
               {publicadoPor ? (
-                <Text
-                  numberOfLines={1}
-                  style={{ fontSize: 13, color: cores.mutedForeground }}
-                >
+                <Texto papel="legenda" tom="apoio" numberOfLines={1}>
                   {t("detalhe.publicadoPor", { quem: publicadoPor })}
-                </Text>
+                </Texto>
               ) : null}
-              <Text
+              <Texto
+                papel="apoio"
+                peso={gratuito ? "800" : "600"}
+                numberOfLines={2}
                 style={{
                   // Reserva o espaço dos dois botões (2 x 44 pt) da linha de baixo.
-                  marginRight: 88,
+                  marginRight: ALVO_MINIMO * 2,
                   marginTop: spacing["1"],
-                  fontSize: 15,
-                  fontWeight: gratuito ? "700" : "600",
-                  color: gratuito ? cores.freeForeground : cores.cardForeground,
                 }}
+                tom={gratuito ? "gratuito" : "padrao"}
               >
                 {rotuloPreco(data)}
-              </Text>
+              </Texto>
             </View>
           </Pressable>
         </Link>
@@ -419,42 +400,27 @@ export function CartaoCarrossel({
               backgroundColor: cores.muted,
             }}
           />
-          <Text
-            numberOfLines={2}
-            style={{
-              fontSize: 17,
-              lineHeight: 22,
-              fontWeight: "800",
-              color: cores.brandInk,
-            }}
-          >
+          <Texto papel="bloco" tom="tinta" numberOfLines={2}>
             {evento.nome}
-          </Text>
-          <Text
-            style={{ fontSize: 15, fontWeight: "600", color: cores.brandLink }}
-          >
+          </Texto>
+          <Texto papel="apoio" tom="acao" peso="600">
             {quando}
-          </Text>
+          </Texto>
           {maisDatas ? (
-            <Text style={{ fontSize: 14, color: cores.mutedForeground }}>
+            <Texto papel="apoio" tom="apoio">
               {maisDatas}
-            </Text>
+            </Texto>
           ) : null}
-          <Text
-            numberOfLines={1}
-            style={{ fontSize: 14, color: cores.mutedForeground }}
-          >
+          <Texto papel="apoio" tom="apoio" numberOfLines={1}>
             {local}
-          </Text>
-          <Text
-            style={{
-              fontSize: 15,
-              fontWeight: gratuito ? "700" : "600",
-              color: gratuito ? cores.freeForeground : cores.cardForeground,
-            }}
+          </Texto>
+          <Texto
+            papel="apoio"
+            peso={gratuito ? "800" : "600"}
+            tom={gratuito ? "gratuito" : "padrao"}
           >
             {rotuloPreco(data)}
-          </Text>
+          </Texto>
         </Pressable>
       </Link>
       <View

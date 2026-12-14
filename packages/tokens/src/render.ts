@@ -28,7 +28,12 @@ export function renderCss(doc: Tokens): string {
 
   for (const mode of MODES) {
     lines.push(`${MODE_SELECTORS[mode]} {`);
-    if (mode === "light") lines.push(`  --radius: ${rem(doc.radius.base)};`);
+    if (mode === "light") {
+      lines.push(`  --radius: ${rem(doc.radius.base)};`);
+      for (const [step, px] of Object.entries(doc.control)) {
+        lines.push(`  --control-${step}: ${rem(px)};`);
+      }
+    }
     for (const name of names) {
       const token = doc.modes[mode][name];
       if (token === undefined) throw new Error(`${mode}.${name} ausente`);
@@ -38,9 +43,16 @@ export function renderCss(doc: Tokens): string {
   }
 
   lines.push("@theme inline {");
-  const { base, ...scale } = doc.radius;
+  const { base, full = 999, ...scale } = doc.radius;
   for (const [step, px] of Object.entries(scale)) {
     lines.push(`  --radius-${step}: ${offset(px - base)};`);
+  }
+  lines.push(`  --radius-full: ${full}px;`);
+  for (const [role, t] of Object.entries(doc.typography)) {
+    lines.push(`  --text-${role}: ${rem(t.size)};`);
+    lines.push(`  --text-${role}--line-height: ${rem(t.lineHeight)};`);
+    lines.push(`  --text-${role}--font-weight: ${t.weight};`);
+    lines.push(`  --text-${role}--letter-spacing: ${t.tracking}px;`);
   }
   const unit = doc.spacing["1"];
   if (unit === undefined) throw new Error("spacing.1 ausente");
@@ -92,6 +104,18 @@ export function renderNative(doc: Tokens): string {
       Object.entries(o).map(([k, v]) => [k, String(v)]),
       "",
     );
+  const tipos = Object.entries(doc.typography).map(
+    ([role, t]): [string, string] => {
+      const props: [string, string][] = [
+        ["size", String(t.size)],
+        ["lineHeight", String(t.lineHeight)],
+        ["weight", JSON.stringify(t.weight)],
+        ["tracking", String(t.tracking)],
+      ];
+      if (t.uppercase) props.push(["uppercase", "true"]);
+      return [role, objectLiteral(props, "  ")];
+    },
+  );
 
   return [
     `// ${HEADER}`,
@@ -107,12 +131,27 @@ export function renderNative(doc: Tokens): string {
     "/** Espaçamentos em px (lógicos). */",
     `export const spacing = ${num(doc.spacing)} as const;`,
     "",
-    "export const tokens = { palette, colors, radius, spacing } as const;",
+    "/** Alturas de controle em px (chip, campo/botão, CTA). */",
+    `export const control = ${num(doc.control)} as const;`,
+    "",
+    "/** Papéis tipográficos (px, peso e tracking). */",
+    `export const typography = ${objectLiteral(tipos, "")} as const;`,
+    "",
+    "export const tokens = {",
+    "  palette,",
+    "  colors,",
+    "  radius,",
+    "  spacing,",
+    "  control,",
+    "  typography,",
+    "} as const;",
     "",
     "export type ColorMode = keyof typeof colors;",
     "export type ColorToken = keyof (typeof colors)[ColorMode];",
     "export type RadiusToken = keyof typeof radius;",
     "export type SpacingToken = keyof typeof spacing;",
+    "export type ControlSize = keyof typeof control;",
+    "export type TypeRole = keyof typeof typography;",
     "export type Tokens = typeof tokens;",
     "",
   ].join("\n");

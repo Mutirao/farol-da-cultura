@@ -1,9 +1,10 @@
 import { t } from "@farol/i18n";
-import { radius, spacing } from "@farol/tokens/native";
+import { spacing } from "@farol/tokens/native";
 import { useRouter } from "expo-router";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { marcarBoasVindasVistas } from "../agenda/boasVindas";
+import { Botao, Texto } from "../agenda/componentes";
 import { useCores } from "../agenda/cores";
 import { CirculosSplash, LogoFarol } from "../agenda/marca";
 
@@ -48,46 +49,35 @@ export default function Splash() {
           largura={larguraLogo}
           rotulo={t("sobre.nome")}
         />
-        <Text
+        <Texto
+          papel="bloco"
+          tom="splash"
+          peso="400"
           style={{
             marginTop: spacing["4"],
             paddingHorizontal: spacing["6"],
             textAlign: "center",
-            color: cores.splashForeground,
-            fontSize: 17,
-            fontWeight: "500",
           }}
         >
           {t("splash.tagline")}
-        </Text>
+        </Texto>
       </View>
       <CirculosSplash largura={width} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("splash.entrar")}
-        onPress={() => void entrar()}
+      <View
         style={{
           position: "absolute",
           left: spacing["6"],
           right: spacing["6"],
           bottom: Math.max(insets.bottom, spacing["4"]) + spacing["4"],
-          height: 56,
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: radius["4xl"],
-          backgroundColor: cores.splashButton,
         }}
       >
-        <Text
-          style={{
-            color: cores.splashButtonForeground,
-            fontSize: 17,
-            fontWeight: "700",
-          }}
-        >
-          {t("splash.entrar")}
-        </Text>
-      </Pressable>
+        <Botao
+          rotulo={t("splash.entrar")}
+          variante="tinta"
+          tamanho="lg"
+          aoPressionar={() => void entrar()}
+        />
+      </View>
     </View>
   );
 }

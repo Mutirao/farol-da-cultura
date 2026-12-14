@@ -2,14 +2,13 @@ import { t } from "@farol/i18n";
 import { colors, spacing } from "@farol/tokens/native";
 import Constants from "expo-constants";
 import { Stack } from "expo-router";
-import { ScrollView, Text, useColorScheme } from "react-native";
-import { TituloPagina } from "../agenda/componentes";
+import { ScrollView, useColorScheme } from "react-native";
+import { Texto, TituloPagina } from "../agenda/componentes";
 import { COLUNA_MAX } from "../agenda/layout";
 
 export default function Sobre() {
-  // Fundo e texto vêm do mesmo modo dos tokens, que têm o contraste testado.
+  // Fundo e cabeçalho vêm do mesmo modo dos tokens, que têm o contraste testado.
   const cores = colors[useColorScheme() === "dark" ? "dark" : "light"];
-  const texto = { color: cores.foreground, fontSize: 16, lineHeight: 24 };
   const versao = Constants.expoConfig?.version;
   return (
     <>
@@ -33,20 +32,17 @@ export default function Sobre() {
         }}
         testID="sobre-screen"
       >
-        <Text
-          accessibilityRole="header"
-          style={{ ...texto, fontSize: 22, lineHeight: 30, fontWeight: "600" }}
-        >
+        <Texto papel="secao" accessibilityRole="header">
           {t("sobre.nome")}
-        </Text>
+        </Texto>
         {versao ? (
-          <Text style={{ ...texto, color: cores.mutedForeground }}>
+          <Texto papel="apoio" tom="apoio">
             {t("sobre.versao", { versao })}
-          </Text>
+          </Texto>
         ) : null}
-        <Text style={texto}>{t("sobre.descricao")}</Text>
-        <Text style={texto}>{t("sobre.fonte")}</Text>
-        <Text style={texto}>{t("sobre.licenca")}</Text>
+        <Texto>{t("sobre.descricao")}</Texto>
+        <Texto>{t("sobre.fonte")}</Texto>
+        <Texto>{t("sobre.licenca")}</Texto>
       </ScrollView>
     </>
   );

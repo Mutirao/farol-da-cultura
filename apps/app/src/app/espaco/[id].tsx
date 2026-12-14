@@ -1,17 +1,16 @@
 import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { ScrollView, Text } from "react-native";
+import { ScrollView } from "react-native";
 import { useAgenda } from "../../agenda/AgendaProvider";
-import { TituloPagina } from "../../agenda/componentes";
+import { Texto, TituloPagina } from "../../agenda/componentes";
 import { COLUNA_MAX } from "../../agenda/layout";
 import { abrirMapa, urlMapa } from "../../agenda/links";
-import { Acao, EstadoAgenda, Paragrafo, useCores } from "../../agenda/ui";
+import { Acao, EstadoAgenda, Paragrafo } from "../../agenda/ui";
 
 export default function DetalheEspaco() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { eventos, carregando } = useAgenda();
-  const cores = useCores();
   const router = useRouter();
   const espaco = eventos
     .flatMap((e) => e.datas)
@@ -37,16 +36,9 @@ export default function DetalheEspaco() {
         <EstadoAgenda />
         {espaco ? (
           <>
-            <Text
-              accessibilityRole="header"
-              style={{
-                color: cores.foreground,
-                fontSize: 26,
-                fontWeight: "700",
-              }}
-            >
+            <Texto papel="display" accessibilityRole="header">
               {espaco.nome}
-            </Text>
+            </Texto>
             <Paragrafo>
               {espaco.endereco || espaco.municipio || t("detalhe.semEndereco")}
             </Paragrafo>
@@ -61,30 +53,16 @@ export default function DetalheEspaco() {
             ) : (
               <Paragrafo>{t("detalhe.semCoordenadas")}</Paragrafo>
             )}
-            <Text
-              accessibilityRole="header"
-              style={{
-                color: cores.foreground,
-                fontSize: 20,
-                fontWeight: "600",
-              }}
-            >
+            <Texto papel="secao" accessibilityRole="header">
               {t("agenda.acessibilidade")}
-            </Text>
+            </Texto>
             <Paragrafo>
               {espaco.acessibilidade_fisica.join(" · ") ||
                 t("detalhe.semRecursos")}
             </Paragrafo>
-            <Text
-              accessibilityRole="header"
-              style={{
-                color: cores.foreground,
-                fontSize: 20,
-                fontWeight: "600",
-              }}
-            >
+            <Texto papel="secao" accessibilityRole="header">
               {t("agenda.proximos")}
-            </Text>
+            </Texto>
             {eventos
               .filter((e) => e.datas.some((d) => d.espaco?.id === espaco.id))
               .map((e) => (

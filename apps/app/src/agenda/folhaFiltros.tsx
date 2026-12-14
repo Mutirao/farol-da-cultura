@@ -1,10 +1,9 @@
 import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { type ReactNode, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { rotulosDia } from "./compartilhar";
-import { BotaoPilula, Chip, FolhaInferior } from "./componentes";
-import { useCores } from "./cores";
+import { Botao, Chip, FolhaInferior, Texto } from "./componentes";
 import {
   alternarCategoria,
   aplicarData,
@@ -31,15 +30,11 @@ const MAX_DIAS = 14;
 const MAX_CHIPS_FACETA = 8;
 
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
-  const cores = useCores();
   return (
     <View style={{ gap: spacing["3"] }}>
-      <Text
-        accessibilityRole="header"
-        style={{ color: cores.brandInk, fontSize: 18, fontWeight: "800" }}
-      >
+      <Texto papel="bloco" tom="tinta" accessibilityRole="header">
         {titulo}
-      </Text>
+      </Texto>
       <View
         style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing["2"] }}
       >
@@ -88,7 +83,6 @@ export function FolhaFiltros({
   aoPedirLocalizacao: () => Promise<boolean>;
   rotuloVer: string;
 }) {
-  const cores = useCores();
   const [semLocalizacao, setSemLocalizacao] = useState(false);
   const selecionadas = categoriasDoFiltro(filtros);
   const rotulos = rotulosDia();
@@ -252,12 +246,14 @@ export function FolhaFiltros({
             />
           ))}
           {semLocalizacao ? (
-            <Text
+            <Texto
+              papel="apoio"
+              tom="erro"
               accessibilityRole="alert"
-              style={{ width: "100%", color: cores.destructive, fontSize: 14 }}
+              style={{ width: "100%" }}
             >
               {t("agenda.distanciaSemLocalizacao")}
-            </Text>
+            </Texto>
           ) : null}
         </Grupo>
 
@@ -308,14 +304,14 @@ export function FolhaFiltros({
         }}
       >
         <View style={{ flex: 1 }}>
-          <BotaoPilula
+          <Botao
             rotulo={t("agenda.limpar")}
             variante="secundario"
             aoPressionar={aoLimpar}
           />
         </View>
         <View style={{ flex: 1.4 }}>
-          <BotaoPilula rotulo={rotuloVer} aoPressionar={aoFechar} />
+          <Botao rotulo={rotuloVer} aoPressionar={aoFechar} />
         </View>
       </View>
     </FolhaInferior>

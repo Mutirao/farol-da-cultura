@@ -14,7 +14,7 @@ const doc = parseTokens(
 const DARK_BG = resolveRef(doc, doc.modes.dark.background?.ref ?? "");
 const TOLERANCE = 0.01;
 
-// Tabela §3.1: as 8 razões de referência (frente, fundo, razão esperada).
+// Tabela §3.1: as razões de referência (frente, fundo, razão esperada).
 const TABLE_3_1: [string, string, string, number][] = [
   ["brand.primary sobre branco", "#008EA3", "#FFFFFF", 3.89],
   ["brand.primary sobre fundo escuro", "#008EA3", "#0A0A0A", 5.09],
@@ -24,13 +24,27 @@ const TABLE_3_1: [string, string, string, number][] = [
   ["muted-foreground sobre muted (claro)", "#616161", "#F5F5F5", 5.68],
   ["highlight sobre background (claro)", "#B3470A", "#FFFFFF", 5.49],
   ["disabled #999999 sobre branco (não é texto)", "#999999", "#FFFFFF", 2.85],
+  ["farol.blue500 sobre branco (link/ação)", "#2054DC", "#FFFFFF", 6.24],
+  [
+    "farol.blue500 sobre fundo escuro (só gráfico no escuro)",
+    "#2054DC",
+    "#0A0A0A",
+    3.17,
+  ],
+  [
+    "farol.blue300 sobre fundo escuro (link no escuro)",
+    "#6E9BFF",
+    "#0A0A0A",
+    7.35,
+  ],
+  ["sun-foreground sobre sun", "#24032D", "#FEC400", 11.64],
 ];
 
 const paletteHexes = new Set(
   Object.values(doc.palette).flatMap((group) => Object.values(group)),
 );
 
-describe("tabela 3.1: 8 razões recalculadas com culori (±0,01)", () => {
+describe("tabela 3.1: razões recalculadas com culori (±0,01)", () => {
   it("o fundo escuro da tabela é o background do modo escuro", () => {
     expect(DARK_BG).toBe("#0A0A0A");
   });

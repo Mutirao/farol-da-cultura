@@ -1,0 +1,17 @@
+// Tamanho, entrelinha e peso literais nas telas: vêm de `typography` em @farol/tokens.
+// Escopo (includes) definido em biome.json.
+language js
+
+or {
+  or {
+    `fontSize: $valor`,
+    `lineHeight: $valor`
+  } as $prop where {
+    $valor <: JsNumberLiteralExpression(),
+    register_diagnostic(span=$prop, message="Tamanho literal: use um papel de typography (@farol/tokens).", severity="error")
+  },
+  `fontWeight: $peso` as $prop where {
+    $peso <: JsStringLiteralExpression(),
+    register_diagnostic(span=$prop, message="Peso literal: use um papel de typography (@farol/tokens).", severity="error")
+  }
+}

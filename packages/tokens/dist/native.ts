@@ -204,6 +204,7 @@ export const radius = {
   "2xl": 18,
   "3xl": 22,
   "4xl": 26,
+  full: 999,
 } as const;
 
 /** Espaçamentos em px (lógicos). */
@@ -222,10 +223,73 @@ export const spacing = {
   "0.5": 2,
 } as const;
 
-export const tokens = { palette, colors, radius, spacing } as const;
+/** Alturas de controle em px (chip, campo/botão, CTA). */
+export const control = {
+  sm: 40,
+  md: 52,
+  lg: 56,
+} as const;
+
+/** Papéis tipográficos (px, peso e tracking). */
+export const typography = {
+  display: {
+    size: 28,
+    lineHeight: 34,
+    weight: "800",
+    tracking: -0.5,
+  },
+  secao: {
+    size: 22,
+    lineHeight: 28,
+    weight: "800",
+    tracking: -0.2,
+  },
+  bloco: {
+    size: 18,
+    lineHeight: 24,
+    weight: "800",
+    tracking: 0,
+  },
+  corpo: {
+    size: 16,
+    lineHeight: 24,
+    weight: "400",
+    tracking: 0,
+  },
+  apoio: {
+    size: 15,
+    lineHeight: 20,
+    weight: "400",
+    tracking: 0,
+  },
+  legenda: {
+    size: 13,
+    lineHeight: 18,
+    weight: "400",
+    tracking: 0,
+  },
+  sobrancelha: {
+    size: 13,
+    lineHeight: 18,
+    weight: "800",
+    tracking: 0.5,
+    uppercase: true,
+  },
+} as const;
+
+export const tokens = {
+  palette,
+  colors,
+  radius,
+  spacing,
+  control,
+  typography,
+} as const;
 
 export type ColorMode = keyof typeof colors;
 export type ColorToken = keyof (typeof colors)[ColorMode];
 export type RadiusToken = keyof typeof radius;
 export type SpacingToken = keyof typeof spacing;
+export type ControlSize = keyof typeof control;
+export type TypeRole = keyof typeof typography;
 export type Tokens = typeof tokens;

@@ -1,25 +1,21 @@
 import { t } from "@farol/i18n";
-import { radius, spacing } from "@farol/tokens/native";
+import { control, radius, spacing } from "@farol/tokens/native";
 import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAgenda } from "../../agenda/AgendaProvider";
 import { boasVindasVistas } from "../../agenda/boasVindas";
 import {
+  ALVO_MINIMO,
+  Botao,
   BotaoIcone,
-  BotaoPilula,
   CampoBusca,
   Chip,
   ColunaCentral,
   RodapeLegal,
+  Texto,
   TituloPagina,
   TituloSecao,
 } from "../../agenda/componentes";
@@ -203,7 +199,7 @@ export default function Inicio() {
               accessibilityLabel={t("home.localizacaoAcao")}
               onPress={() => void ativarLocalizacao()}
               style={{
-                minHeight: 44,
+                minHeight: ALVO_MINIMO,
                 flexDirection: "row",
                 alignItems: "center",
                 gap: spacing["2"],
@@ -211,19 +207,20 @@ export default function Inicio() {
               }}
             >
               <Icone nome="local" cor={cores.sun} tamanho={24} />
-              <Text
+              <Texto
+                papel="bloco"
+                tom="sobre"
+                peso="400"
                 numberOfLines={1}
-                style={{
-                  flexShrink: 1,
-                  color: cores.heroForeground,
-                  fontSize: 17,
-                }}
+                style={{ flexShrink: 1 }}
               >
                 {origem ? (
                   lugar ? (
                     <>
-                      {t("home.pertoDe")}{" "}
-                      <Text style={{ fontWeight: "800" }}>{lugar.nome}</Text>
+                      {`${t("home.pertoDe")} `}
+                      <Texto papel="bloco" tom="sobre" peso="800">
+                        {lugar.nome}
+                      </Texto>
                     </>
                   ) : (
                     t("home.pertoDeVoce")
@@ -231,7 +228,7 @@ export default function Inicio() {
                 ) : (
                   t("home.ativarLocalizacao")
                 )}
-              </Text>
+              </Texto>
               <Icone nome="baixo" cor={cores.heroForeground} tamanho={18} />
             </Pressable>
             <View
@@ -257,15 +254,15 @@ export default function Inicio() {
                 accessibilityLabel={t("home.filtrosAcao")}
                 onPress={() => abrirAgenda({ filtros: "1" })}
                 style={{
-                  width: 52,
-                  height: 52,
+                  width: control.md,
+                  height: control.md,
                   alignItems: "center",
                   justifyContent: "center",
                   borderRadius: radius["2xl"],
-                  backgroundColor: cores.sun,
+                  backgroundColor: cores.card,
                 }}
               >
-                <Icone nome="filtros" cor={cores.sunForeground} tamanho={24} />
+                <Icone nome="filtros" cor={cores.cardForeground} tamanho={24} />
               </Pressable>
             </View>
             <ScrollView
@@ -372,7 +369,7 @@ export default function Inicio() {
               />
             ))}
             <View style={{ paddingHorizontal: spacing["4"] }}>
-              <BotaoPilula
+              <Botao
                 rotulo={t("home.verAgenda")}
                 variante="secundario"
                 aoPressionar={() => abrirAgenda()}

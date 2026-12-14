@@ -63,6 +63,45 @@ describe("tokens.json (zod)", () => {
     expect(doc.spacing["1"]).toBe(4);
   });
 
+  it("tem a escala tipográfica e os controles", () => {
+    expect(doc.typography.display).toEqual({
+      size: 28,
+      lineHeight: 34,
+      weight: "800",
+      tracking: -0.5,
+    });
+    expect(doc.typography.sobrancelha.uppercase).toBe(true);
+    expect(doc.control).toEqual({ sm: 40, md: 52, lg: 56 });
+    expect(doc.radius.full).toBe(999);
+    expect(Object.keys(doc.typography)).toEqual([
+      "display",
+      "secao",
+      "bloco",
+      "corpo",
+      "apoio",
+      "legenda",
+      "sobrancelha",
+    ]);
+  });
+
+  it("rejeita entrelinha menor que o tamanho", () => {
+    const bad = raw();
+    bad.typography.corpo.lineHeight = 12;
+    expect(() => parseTokens(bad)).toThrow(/entrelinha/);
+  });
+
+  it("rejeita peso fora de 400/600/800", () => {
+    const bad = raw();
+    bad.typography.corpo.weight = "700";
+    expect(() => parseTokens(bad)).toThrow();
+  });
+
+  it("rejeita papel tipográfico faltando", () => {
+    const bad = raw();
+    delete bad.typography.legenda;
+    expect(() => parseTokens(bad)).toThrow();
+  });
+
   it("rejeita referência inexistente", () => {
     const bad = raw();
     bad.modes.dark.ring.ref = "teal.999";
@@ -106,6 +145,27 @@ describe("dist/theme.css", () => {
     }
     expect(theme).toContain("--radius-sm: calc(var(--radius) - 4px);");
     expect(theme).toContain("--radius-lg: var(--radius);");
+    expect(theme).toContain("--radius-full: 999px;");
+  });
+
+  it("tem os papéis tipográficos e os controles", () => {
+    const theme = block("@theme inline");
+    for (const role of [
+      "display",
+      "secao",
+      "bloco",
+      "corpo",
+      "apoio",
+      "legenda",
+      "sobrancelha",
+    ]) {
+      expect(theme).toContain(`--text-${role}: `);
+      expect(theme).toContain(`--text-${role}--line-height: `);
+      expect(theme).toContain(`--text-${role}--font-weight: `);
+    }
+    expect(theme).toContain("--text-display: 1.75rem;");
+    expect(theme).toContain("--text-display--font-weight: 800;");
+    expect(block(":root")).toContain("--control-md: 3.25rem;");
   });
 
   it("valores oklch voltam ao hex original (culori)", () => {
@@ -139,6 +199,25 @@ describe("dist/native.ts", () => {
     expect(native.colors.light.primaryForeground).toBe("#FFFFFF");
     expect(native.colors.dark.primary).toBe("#008EA3");
     expect(native.radius.lg).toBe(10);
+    expect(native.radius.full).toBe(999);
+    expect(native.control.md).toBe(52);
     expect(native.tokens.spacing["4"]).toBe(16);
+  });
+
+  it("exporta os papéis tipográficos", async () => {
+    const native = await import("../dist/native.ts");
+    expect(native.typography.corpo).toEqual({
+      size: 16,
+      lineHeight: 24,
+      weight: "400",
+      tracking: 0,
+    });
+    expect(native.typography.sobrancelha).toEqual({
+      size: 13,
+      lineHeight: 18,
+      weight: "800",
+      tracking: 0.5,
+      uppercase: true,
+    });
   });
 });

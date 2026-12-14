@@ -2,10 +2,10 @@ import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Keyboard, Text, View } from "react-native";
+import { Keyboard, View } from "react-native";
 import { useAgenda } from "../../agenda/AgendaProvider";
 import { AlternarOrdem, BarraFiltros } from "../../agenda/barraFiltros";
-import { useCores } from "../../agenda/cores";
+import { Texto } from "../../agenda/componentes";
 import {
   type Filtros,
   filtrar,
@@ -60,7 +60,6 @@ function AgendaConteudo({ params }: { params: Parametros }) {
     conferirOrigem,
     atualizadaEm,
   } = useAgenda();
-  const cores = useCores();
   // Filtros e ordenação vivem no contexto (o Mapa usa os mesmos): a rota os redefine
   // a cada atalho do Início, e o foco confere se a localização ainda vale.
   useEffect(() => {
@@ -120,13 +119,13 @@ function AgendaConteudo({ params }: { params: Parametros }) {
               : t("agenda.resultados", { count: visiveis.length })
           }
         />
-        <Text style={{ color: cores.mutedForeground, fontSize: 12 }}>
+        <Texto papel="legenda" tom="apoio">
           {atualizadaEm
             ? t("agenda.avisoFonteAtualizada", {
                 quando: formatarData(atualizadaEm.toISOString()),
               })
             : t("agenda.avisoFonteOficial")}
-        </Text>
+        </Texto>
       </View>
       <EstadoAgenda />
       {!carregando && !erro ? (

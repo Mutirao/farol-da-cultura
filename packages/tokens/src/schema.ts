@@ -66,6 +66,28 @@ const modeSchema = z.record(tokenName, tokenSchema);
 
 const px = z.number().int().nonnegative();
 
+// Pesos usados de fato na interface (ver docs/plans/2026-12-13-plano-identidade-visual.md).
+const weight = z.enum(["400", "600", "800"]);
+
+const typeRole = z.strictObject({
+  size: z.number().int().positive(),
+  lineHeight: z.number().int().positive(),
+  weight,
+  tracking: z.number(),
+  uppercase: z.boolean().optional(),
+});
+
+export const TYPE_ROLES = [
+  "display",
+  "secao",
+  "bloco",
+  "corpo",
+  "apoio",
+  "legenda",
+  "sobrancelha",
+] as const;
+export type TypeRole = (typeof TYPE_ROLES)[number];
+
 export const tokensSchema = z
   .strictObject({
     palette: z
@@ -92,10 +114,28 @@ export const tokensSchema = z
       "2xl": px,
       "3xl": px,
       "4xl": px,
+      full: px,
     }),
     spacing: z.record(z.string().regex(/^\d+(\.\d+)?$/), px),
+    control: z.strictObject({ sm: px, md: px, lg: px }),
+    typography: z.strictObject(
+      Object.fromEntries(TYPE_ROLES.map((role) => [role, typeRole])) as Record<
+        TypeRole,
+        typeof typeRole
+      >,
+    ),
   })
   .superRefine((doc, ctx) => {
+    for (const role of TYPE_ROLES) {
+      const t = doc.typography[role];
+      if (t.lineHeight < t.size) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["typography", role, "lineHeight"],
+          message: "entrelinha menor que o tamanho da fonte",
+        });
+      }
+    }
     const lightKeys = Object.keys(doc.modes.light).sort().join(",");
     for (const mode of MODES) {
       const tokens = doc.modes[mode];

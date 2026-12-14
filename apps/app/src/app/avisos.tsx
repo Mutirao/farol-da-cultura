@@ -2,8 +2,8 @@ import { t } from "@farol/i18n";
 import { radius, spacing } from "@farol/tokens/native";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { TituloPagina } from "../agenda/componentes";
+import { ScrollView, View } from "react-native";
+import { Texto, TituloPagina } from "../agenda/componentes";
 import { formatarData } from "../agenda/dados";
 import { type AvisoPublico, buscarAvisosPublicos } from "../agenda/interacoes";
 import { COLUNA_MAX } from "../agenda/layout";
@@ -54,18 +54,15 @@ export default function Avisos() {
         testID="avisos-screen"
       >
         <Paragrafo>{t("avisos.subtitulo")}</Paragrafo>
-        <Text style={{ color: cores.mutedForeground, fontSize: 14 }}>
+        <Texto papel="legenda" tom="apoio">
           {t("avisos.limitacaoOficial")}
-        </Text>
+        </Texto>
         {carregando ? <Paragrafo>{t("avisos.carregando")}</Paragrafo> : null}
         {erro ? (
           <View style={{ gap: spacing["2"] }}>
-            <Text
-              accessibilityRole="alert"
-              style={{ color: cores.destructive }}
-            >
+            <Texto tom="erro" accessibilityRole="alert">
               {t("avisos.erro")}
-            </Text>
+            </Texto>
             <Acao
               label={t("avisos.atualizar")}
               onPress={() => void carregar()}
@@ -87,36 +84,27 @@ export default function Avisos() {
               gap: spacing["2"],
             }}
           >
-            <Text
-              style={{
-                color: cores.highlight,
-                fontWeight: "700",
-                fontSize: 13,
-              }}
+            <Texto
+              papel="sobrancelha"
+              tom="padrao"
+              style={{ color: cores.highlight }}
             >
               {t(`avisos.tipo_${aviso.tipo}`)}
-            </Text>
-            <Text
-              accessibilityRole="header"
-              style={{
-                color: cores.cardForeground,
-                fontSize: 18,
-                fontWeight: "700",
-              }}
-            >
+            </Texto>
+            <Texto papel="bloco" accessibilityRole="header">
               {aviso.titulo}
-            </Text>
+            </Texto>
             <Paragrafo>{aviso.mensagem}</Paragrafo>
             {aviso.polo ? (
-              <Text style={{ color: cores.mutedForeground, fontSize: 14 }}>
+              <Texto papel="apoio" tom="apoio">
                 {t("avisos.polo", { polo: aviso.polo })}
-              </Text>
+              </Texto>
             ) : null}
-            <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+            <Texto papel="legenda" tom="apoio">
               {t("avisos.publicadoEm", {
                 data: formatarData(aviso.publicado_em),
               })}
-            </Text>
+            </Texto>
             {aviso.evento_id ? (
               <Acao
                 label={t("detalhe.titulo")}

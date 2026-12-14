@@ -2,7 +2,7 @@ import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { Stack, useRouter } from "expo-router";
 import { View } from "react-native";
-import { BotaoPilula, TituloPagina } from "../agenda/componentes";
+import { Botao, TituloPagina } from "../agenda/componentes";
 import { useCores } from "../agenda/cores";
 import { Paragrafo } from "../agenda/ui";
 
@@ -25,7 +25,7 @@ export default function NaoEncontrada() {
         }}
       >
         <Paragrafo>{t("naoEncontrada.texto")}</Paragrafo>
-        <BotaoPilula
+        <Botao
           rotulo={t("naoEncontrada.inicio")}
           aoPressionar={() => router.replace("/")}
         />

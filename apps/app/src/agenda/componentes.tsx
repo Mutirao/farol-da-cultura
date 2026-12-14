@@ -1,5 +1,11 @@
 import { t } from "@farol/i18n";
-import { palette, radius, spacing } from "@farol/tokens/native";
+import {
+  control,
+  radius,
+  spacing,
+  type TypeRole,
+  typography,
+} from "@farol/tokens/native";
 import Head from "expo-router/head";
 import { type ReactNode, useState } from "react";
 import {
@@ -9,6 +15,7 @@ import {
   type StyleProp,
   Text,
   TextInput,
+  type TextProps,
   useWindowDimensions,
   View,
   type ViewStyle,
@@ -25,7 +32,58 @@ import {
   urlAppStore,
 } from "./paginas";
 
-const ALVO_MINIMO = 44;
+export const ALVO_MINIMO = 44;
+
+// Tom de texto → token de cor. Só os papéis da marca (ver plano de identidade).
+const TONS = {
+  padrao: "foreground",
+  tinta: "brandInk",
+  acao: "brandLink",
+  apoio: "mutedForeground",
+  sobre: "heroForeground",
+  splash: "splashForeground",
+  sol: "sunForeground",
+  gratuito: "freeForeground",
+  erro: "destructive",
+} as const;
+export type TomTexto = keyof typeof TONS;
+
+/** Texto com papel tipográfico e tom de cor; nenhuma tela declara tamanho ou peso. */
+export function Texto({
+  papel = "corpo",
+  tom = "padrao",
+  peso,
+  style,
+  children,
+  ...rest
+}: TextProps & {
+  papel?: TypeRole;
+  tom?: TomTexto;
+  peso?: "400" | "600" | "800";
+}) {
+  const cores = useCores();
+  const tipo = typography[papel];
+  return (
+    <Text
+      {...rest}
+      style={[
+        {
+          color: cores[TONS[tom]],
+          fontSize: tipo.size,
+          lineHeight: tipo.lineHeight,
+          fontWeight: peso ?? tipo.weight,
+          letterSpacing: tipo.tracking,
+          ...("uppercase" in tipo && tipo.uppercase
+            ? { textTransform: "uppercase" as const }
+            : {}),
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
 
 /** Coluna centralizada de largura máxima: em tela larga o conteúdo não estica de ponta a ponta. */
 export function ColunaCentral({
@@ -59,7 +117,6 @@ export function TituloPagina({ titulo }: { titulo: string }) {
 
 /** Rodapé só da web: termos, privacidade e a origem da programação (no app ficam no Perfil). */
 export function RodapeLegal() {
-  const cores = useCores();
   if (Platform.OS !== "web") return null;
   const links = [
     { rotulo: t("conta.termos"), url: URL_TERMOS },
@@ -69,16 +126,26 @@ export function RodapeLegal() {
     { rotulo: t("conta.lojaGooglePlay"), url: URL_GOOGLE_PLAY },
     { rotulo: t("conta.lojaApple"), url: urlAppStore() },
   ].filter((l): l is { rotulo: string; url: string } => l.url !== null);
+  const item = (rotulo: string) => (
+    <Texto
+      papel="legenda"
+      tom="acao"
+      peso="600"
+      style={{ textDecorationLine: "underline" }}
+    >
+      {rotulo}
+    </Texto>
+  );
   return (
     <View style={{ gap: spacing["2"], padding: spacing["4"] }}>
-      <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+      <Texto papel="legenda" tom="apoio">
         {t("agenda.dados")}
-      </Text>
+      </Texto>
       {lojas.length ? (
         <>
-          <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+          <Texto papel="legenda" tom="apoio">
             {t("conta.baixarApp")}
-          </Text>
+          </Texto>
           <View
             style={{
               flexDirection: "row",
@@ -95,16 +162,7 @@ export function RodapeLegal() {
                 hitSlop={8}
                 style={{ minHeight: ALVO_MINIMO, justifyContent: "center" }}
               >
-                <Text
-                  style={{
-                    color: cores.brandLink,
-                    fontSize: 14,
-                    fontWeight: "600",
-                    textDecorationLine: "underline",
-                  }}
-                >
-                  {rotulo}
-                </Text>
+                {item(rotulo)}
               </Pressable>
             ))}
           </View>
@@ -122,16 +180,7 @@ export function RodapeLegal() {
             hitSlop={8}
             style={{ minHeight: ALVO_MINIMO, justifyContent: "center" }}
           >
-            <Text
-              style={{
-                color: cores.brandLink,
-                fontSize: 14,
-                fontWeight: "600",
-                textDecorationLine: "underline",
-              }}
-            >
-              {rotulo}
-            </Text>
+            {item(rotulo)}
           </Pressable>
         ))}
       </View>
@@ -169,7 +218,7 @@ export function BotaoIcone({
       style={{
         width: ALVO_MINIMO,
         height: ALVO_MINIMO,
-        borderRadius: ALVO_MINIMO / 2,
+        borderRadius: radius.full,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: fundo,
@@ -230,45 +279,56 @@ export function Chip({
       onPress={aoRemover ?? aoPressionar}
       hitSlop={{ top: 4, bottom: 4 }}
       style={{
-        minHeight: 40,
+        minHeight: control.sm,
         flexDirection: "row",
         alignItems: "center",
         gap: spacing["2"],
         paddingHorizontal: spacing["4"],
-        borderRadius: radius["4xl"],
+        borderRadius: radius.full,
         borderWidth: 1.5,
         borderColor: borda,
         backgroundColor: fundo,
       }}
     >
-      <Text
-        style={{
-          color: texto,
-          fontSize: 15,
-          fontWeight: variante === "destaque" || preenchido ? "700" : "500",
-        }}
-      >
+      <Texto papel="apoio" peso="600" style={{ color: texto }}>
         {rotulo}
-      </Text>
+      </Texto>
       {aoRemover ? <Icone nome="fechar" cor={texto} tamanho={14} /> : null}
     </Pressable>
   );
 }
 
-/** Botão em pílula: "primario" (azul, ação principal) ou "secundario" (contorno). */
-export function BotaoPilula({
+/**
+ * Botão em pílula. `primario` é a ação principal (azul), `secundario` o contorno,
+ * `tinta` o CTA sobre o creme do splash.
+ */
+export function Botao({
   rotulo,
   aoPressionar,
   variante = "primario",
+  tamanho = "md",
   desabilitado = false,
 }: {
   rotulo: string;
   aoPressionar: () => void;
-  variante?: "primario" | "secundario";
+  variante?: "primario" | "secundario" | "tinta";
+  tamanho?: "md" | "lg";
   desabilitado?: boolean;
 }) {
   const cores = useCores();
-  const primario = variante === "primario";
+  const preenchido = variante !== "secundario";
+  const fundo =
+    variante === "primario"
+      ? cores.hero
+      : variante === "tinta"
+        ? cores.splashButton
+        : "transparent";
+  const frente =
+    variante === "primario"
+      ? cores.heroForeground
+      : variante === "tinta"
+        ? cores.splashButtonForeground
+        : cores.foreground;
   return (
     <Pressable
       accessibilityRole="button"
@@ -277,27 +337,72 @@ export function BotaoPilula({
       disabled={desabilitado}
       onPress={aoPressionar}
       style={{
-        minHeight: 52,
+        minHeight: control[tamanho],
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: spacing["5"],
+        paddingHorizontal: spacing["4"],
         borderRadius: radius["4xl"],
         borderWidth: 1.5,
-        borderColor: primario ? cores.hero : cores.input,
-        backgroundColor: primario ? cores.hero : "transparent",
+        borderColor: preenchido ? fundo : cores.input,
+        backgroundColor: fundo,
         opacity: desabilitado ? 0.5 : 1,
       }}
     >
-      <Text
-        style={{
-          color: primario ? cores.heroForeground : cores.foreground,
-          fontSize: 16,
-          fontWeight: "700",
-        }}
-      >
+      <Texto papel="corpo" peso="600" style={{ color: frente }}>
         {rotulo}
-      </Text>
+      </Texto>
     </Pressable>
+  );
+}
+
+/** Superfície de cartão: fundo `card`, contorno `border`, raio de cartão e padding de 16. */
+export function Cartao({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const cores = useCores();
+  return (
+    <View
+      style={[
+        {
+          gap: spacing["3"],
+          padding: spacing["4"],
+          borderRadius: radius["2xl"],
+          borderWidth: 1,
+          borderColor: cores.border,
+          backgroundColor: cores.card,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Selo em pílula com ícone e texto curto (duração, classificação, acessibilidade). */
+export function Selo({ icone, texto }: { icone: NomeIcone; texto: string }) {
+  const cores = useCores();
+  return (
+    <View
+      accessible
+      accessibilityLabel={texto}
+      style={{
+        minHeight: control.sm,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing["1"],
+        paddingHorizontal: spacing["3"],
+        borderRadius: radius.full,
+        backgroundColor: cores.muted,
+      }}
+    >
+      <Icone nome={icone} cor={cores.mutedForeground} tamanho={16} />
+      <Texto papel="apoio">{texto}</Texto>
+    </View>
   );
 }
 
@@ -319,17 +424,14 @@ export function TituloSecao({
         gap: spacing["3"],
       }}
     >
-      <Text
+      <Texto
+        papel="secao"
+        tom="tinta"
         accessibilityRole="header"
-        style={{
-          flexShrink: 1,
-          color: cores.brandInk,
-          fontSize: 22,
-          fontWeight: "800",
-        }}
+        style={{ flexShrink: 1 }}
       >
         {titulo}
-      </Text>
+      </Texto>
       {aoVerTudo ? (
         <Pressable
           accessibilityRole="link"
@@ -343,11 +445,9 @@ export function TituloSecao({
             minHeight: ALVO_MINIMO,
           }}
         >
-          <Text
-            style={{ color: cores.brandLink, fontSize: 16, fontWeight: "600" }}
-          >
+          <Texto papel="corpo" tom="acao" peso="600">
             {t("home.verTudo")}
-          </Text>
+          </Texto>
           <Icone nome="seta" cor={cores.brandLink} tamanho={16} />
         </Pressable>
       ) : null}
@@ -373,17 +473,18 @@ export function CampoBusca({
 }) {
   const cores = useCores();
   const [foco, setFoco] = useState(false);
+  const corTexto = sobreAzul ? cores.cardForeground : cores.foreground;
   return (
     <View
       style={{
         flex: 1,
-        minHeight: 52,
+        minHeight: control.md,
         flexDirection: "row",
         alignItems: "center",
         gap: spacing["2"],
         paddingLeft: spacing["4"],
         paddingRight: spacing["2"],
-        borderRadius: radius["4xl"],
+        borderRadius: radius.full,
         borderWidth: foco ? 2 : 1,
         borderColor: sobreAzul
           ? foco
@@ -392,13 +493,10 @@ export function CampoBusca({
           : foco
             ? cores.brandLink
             : cores.input,
-        backgroundColor: sobreAzul ? palette.neutral["0"] : cores.card,
+        backgroundColor: sobreAzul ? cores.card : cores.background,
       }}
     >
-      <Icone
-        nome="busca"
-        cor={sobreAzul ? palette.farol.plum : cores.foreground}
-      />
+      <Icone nome="busca" cor={corTexto} />
       <TextInput
         accessibilityLabel={rotulo}
         value={valor}
@@ -407,16 +505,14 @@ export function CampoBusca({
         onFocus={() => setFoco(true)}
         onBlur={() => setFoco(false)}
         placeholder={placeholder}
-        placeholderTextColor={
-          sobreAzul ? palette.neutral["600"] : cores.mutedForeground
-        }
+        placeholderTextColor={cores.mutedForeground}
         returnKeyType="search"
         autoCorrect={false}
         style={{
           flex: 1,
-          minHeight: 48,
-          fontSize: 16,
-          color: sobreAzul ? palette.farol.plum : cores.foreground,
+          minHeight: ALVO_MINIMO,
+          fontSize: typography.corpo.size,
+          color: corTexto,
         }}
       />
       {valor ? (
@@ -424,7 +520,7 @@ export function CampoBusca({
           icone="fechar"
           rotulo={t("agenda.limparCampoBusca")}
           aoPressionar={() => aoMudar("")}
-          cor={sobreAzul ? palette.farol.plum : cores.mutedForeground}
+          cor={cores.mutedForeground}
           tamanho={16}
         />
       ) : null}
@@ -487,7 +583,7 @@ export function FolhaInferior({
               alignSelf: "center",
               width: 40,
               height: 4,
-              borderRadius: 2,
+              borderRadius: radius.full,
               backgroundColor: cores.border,
             }}
           />
@@ -500,17 +596,14 @@ export function FolhaInferior({
               paddingRight: spacing["2"],
             }}
           >
-            <Text
+            <Texto
+              papel="secao"
+              tom="tinta"
               accessibilityRole="header"
-              style={{
-                flexShrink: 1,
-                color: cores.brandInk,
-                fontSize: 22,
-                fontWeight: "800",
-              }}
+              style={{ flexShrink: 1 }}
             >
               {titulo}
-            </Text>
+            </Texto>
             <BotaoIcone
               icone="fechar"
               rotulo={t("detalhe.fechar")}

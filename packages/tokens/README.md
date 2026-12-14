@@ -7,7 +7,10 @@ O `dist/` é versionado; o VERIFY confere que não há drift.
 ## Estrutura
 
 - `tokens.json`: paleta (`brand.primary` `#008EA3`, `brand.accent` `#EA5B0C`, `neutral` com
-  `#999999`), modos `light`, `dark` e `highContrast`, raios e espaçamentos (px).
+  `#999999`), modos `light`, `dark` e `highContrast`, raios e espaçamentos (px),
+  `control` (alturas 40/52/56) e `typography` (7 papéis: `display`, `secao`, `bloco`,
+  `corpo`, `apoio`, `legenda`, `sobrancelha` — com `size`, `lineHeight`, `weight` e
+  `tracking`).
   Cada token de modo tem `ref` (grupo.tom da paleta) e `role`:
   - `surface`: fundo;
   - `text`: texto, com `on` (fundo associado), exige ≥ 4,5:1;
@@ -29,6 +32,10 @@ datas; também a semente do tint dos controles nativos), `free-foreground` ("Gra
 `splash-*` (boas-vindas, iguais no claro e no escuro porque a marca vertical só existe com
 tinta escura). `primary` continua o teal legado até o design confirmar a troca total.
 
+O app não lê `primary`, `brand.*` nem `chart-*`: a ação é `brand-link` (azul), a superfície de
+marca é `hero`, e `sun` marca só "agora/aqui" (um por tela). Ver
+[plano de identidade](../../docs/plans/2026-12-13-plano-identidade-visual.md).
+
 ## Uso
 
 ```css
@@ -37,8 +44,11 @@ tinta escura). `primary` continua o teal legado até o design confirmar a troca 
 ```
 
 ```ts
-import { colors, radius, spacing } from "@farol/tokens";
+import { colors, radius, spacing, control, typography } from "@farol/tokens";
 colors.dark.primaryForeground; // "#0A0A0A"
+typography.corpo; // { size: 16, lineHeight: 24, weight: "400", tracking: 0 }
+control.md; // 52
+radius.full; // 999
 ```
 
 Alto contraste: aplique a classe `high-contrast` no elemento raiz (web) ou use
@@ -61,6 +71,10 @@ Os testes recalculam com a `culori` (`wcagContrast`), tolerância ±0,01. Fundo 
 | `#616161` / `#F5F5F5` |  5,68 | `muted-foreground` sobre `muted` (claro)     |
 | `#B3470A` / `#FFFFFF` |  5,49 | `highlight` (texto laranja, claro)           |
 | `#999999` / `#FFFFFF` |  2,85 | nunca texto: só `disabled`/decorativo        |
+| `#2054DC` / `#FFFFFF` |  6,24 | `brand-link` no claro (texto e ícone)        |
+| `#2054DC` / `#0A0A0A` |  3,17 | só gráfico no escuro; texto usa `blue300`    |
+| `#6E9BFF` / `#0A0A0A` |  7,35 | `brand-link` no escuro                       |
+| `#24032D` / `#FEC400` | 11,64 | `sun-foreground` sobre `sun`                 |
 
 ## Verificação
 

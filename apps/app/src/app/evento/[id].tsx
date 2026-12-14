@@ -1,5 +1,5 @@
 import { t } from "@farol/i18n";
-import { palette, radius, spacing } from "@farol/tokens/native";
+import { control, radius, spacing, typography } from "@farol/tokens/native";
 import { NativeUIProvider, Toggle } from "@farol/ui-native";
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -7,7 +7,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   useWindowDimensions,
   View,
@@ -20,9 +19,12 @@ import {
   rotulosDia,
 } from "../../agenda/compartilhar";
 import {
+  Botao,
   BotaoIcone,
-  BotaoPilula,
+  Cartao,
   FolhaInferior,
+  Selo,
+  Texto,
   TituloPagina,
 } from "../../agenda/componentes";
 import { useCores } from "../../agenda/cores";
@@ -83,28 +85,6 @@ function useAvisoTemporario() {
   ] as const;
 }
 
-function Selo({ icone, texto }: { icone: NomeIcone; texto: string }) {
-  const cores = useCores();
-  return (
-    <View
-      accessible
-      accessibilityLabel={texto}
-      style={{
-        minHeight: 32,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing["1"],
-        paddingHorizontal: spacing["3"],
-        borderRadius: radius["4xl"],
-        backgroundColor: cores.muted,
-      }}
-    >
-      <Icone nome={icone} cor={cores.mutedForeground} tamanho={16} />
-      <Text style={{ color: cores.foreground, fontSize: 14 }}>{texto}</Text>
-    </View>
-  );
-}
-
 function Bloco({
   icone,
   titulo,
@@ -116,16 +96,7 @@ function Bloco({
 }) {
   const cores = useCores();
   return (
-    <View
-      style={{
-        gap: spacing["3"],
-        padding: spacing["4"],
-        borderRadius: radius["2xl"],
-        borderWidth: 1,
-        borderColor: cores.border,
-        backgroundColor: cores.card,
-      }}
-    >
+    <Cartao>
       <View
         style={{
           flexDirection: "row",
@@ -134,15 +105,12 @@ function Bloco({
         }}
       >
         {icone ? <Icone nome={icone} cor={cores.brandLink} /> : null}
-        <Text
-          accessibilityRole="header"
-          style={{ color: cores.brandInk, fontSize: 19, fontWeight: "800" }}
-        >
+        <Texto papel="bloco" tom="tinta" accessibilityRole="header">
           {titulo}
-        </Text>
+        </Texto>
       </View>
       {children}
-    </View>
+    </Cartao>
   );
 }
 
@@ -179,17 +147,14 @@ function BotaoAcao({
       }}
     >
       <Icone nome={icone} cor={frente} tamanho={26} />
-      <Text
+      <Texto
+        papel="legenda"
+        peso="800"
         numberOfLines={2}
-        style={{
-          color: frente,
-          fontSize: 13,
-          fontWeight: "700",
-          textAlign: "center",
-        }}
+        style={{ color: frente, textAlign: "center" }}
       >
         {rotulo}
-      </Text>
+      </Texto>
     </Pressable>
   );
 }
@@ -212,7 +177,7 @@ function OpcaoRota({
       style={{
         flexGrow: 1,
         flexBasis: "45%",
-        minHeight: 56,
+        minHeight: control.lg,
         flexDirection: "row",
         alignItems: "center",
         gap: spacing["3"],
@@ -223,16 +188,9 @@ function OpcaoRota({
       }}
     >
       <Icone nome={icone} cor={cores.brandLink} tamanho={24} />
-      <Text
-        style={{
-          flex: 1,
-          color: cores.brandInk,
-          fontSize: 15,
-          fontWeight: "600",
-        }}
-      >
+      <Texto papel="apoio" tom="tinta" peso="600" style={{ flex: 1 }}>
         {rotulo}
-      </Text>
+      </Texto>
       <Icone nome="abrirExterno" cor={cores.mutedForeground} tamanho={16} />
     </Pressable>
   );
@@ -251,7 +209,6 @@ function CanalConvite({
   fundo: string;
   frente: string;
 }) {
-  const cores = useCores();
   return (
     <Pressable
       accessibilityRole="button"
@@ -261,17 +218,19 @@ function CanalConvite({
     >
       <View
         style={{
-          width: 56,
-          height: 56,
+          width: control.lg,
+          height: control.lg,
           alignItems: "center",
           justifyContent: "center",
-          borderRadius: 28,
+          borderRadius: radius.full,
           backgroundColor: fundo,
         }}
       >
         <Icone nome={icone} cor={frente} tamanho={26} />
       </View>
-      <Text style={{ color: cores.foreground, fontSize: 13 }}>{rotulo}</Text>
+      <Texto papel="legenda" numberOfLines={2} style={{ textAlign: "center" }}>
+        {rotulo}
+      </Texto>
     </Pressable>
   );
 }
@@ -309,12 +268,9 @@ function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
         borderRadius: radius.md,
       }}
     >
-      <Text
-        accessibilityRole="header"
-        style={{ fontSize: 20, color: cores.foreground, fontWeight: "600" }}
-      >
+      <Texto papel="secao" accessibilityRole="header">
         {t("detalhe.avaliacaoTitulo")}
-      </Text>
+      </Texto>
       {enviada ? (
         <Paragrafo>{t("detalhe.avaliacaoEnviada")}</Paragrafo>
       ) : (
@@ -350,22 +306,20 @@ function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
                     paddingHorizontal: spacing["3"],
                   }}
                 >
-                  <Text
+                  <Texto
+                    papel="apoio"
+                    peso="800"
                     style={{
                       color: ativo ? cores.heroForeground : cores.foreground,
-                      fontWeight: "700",
-                      fontSize: 16,
                     }}
                   >
                     {valor}
-                  </Text>
+                  </Texto>
                 </Pressable>
               );
             })}
           </View>
-          <Text style={{ color: cores.foreground, fontSize: 15 }}>
-            {t("detalhe.avaliacaoTema")}
-          </Text>
+          <Texto papel="apoio">{t("detalhe.avaliacaoTema")}</Texto>
           <View
             style={{
               flexDirection: "row",
@@ -394,14 +348,14 @@ function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
                     paddingVertical: spacing["1"],
                   }}
                 >
-                  <Text
+                  <Texto
+                    papel="apoio"
                     style={{
                       color: ativo ? cores.heroForeground : cores.foreground,
-                      fontSize: 14,
                     }}
                   >
                     {label}
-                  </Text>
+                  </Texto>
                 </Pressable>
               );
             })}
@@ -414,12 +368,9 @@ function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
             />
           </NativeUIProvider>
           {erro ? (
-            <Text
-              accessibilityRole="alert"
-              style={{ color: cores.destructive }}
-            >
+            <Texto tom="erro" accessibilityRole="alert">
               {t("detalhe.avaliacaoErro")}
-            </Text>
+            </Texto>
           ) : null}
           <Acao
             label={t("detalhe.avaliacaoEnviar")}
@@ -643,29 +594,18 @@ export default function DetalheEvento() {
         ) : null}
         <View style={{ gap: spacing["1"] }}>
           {categorias.length ? (
-            <Text
-              style={{
-                color: cores.brandLink,
-                fontSize: 13,
-                fontWeight: "800",
-                letterSpacing: 0.5,
-                textTransform: "uppercase",
-              }}
-            >
+            <Texto papel="sobrancelha" tom="acao">
               {categorias.join(" · ")}
-            </Text>
+            </Texto>
           ) : null}
           {publicadoPor ? (
-            <Text style={{ color: cores.mutedForeground, fontSize: 14 }}>
+            <Texto papel="apoio" tom="apoio">
               {t("detalhe.publicadoPor", { quem: publicadoPor })}
-            </Text>
+            </Texto>
           ) : null}
-          <Text
-            accessibilityRole="header"
-            style={{ color: cores.brandInk, fontSize: 26, fontWeight: "800" }}
-          >
+          <Texto papel="display" tom="tinta" accessibilityRole="header">
             {evento.nome}
-          </Text>
+          </Texto>
         </View>
         {minutos !== null || evento.classificacao_etaria ? (
           <View
@@ -695,16 +635,7 @@ export default function DetalheEvento() {
         ) : null}
 
         {dataPrincipal ? (
-          <View
-            style={{
-              gap: spacing["3"],
-              padding: spacing["4"],
-              borderRadius: radius["2xl"],
-              borderWidth: 1,
-              borderColor: cores.border,
-              backgroundColor: cores.card,
-            }}
-          >
+          <Cartao>
             <View
               accessible
               accessibilityLabel={`${rotuloDiaCompleto(dataPrincipal.inicio)}. ${horario}`}
@@ -712,19 +643,12 @@ export default function DetalheEvento() {
             >
               <Icone nome="relogio" cor={cores.brandLink} tamanho={24} />
               <View style={{ flex: 1, gap: spacing["1"] }}>
-                <Text
-                  accessibilityRole="header"
-                  style={{
-                    color: cores.brandInk,
-                    fontSize: 18,
-                    fontWeight: "800",
-                  }}
-                >
+                <Texto papel="bloco" tom="tinta" accessibilityRole="header">
                   {rotuloDiaCompleto(dataPrincipal.inicio)}
-                </Text>
-                <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+                </Texto>
+                <Texto papel="apoio" tom="apoio">
                   {horario}
-                </Text>
+                </Texto>
               </View>
             </View>
             <View style={{ height: 1, backgroundColor: cores.border }} />
@@ -751,17 +675,11 @@ export default function DetalheEvento() {
             >
               <Icone nome="local" cor={cores.brandLink} tamanho={24} />
               <View style={{ flex: 1, gap: spacing["1"] }}>
-                <Text
-                  style={{
-                    color: cores.brandInk,
-                    fontSize: 17,
-                    fontWeight: "800",
-                  }}
-                >
+                <Texto papel="bloco" tom="tinta">
                   {espacoPrincipal?.nome ?? t("detalhe.semEspaco")}
-                </Text>
+                </Texto>
                 {espacoPrincipal ? (
-                  <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+                  <Texto papel="apoio" tom="apoio">
                     {[
                       espacoPrincipal.endereco,
                       espacoPrincipal.municipio,
@@ -773,14 +691,14 @@ export default function DetalheEvento() {
                     ]
                       .filter(Boolean)
                       .join(" · ") || t("detalhe.semEndereco")}
-                  </Text>
+                  </Texto>
                 ) : null}
               </View>
               {espacoPrincipal ? (
                 <Icone nome="seta" cor={cores.mutedForeground} tamanho={18} />
               ) : null}
             </Pressable>
-          </View>
+          </Cartao>
         ) : (
           <Paragrafo>{t("detalhe.semDatas")}</Paragrafo>
         )}
@@ -810,30 +728,22 @@ export default function DetalheEvento() {
         </View>
 
         <Bloco icone="ingresso" titulo={t("detalhe.ingressosTitulo")}>
-          <Text
-            style={{
-              color: gratuito ? cores.freeForeground : cores.brandInk,
-              fontSize: gratuito || dataPrincipal?.preco ? 22 : 16,
-              fontWeight: "800",
-            }}
+          <Texto
+            papel={gratuito || dataPrincipal?.preco ? "secao" : "corpo"}
+            peso="800"
+            tom={gratuito ? "gratuito" : "tinta"}
           >
             {rotuloPreco(dataPrincipal)}
-          </Text>
+          </Texto>
           {urlFonte ? (
             <>
-              <Text
-                style={{
-                  color: cores.foreground,
-                  fontSize: 15,
-                  fontWeight: "700",
-                }}
-              >
+              <Texto papel="apoio" peso="600" tom="tinta">
                 {t("detalhe.ondeComprar")}
-              </Text>
-              <Text style={{ color: cores.mutedForeground, fontSize: 15 }}>
+              </Texto>
+              <Texto papel="apoio" tom="apoio">
                 {t("detalhe.ondeComprarTexto")}
-              </Text>
-              <BotaoPilula
+              </Texto>
+              <Botao
                 rotulo={t("detalhe.fonte")}
                 variante="secundario"
                 aoPressionar={() => void abrirPagina(urlFonte)}
@@ -844,7 +754,7 @@ export default function DetalheEvento() {
 
         {espacoPrincipal ? (
           <Bloco icone="local" titulo={t("detalhe.rotasTitulo")}>
-            <Text style={{ color: cores.foreground, fontSize: 15 }}>
+            <Texto papel="apoio">
               {[
                 espacoPrincipal.nome,
                 espacoPrincipal.endereco,
@@ -852,16 +762,10 @@ export default function DetalheEvento() {
               ]
                 .filter(Boolean)
                 .join(" · ")}
-            </Text>
-            <Text
-              style={{
-                color: cores.foreground,
-                fontSize: 15,
-                fontWeight: "700",
-              }}
-            >
+            </Texto>
+            <Texto papel="apoio" peso="600" tom="tinta">
               {t("detalhe.comoQuerChegar")}
-            </Text>
+            </Texto>
             <View
               style={{
                 flexDirection: "row",
@@ -878,9 +782,9 @@ export default function DetalheEvento() {
                 />
               ))}
             </View>
-            <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+            <Texto papel="legenda" tom="apoio">
               {t("detalhe.rotasAviso")}
-            </Text>
+            </Texto>
             {dataPrincipal ? (
               <View
                 style={{
@@ -890,16 +794,10 @@ export default function DetalheEvento() {
                   backgroundColor: cores.muted,
                 }}
               >
-                <Text
-                  style={{
-                    color: cores.brandInk,
-                    fontSize: 15,
-                    fontWeight: "700",
-                  }}
-                >
+                <Texto papel="apoio" peso="600" tom="tinta">
                   {rotuloDiaCompleto(dataPrincipal.inicio)}
-                </Text>
-                <Text style={{ color: cores.foreground, fontSize: 14 }}>
+                </Texto>
+                <Texto papel="apoio">
                   {[
                     t("detalhe.inicioHora", {
                       hora: rotuloHora(dataPrincipal.inicio),
@@ -913,13 +811,13 @@ export default function DetalheEvento() {
                   ]
                     .filter(Boolean)
                     .join(" · ")}
-                </Text>
+                </Texto>
               </View>
             ) : null}
-            <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+            <Texto papel="legenda" tom="apoio">
               {t("detalhe.avisoUltimoOnibus")}
-            </Text>
-            <BotaoPilula
+            </Texto>
+            <Botao
               rotulo={
                 aviso === "endereco"
                   ? t("detalhe.enderecoCopiadoRotulo")
@@ -933,24 +831,18 @@ export default function DetalheEvento() {
           <Paragrafo>{t("detalhe.semCoordenadas")}</Paragrafo>
         )}
 
-        <Text
-          accessibilityRole="header"
-          style={{ color: cores.brandInk, fontSize: 20, fontWeight: "800" }}
-        >
+        <Texto papel="secao" tom="tinta" accessibilityRole="header">
           {t("detalhe.descricao")}
-        </Text>
+        </Texto>
         <Paragrafo>
           {evento.descricao_longa ||
             evento.descricao_curta ||
             t("detalhe.semDescricao")}
         </Paragrafo>
 
-        <Text
-          accessibilityRole="header"
-          style={{ color: cores.brandInk, fontSize: 20, fontWeight: "800" }}
-        >
+        <Texto papel="secao" tom="tinta" accessibilityRole="header">
           {t("detalhe.acessibilidadeTitulo")}
-        </Text>
+        </Texto>
         {espacoPrincipal?.acessibilidade_fisica.length ? (
           <View
             style={{
@@ -969,12 +861,9 @@ export default function DetalheEvento() {
 
         {datas.length > 1 ? (
           <>
-            <Text
-              accessibilityRole="header"
-              style={{ color: cores.brandInk, fontSize: 20, fontWeight: "800" }}
-            >
+            <Texto papel="secao" tom="tinta" accessibilityRole="header">
               {t("detalhe.programacao")}
-            </Text>
+            </Texto>
             <View
               style={{
                 borderRadius: radius.xl,
@@ -994,21 +883,15 @@ export default function DetalheEvento() {
                     borderColor: cores.border,
                   }}
                 >
-                  <Text
-                    style={{
-                      color: cores.brandLink,
-                      fontSize: 16,
-                      fontWeight: "700",
-                    }}
-                  >
+                  <Texto papel="apoio" tom="acao" peso="600">
                     {rotuloQuando(
                       data.inicio,
                       data.fim,
                       new Date(),
                       rotulosDia(),
                     )}
-                  </Text>
-                  <Text style={{ color: cores.mutedForeground, fontSize: 14 }}>
+                  </Texto>
+                  <Texto papel="legenda" tom="apoio">
                     {[
                       data.espaco && data.espaco.id !== espacoPrincipal?.id
                         ? data.espaco.nome
@@ -1017,7 +900,7 @@ export default function DetalheEvento() {
                     ]
                       .filter(Boolean)
                       .join(" \u00b7 ")}
-                  </Text>
+                  </Texto>
                 </View>
               ))}
             </View>
@@ -1063,39 +946,23 @@ export default function DetalheEvento() {
               />
             ) : null}
             <View style={{ flex: 1, gap: spacing["1"] }}>
-              <Text
-                numberOfLines={2}
-                style={{
-                  color: cores.brandInk,
-                  fontSize: 16,
-                  fontWeight: "800",
-                }}
-              >
+              <Texto papel="bloco" tom="tinta" numberOfLines={2}>
                 {evento.nome}
-              </Text>
-              <Text
-                style={{
-                  color: cores.brandLink,
-                  fontSize: 14,
-                  fontWeight: "600",
-                }}
-              >
+              </Texto>
+              <Texto papel="apoio" tom="acao" peso="600">
                 {quandoCurto}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={{ color: cores.mutedForeground, fontSize: 13 }}
-              >
+              </Texto>
+              <Texto papel="legenda" tom="apoio" numberOfLines={1}>
                 {[espacoPrincipal?.nome, rotuloPreco(dataPrincipal)]
                   .filter(Boolean)
                   .join(" · ")}
-              </Text>
+              </Texto>
             </View>
           </View>
           <View style={{ gap: spacing["2"] }}>
-            <Text style={{ color: cores.mutedForeground, fontSize: 13 }}>
+            <Texto papel="legenda" tom="apoio">
               {t("detalhe.mensagemEditavel")}
-            </Text>
+            </Texto>
             <TextInput
               accessibilityLabel={t("detalhe.mensagemEditavel")}
               multiline
@@ -1107,27 +974,20 @@ export default function DetalheEvento() {
                 borderRadius: radius.xl,
                 backgroundColor: cores.muted,
                 color: cores.foreground,
-                fontSize: 15,
+                fontSize: typography.corpo.size,
                 textAlignVertical: "top",
               }}
             />
           </View>
-          <Text
-            style={{
-              color: cores.foreground,
-              fontSize: 15,
-              fontWeight: "700",
-              textAlign: "center",
-            }}
-          >
+          <Texto papel="apoio" peso="600" style={{ textAlign: "center" }}>
             {t("detalhe.ouEnviarPor")}
-          </Text>
+          </Texto>
           <View style={{ flexDirection: "row" }}>
             <CanalConvite
               icone="conversa"
               rotulo={t("detalhe.canalWhatsapp")}
-              fundo={palette.farol.green500}
-              frente={palette.neutral["0"]}
+              fundo={cores.muted}
+              frente={cores.freeForeground}
               aoPressionar={() => void abrirWhatsApp(mensagem)}
             />
             <CanalConvite
@@ -1145,17 +1005,14 @@ export default function DetalheEvento() {
               aoPressionar={() => void compartilharMensagem(mensagem)}
             />
           </View>
-          <Text
+          <Texto
+            papel="legenda"
+            tom="gratuito"
             accessibilityLiveRegion="polite"
-            style={{
-              minHeight: 20,
-              textAlign: "center",
-              color: cores.freeForeground,
-              fontSize: 14,
-            }}
+            style={{ minHeight: 20, textAlign: "center" }}
           >
             {aviso === "convite" ? t("detalhe.linkCopiado") : ""}
-          </Text>
+          </Texto>
         </ScrollView>
       </FolhaInferior>
     </>

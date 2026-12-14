@@ -1,9 +1,9 @@
 import { t } from "@farol/i18n";
-import { radius, spacing } from "@farol/tokens/native";
+import { control, radius, spacing } from "@farol/tokens/native";
 import { useMemo, useState } from "react";
-import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import { useAgenda } from "./AgendaProvider";
-import { CampoBusca, Chip } from "./componentes";
+import { ALVO_MINIMO, CampoBusca, Chip, Texto } from "./componentes";
 import { useCores } from "./cores";
 import {
   chipsDeFiltros,
@@ -92,8 +92,8 @@ export function BarraFiltros({
             setAberta(true);
           }}
           style={{
-            width: 52,
-            height: 52,
+            width: control.md,
+            height: control.md,
             alignItems: "center",
             justifyContent: "center",
             borderRadius: radius["2xl"],
@@ -111,20 +111,18 @@ export function BarraFiltros({
                 height: 22,
                 alignItems: "center",
                 justifyContent: "center",
-                borderRadius: 11,
+                borderRadius: radius.full,
                 paddingHorizontal: spacing["1"],
                 backgroundColor: cores.sun,
               }}
             >
-              <Text
-                style={{
-                  color: cores.sunForeground,
-                  fontSize: 12,
-                  fontWeight: "800",
-                }}
+              <Texto
+                papel="legenda"
+                peso="800"
+                style={{ color: cores.sunForeground }}
               >
                 {chips.length}
-              </Text>
+              </Texto>
             </View>
           ) : null}
         </Pressable>
@@ -179,29 +177,29 @@ export function AlternarOrdem({ contagem }: { contagem: string }) {
         gap: spacing["3"],
       }}
     >
-      <Text
+      <Texto
+        papel="apoio"
+        tom="apoio"
         accessibilityLiveRegion="polite"
-        style={{ flexShrink: 1, color: cores.mutedForeground }}
+        style={{ flexShrink: 1 }}
       >
         {contagem}
-      </Text>
+      </Texto>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={acao}
         onPress={() => void alternarPerto()}
         hitSlop={8}
         style={{
-          minHeight: 44,
+          minHeight: ALVO_MINIMO,
           flexDirection: "row",
           alignItems: "center",
           gap: spacing["1"],
         }}
       >
-        <Text
-          style={{ color: cores.brandLink, fontSize: 15, fontWeight: "600" }}
-        >
+        <Texto papel="apoio" tom="acao" peso="600">
           {acao}
-        </Text>
+        </Texto>
         <Icone nome="seta" cor={cores.brandLink} tamanho={16} />
       </Pressable>
     </View>
