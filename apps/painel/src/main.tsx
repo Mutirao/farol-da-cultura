@@ -3,19 +3,21 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { supabase } from "./supabaseClient";
 
-const root = document.getElementById("root");
-if (!root) throw new Error("Elemento root ausente");
+const elementoRoot = document.getElementById("root");
+if (!elementoRoot) throw new Error("Elemento root ausente");
 
 // Antes do roteamento do react-admin, espera o supabase-js terminar de
 // inicializar (inclusive a sessão que vem no fragmento do link mágico).
 // Sem isso o checkAuth inicial roda sem sessão e desloga na hora.
-async function iniciar() {
+// Arrow function (não function declarada): só assim o TS preserva o tipo
+// não nulo de elementoRoot dentro do fechamento.
+const iniciar = async () => {
   if (supabase) await supabase.auth.getSession();
-  createRoot(root).render(
+  createRoot(elementoRoot).render(
     <StrictMode>
       <App />
     </StrictMode>,
   );
-}
+};
 
 void iniciar();

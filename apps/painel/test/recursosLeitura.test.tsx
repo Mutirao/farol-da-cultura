@@ -45,7 +45,11 @@ function preparar() {
   };
   return {
     fetch,
-    provider: criarDataProvider("http://localhost:54321", cliente as never),
+    provider: criarDataProvider(
+      "http://localhost:54321",
+      cliente as never,
+      "chave-publicavel",
+    ),
   };
 }
 

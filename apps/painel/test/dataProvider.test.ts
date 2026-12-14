@@ -23,7 +23,9 @@ describe("criarDataProvider", () => {
       async (input: string | URL | Request, init?: RequestInit) => {
         pedidos.push(String(input));
         const cabec = new Headers(init?.headers);
-        cabec.forEach((v, k) => pedidos.push(`${k}: ${v}`));
+        cabec.forEach((v, k) => {
+          pedidos.push(`${k}: ${v}`);
+        });
         return new Response("[]", {
           status: 200,
           headers: { "content-range": "*/0" },

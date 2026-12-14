@@ -427,7 +427,9 @@ export async function buscarAgenda(
 
 export type Filtros = {
   busca: string;
-  /** Slug da procedência escolhida ("" = todas). */
+  /** Slug da instância escolhida ("" = todas); nível 1 do ADR-0010, sempre poucas opções (uma por migração). */
+  fonte: string;
+  /** Slug da procedência escolhida ("" = todas); nível 2, pode ter muitas opções (espaço/agente/subsite). */
   procedencia: string;
   /** Rótulo da escolhida, para o chip e o grupo mostrarem texto. */
   procedenciaRotulo: string;
@@ -446,6 +448,7 @@ export type Filtros = {
 };
 export const filtrosIniciais: Filtros = {
   busca: "",
+  fonte: "",
   procedencia: "",
   procedenciaRotulo: "",
   destaque: false,
@@ -698,7 +701,20 @@ export function opcoesDeFiltros(eventos: Evento[], agora = new Date()) {
         eventos.flatMap((e) => e.categorias.map((c) => c.categorias.nome)),
       ),
     ].sort(porNome),
-    // Uma opção por rótulo distinto; a ordem segue a primeira aparição na agenda.
+    // Nível 1 (ADR-0010): uma por instância ativa no catálogo, nunca explode (migração humana).
+    fontes: [
+      ...new Map(
+        eventos.map(
+          (e) =>
+            [
+              e.fonte,
+              { slug: e.fonte, rotulo: INSTANCIAS_NOMES[e.fonte] ?? e.fonte },
+            ] as const,
+        ),
+      ).values(),
+    ].sort((a, b) => porNome(a.rotulo, b.rotulo)),
+    // Nível 2: uma opção por rótulo distinto, ordem de primeira aparição na agenda. Pode
+    // crescer muito (espaço/agente/subsite): quem mostra decide o limite de exibição.
     procedencias: [
       ...new Map(
         eventos.flatMap((e) => {
@@ -748,6 +764,7 @@ export function filtrar(
   const categoriasAtivas = categoriasDoFiltro(filtros);
   return eventos
     .flatMap((evento) => {
+      if (filtros.fonte && evento.fonte !== filtros.fonte) return [];
       if (
         categoriasAtivas.length > 0 &&
         !evento.categorias.some((c) =>
@@ -965,6 +982,12 @@ export function chipsDeFiltros(
       rotulo: rotulos.ingresso[filtros.ingresso] ?? filtros.ingresso,
     });
   }
+  if (filtros.fonte) {
+    chips.push({
+      chave: "fonte",
+      rotulo: INSTANCIAS_NOMES[filtros.fonte] ?? filtros.fonte,
+    });
+  }
   if (filtros.procedencia) {
     chips.push({
       chave: "procedencia",
@@ -1003,6 +1026,7 @@ export function semFiltro(filtros: Filtros, chave: string): Filtros {
     };
   }
   if (chave === "ingresso") return { ...filtros, ingresso: "" };
+  if (chave === "fonte") return { ...filtros, fonte: "" };
   if (chave === "procedencia")
     return { ...filtros, procedencia: "", procedenciaRotulo: "" };
   if (chave === "destaque") return { ...filtros, destaque: false };

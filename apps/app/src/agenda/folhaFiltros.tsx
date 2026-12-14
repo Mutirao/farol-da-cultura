@@ -26,7 +26,9 @@ const PERIODOS = [
   ["embreve", "home.emBreve"],
 ] as const;
 const MAX_DIAS = 14;
-const MAX_CHIPS_MUNICIPIO = 8;
+// Acima disso, "Publicado por" e "Município" escondem o grupo (mesmo risco: procedência
+// de espaço/agente/subsite e município podem multiplicar em dezenas de opções).
+const MAX_CHIPS_FACETA = 8;
 
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   const cores = useCores();
@@ -58,6 +60,7 @@ export function FolhaFiltros({
   aoMudar,
   aoLimpar,
   categorias,
+  fontes,
   procedencias,
   dias,
   municipios,
@@ -72,6 +75,8 @@ export function FolhaFiltros({
   aoMudar: (filtros: Filtros) => void;
   aoLimpar: () => void;
   categorias: string[];
+  /** Instâncias (nível 1, ADR-0010) que existem na agenda, com o slug para filtrar. */
+  fontes: { slug: string; rotulo: string }[];
   /** Rótulos de "Publicado por" que existem na agenda, com o slug para filtrar. */
   procedencias: { slug: string; rotulo: string }[];
   /** Dias (YYYY-MM-DD) com eventos, do mais próximo ao mais distante. */
@@ -148,7 +153,25 @@ export function FolhaFiltros({
           ))}
         </Grupo>
 
-        {procedencias.length > 1 ? (
+        {fontes.length > 1 ? (
+          <Grupo titulo={t("agenda.fonte")}>
+            <Chip
+              rotulo={t("agenda.todaFonte")}
+              selecionado={filtros.fonte === ""}
+              aoPressionar={() => aoMudar({ ...filtros, fonte: "" })}
+            />
+            {fontes.map(({ slug, rotulo }) => (
+              <Chip
+                key={slug}
+                rotulo={rotulo}
+                selecionado={filtros.fonte === slug}
+                aoPressionar={() => aoMudar({ ...filtros, fonte: slug })}
+              />
+            ))}
+          </Grupo>
+        ) : null}
+
+        {procedencias.length > 1 && procedencias.length <= MAX_CHIPS_FACETA ? (
           <Grupo titulo={t("agenda.procedencia")}>
             <Chip
               rotulo={t("agenda.todaProcedencia")}
@@ -238,7 +261,7 @@ export function FolhaFiltros({
           ) : null}
         </Grupo>
 
-        {municipios.length > 1 && municipios.length <= MAX_CHIPS_MUNICIPIO ? (
+        {municipios.length > 1 && municipios.length <= MAX_CHIPS_FACETA ? (
           <Grupo titulo={t("agenda.municipio")}>
             <Chip
               rotulo={t("agenda.todosMunicipios")}

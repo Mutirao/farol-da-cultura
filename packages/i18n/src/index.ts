@@ -83,8 +83,11 @@ export const resources = {
         pago: "Pago",
         municipio: "Município",
         todosMunicipios: "Todos os municípios",
+        fonte: "Fonte",
+        todaFonte: "Todas as fontes",
         procedencia: "Publicado por",
-        todaProcedencia: "Todas as fontes",
+        // Distinto de "fonte" (instância): este é o filtro de quem publicou dentro dela.
+        todaProcedencia: "Todos os publicadores",
         destaque: "Destaque",
         todosDestaque: "Todos os eventos",
         emDestaque: "Destaques",

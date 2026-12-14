@@ -201,6 +201,8 @@ describe("opcoesDeFiltros", () => {
     };
     expect(opcoesDeFiltros([show], AGORA)).toEqual({
       categorias: ["Música", "Teatro"],
+      // Uma única fonte: o filtro de instância não ajuda (a folha só mostra com >1 opção).
+      fontes: [{ slug: "teste", rotulo: "teste" }],
       // Sem procedência e fonte desconhecida: nenhuma opção de "Publicado por".
       procedencias: [],
       dias: ["2030-01-10", "2030-01-11", "2030-01-12"],
@@ -244,8 +246,22 @@ describe("opcoesDeFiltros", () => {
       { slug: "agenda-farol", rotulo: "Agenda Farol" },
       { slug: "rede-das-artes", rotulo: "Rede das Artes (Funarte)" },
     ]);
+    // Fontes: uma por instância distinta, em ordem alfabética pelo nome (nível 1, sempre poucas).
+    expect(
+      opcoesDeFiltros(
+        [
+          { ...show, fonte: "rede-das-artes" },
+          { ...show, fonte: "mapa-cultural-ce", id: 9 },
+        ],
+        AGORA,
+      ).fontes,
+    ).toEqual([
+      { slug: "mapa-cultural-ce", rotulo: "Mapa Cultural do Ceará" },
+      { slug: "rede-das-artes", rotulo: "Rede das Artes (Funarte)" },
+    ]);
     expect(opcoesDeFiltros([], AGORA)).toEqual({
       categorias: [],
+      fontes: [],
       procedencias: [],
       dias: [],
       municipios: [],

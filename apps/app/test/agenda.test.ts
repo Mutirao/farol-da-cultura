@@ -723,6 +723,29 @@ describe("Figma: rótulos de data/hora, chips de filtros e filtros múltiplos", 
     );
   });
 
+  it("filtra por fonte (nível 1) independente da procedência (nível 2)", () => {
+    const ceara = { ...evento, id: 13, fonte: "mapa-cultural-ce" };
+    const funarte = { ...evento, id: 14, fonte: "rede-das-artes" };
+    expect(filtrar([ceara, funarte], filtrosIniciais, AGORA)).toHaveLength(2);
+    expect(
+      filtrar(
+        [ceara, funarte],
+        { ...filtrosIniciais, fonte: "rede-das-artes" },
+        AGORA,
+      ),
+    ).toEqual([funarte]);
+
+    const f = { ...filtrosIniciais, fonte: "rede-das-artes" };
+    expect(chipsDeFiltros(f, rotulos)).toEqual([
+      { chave: "fonte", rotulo: "Rede das Artes (Funarte)" },
+    ]);
+    expect(semFiltro(f, "fonte")).toEqual(filtrosIniciais);
+    // Fonte desconhecida (fora de INSTANCIAS_NOMES) mostra o próprio slug, sem inventar nome.
+    expect(
+      chipsDeFiltros({ ...filtrosIniciais, fonte: "outra" }, rotulos),
+    ).toEqual([{ chave: "fonte", rotulo: "outra" }]);
+  });
+
   it("filtrar, o chip e a folha usam a mesma escolha de procedência", () => {
     const farol = {
       ...evento,
