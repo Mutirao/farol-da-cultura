@@ -71,9 +71,11 @@ export function BarraFiltros({
           flexDirection: "row",
           alignItems: "center",
           gap: spacing["3"],
+          paddingHorizontal: spacing["4"],
         }}
       >
         <CampoBusca
+          sobreAzul
           valor={filtros.busca}
           aoMudar={(busca) => setFiltros((atual) => ({ ...atual, busca }))}
           aoEnviar={aoSubmeterBusca}
@@ -97,10 +99,10 @@ export function BarraFiltros({
             alignItems: "center",
             justifyContent: "center",
             borderRadius: radius["2xl"],
-            backgroundColor: cores.hero,
+            backgroundColor: cores.card,
           }}
         >
-          <Icone nome="filtros" cor={cores.heroForeground} tamanho={24} />
+          <Icone nome="filtros" cor={cores.cardForeground} tamanho={24} />
           {chips.length ? (
             <View
               style={{
@@ -132,11 +134,15 @@ export function BarraFiltros({
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: spacing["2"] }}
+          contentContainerStyle={{
+            gap: spacing["2"],
+            paddingHorizontal: spacing["4"],
+          }}
         >
           {chips.map((chip) => (
             <Chip
               key={chip.chave}
+              variante="sobreAzul"
               rotulo={chip.rotulo}
               rotuloAcessibilidade={t("agenda.removerFiltro", {
                 nome: chip.rotulo,

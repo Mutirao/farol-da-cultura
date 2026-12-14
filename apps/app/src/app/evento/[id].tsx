@@ -63,7 +63,12 @@ import {
   textoEndereco,
 } from "../../agenda/links";
 import { localizacaoConhecida } from "../../agenda/localizacao";
-import { Acao, EstadoAgenda, Paragrafo } from "../../agenda/ui";
+import {
+  Acao,
+  EstadoAgenda,
+  Paragrafo,
+  useBarraDeStatusClara,
+} from "../../agenda/ui";
 
 /** Aviso curto de "copiado": some sozinho e nunca dispara depois de sair da tela. */
 function useAvisoTemporario() {
@@ -384,6 +389,7 @@ function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
 }
 
 export default function DetalheEvento() {
+  useBarraDeStatusClara();
   const { id, src, polo } = useLocalSearchParams<{
     id: string;
     src?: string;
@@ -456,7 +462,7 @@ export default function DetalheEvento() {
                   icone="compartilhar"
                   rotulo={t("detalhe.compartilhar")}
                   aoPressionar={abrirConvite}
-                  cor={cores.foreground}
+                  cor={cores.heroForeground}
                 />
                 <BotaoIcone
                   icone={salvo ? "coracaoCheio" : "coracao"}
@@ -464,7 +470,7 @@ export default function DetalheEvento() {
                     salvo ? t("detalhe.desfavoritar") : t("detalhe.favoritar")
                   }
                   aoPressionar={alternarSalvo}
-                  cor={salvo ? cores.destructive : cores.foreground}
+                  cor={cores.heroForeground}
                   selecionado={salvo}
                 />
               </View>

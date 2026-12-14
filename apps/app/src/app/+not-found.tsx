@@ -4,10 +4,11 @@ import { Stack, useRouter } from "expo-router";
 import { View } from "react-native";
 import { Botao, TituloPagina } from "../agenda/componentes";
 import { useCores } from "../agenda/cores";
-import { Paragrafo } from "../agenda/ui";
+import { Paragrafo, useBarraDeStatusClara } from "../agenda/ui";
 
 /** Endereço que não existe (link antigo ou digitado errado): explica e leva ao início. */
 export default function NaoEncontrada() {
+  useBarraDeStatusClara();
   const cores = useCores();
   const router = useRouter();
   return (

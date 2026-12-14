@@ -29,8 +29,9 @@ export default function Mapa() {
     [eventos, filtros, origem, perto],
   );
   return (
-    <Tela titulo={t("mapa.titulo")}>
-      <View style={{ paddingHorizontal: spacing["4"], gap: spacing["3"] }}>
+    <Tela
+      titulo={t("mapa.titulo")}
+      topo={
         <BarraFiltros
           rotuloVer={
             espacos.length === 1
@@ -38,6 +39,14 @@ export default function Mapa() {
               : t("mapa.verEspacos", { count: espacos.length })
           }
         />
+      }
+    >
+      <View
+        style={{
+          paddingHorizontal: spacing["4"],
+          paddingTop: spacing["3"],
+        }}
+      >
         <AlternarOrdem
           contagem={
             espacos.length === 1

@@ -101,8 +101,9 @@ function AgendaConteudo({ params }: { params: Parametros }) {
   }, [filtros.busca, carregando, erro, eventos.length, visiveis.length]);
 
   return (
-    <Tela titulo={t("agenda.titulo")}>
-      <View style={{ paddingHorizontal: spacing["4"], gap: spacing["3"] }}>
+    <Tela
+      titulo={t("agenda.titulo")}
+      topo={
         <BarraFiltros
           abertaInicialmente={params.filtros === "1"}
           aoSubmeterBusca={Keyboard.dismiss}
@@ -112,6 +113,15 @@ function AgendaConteudo({ params }: { params: Parametros }) {
               : t("agenda.verEventos", { count: visiveis.length })
           }
         />
+      }
+    >
+      <View
+        style={{
+          paddingHorizontal: spacing["4"],
+          paddingTop: spacing["3"],
+          gap: spacing["3"],
+        }}
+      >
         <AlternarOrdem
           contagem={
             visiveis.length === 1

@@ -6,9 +6,15 @@ import { useAgenda } from "../../agenda/AgendaProvider";
 import { Texto, TituloPagina } from "../../agenda/componentes";
 import { COLUNA_MAX } from "../../agenda/layout";
 import { abrirMapa, urlMapa } from "../../agenda/links";
-import { Acao, EstadoAgenda, Paragrafo } from "../../agenda/ui";
+import {
+  Acao,
+  EstadoAgenda,
+  Paragrafo,
+  useBarraDeStatusClara,
+} from "../../agenda/ui";
 
 export default function DetalheEspaco() {
+  useBarraDeStatusClara();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { eventos, carregando } = useAgenda();
   const router = useRouter();

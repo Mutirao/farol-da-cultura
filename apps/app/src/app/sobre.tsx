@@ -5,21 +5,16 @@ import { Stack } from "expo-router";
 import { ScrollView, useColorScheme } from "react-native";
 import { Texto, TituloPagina } from "../agenda/componentes";
 import { COLUNA_MAX } from "../agenda/layout";
+import { useBarraDeStatusClara } from "../agenda/ui";
 
 export default function Sobre() {
+  useBarraDeStatusClara();
   // Fundo e cabeçalho vêm do mesmo modo dos tokens, que têm o contraste testado.
   const cores = colors[useColorScheme() === "dark" ? "dark" : "light"];
   const versao = Constants.expoConfig?.version;
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: t("sobre.titulo"),
-          headerStyle: { backgroundColor: cores.background },
-          headerTintColor: cores.foreground,
-        }}
-      />
+      <Stack.Screen options={{ headerShown: true, title: t("sobre.titulo") }} />
       <TituloPagina titulo={t("sobre.titulo")} />
       <ScrollView
         style={{ backgroundColor: cores.background }}

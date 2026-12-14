@@ -18,6 +18,7 @@ import {
   Texto,
   TituloPagina,
   TituloSecao,
+  Topo,
 } from "../../agenda/componentes";
 import { useCores } from "../../agenda/cores";
 import {
@@ -28,8 +29,6 @@ import {
 } from "../../agenda/dados";
 import { espacoMaisProximo, ordenarPorPerto } from "../../agenda/distancia";
 import { Icone } from "../../agenda/icones";
-import { RESERVA_ABAS_WEB } from "../../agenda/layout";
-import { FaixaGeometrica, LogoFarol } from "../../agenda/marca";
 import {
   CartaoCarrossel,
   CartaoEvento,
@@ -165,127 +164,109 @@ export default function Inicio() {
         testID="inicio-screen"
       >
         <TituloPagina titulo={t("tabs.inicio")} />
-        <View
-          style={{
-            backgroundColor: cores.hero,
-            paddingTop: spacing["2"] + RESERVA_ABAS_WEB,
-            paddingBottom: spacing["4"],
-          }}
+        <Topo
+          titulo={t("tabs.inicio")}
+          marca
+          acao={
+            <BotaoIcone
+              icone="sino"
+              rotulo={t("home.avisosAcao")}
+              aoPressionar={() => router.push("/avisos")}
+              cor={cores.heroForeground}
+              tamanho={26}
+            />
+          }
         >
-          <ColunaCentral style={{ gap: spacing["4"] }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingHorizontal: spacing["4"],
-              }}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("home.localizacaoAcao")}
+            onPress={() => void ativarLocalizacao()}
+            style={{
+              minHeight: ALVO_MINIMO,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing["2"],
+              paddingHorizontal: spacing["4"],
+            }}
+          >
+            <Icone nome="local" cor={cores.sun} tamanho={24} />
+            <Texto
+              papel="bloco"
+              tom="sobre"
+              peso="400"
+              numberOfLines={1}
+              style={{ flexShrink: 1 }}
             >
-              <LogoFarol
-                variante="claro"
-                largura={112}
-                rotulo={t("sobre.nome")}
-              />
-              <BotaoIcone
-                icone="sino"
-                rotulo={t("home.avisosAcao")}
-                aoPressionar={() => router.push("/avisos")}
-                cor={cores.heroForeground}
-                tamanho={26}
-              />
-            </View>
+              {origem ? (
+                lugar ? (
+                  <>
+                    {`${t("home.pertoDe")} `}
+                    <Texto papel="bloco" tom="sobre" peso="800">
+                      {lugar.nome}
+                    </Texto>
+                  </>
+                ) : (
+                  t("home.pertoDeVoce")
+                )
+              ) : (
+                t("home.ativarLocalizacao")
+              )}
+            </Texto>
+            <Icone nome="baixo" cor={cores.heroForeground} tamanho={18} />
+          </Pressable>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing["3"],
+              paddingHorizontal: spacing["4"],
+            }}
+          >
+            <CampoBusca
+              sobreAzul
+              valor={busca}
+              aoMudar={setBusca}
+              aoEnviar={() =>
+                abrirAgenda(busca.trim() ? { busca: busca.trim() } : {})
+              }
+              placeholder={t("home.buscarPlaceholder")}
+              rotulo={t("agenda.busca")}
+            />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t("home.localizacaoAcao")}
-              onPress={() => void ativarLocalizacao()}
+              accessibilityLabel={t("home.filtrosAcao")}
+              onPress={() => abrirAgenda({ filtros: "1" })}
               style={{
-                minHeight: ALVO_MINIMO,
-                flexDirection: "row",
+                width: control.md,
+                height: control.md,
                 alignItems: "center",
-                gap: spacing["2"],
-                paddingHorizontal: spacing["4"],
+                justifyContent: "center",
+                borderRadius: radius["2xl"],
+                backgroundColor: cores.card,
               }}
             >
-              <Icone nome="local" cor={cores.sun} tamanho={24} />
-              <Texto
-                papel="bloco"
-                tom="sobre"
-                peso="400"
-                numberOfLines={1}
-                style={{ flexShrink: 1 }}
-              >
-                {origem ? (
-                  lugar ? (
-                    <>
-                      {`${t("home.pertoDe")} `}
-                      <Texto papel="bloco" tom="sobre" peso="800">
-                        {lugar.nome}
-                      </Texto>
-                    </>
-                  ) : (
-                    t("home.pertoDeVoce")
-                  )
-                ) : (
-                  t("home.ativarLocalizacao")
-                )}
-              </Texto>
-              <Icone nome="baixo" cor={cores.heroForeground} tamanho={18} />
+              <Icone nome="filtros" cor={cores.cardForeground} tamanho={24} />
             </Pressable>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing["3"],
-                paddingHorizontal: spacing["4"],
-              }}
-            >
-              <CampoBusca
-                sobreAzul
-                valor={busca}
-                aoMudar={setBusca}
-                aoEnviar={() =>
-                  abrirAgenda(busca.trim() ? { busca: busca.trim() } : {})
-                }
-                placeholder={t("home.buscarPlaceholder")}
-                rotulo={t("agenda.busca")}
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              gap: spacing["2"],
+              paddingHorizontal: spacing["4"],
+            }}
+          >
+            {atalhos.map((atalho) => (
+              <Chip
+                key={atalho.chave}
+                rotulo={atalho.rotulo}
+                aoPressionar={atalho.aoPressionar}
+                variante={atalho.destaque ? "destaque" : "sobreAzul"}
               />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("home.filtrosAcao")}
-                onPress={() => abrirAgenda({ filtros: "1" })}
-                style={{
-                  width: control.md,
-                  height: control.md,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: radius["2xl"],
-                  backgroundColor: cores.card,
-                }}
-              >
-                <Icone nome="filtros" cor={cores.cardForeground} tamanho={24} />
-              </Pressable>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{
-                gap: spacing["2"],
-                paddingHorizontal: spacing["4"],
-              }}
-            >
-              {atalhos.map((atalho) => (
-                <Chip
-                  key={atalho.chave}
-                  rotulo={atalho.rotulo}
-                  aoPressionar={atalho.aoPressionar}
-                  variante={atalho.destaque ? "destaque" : "sobreAzul"}
-                />
-              ))}
-            </ScrollView>
-          </ColunaCentral>
-        </View>
-        <FaixaGeometrica largura={width} />
+            ))}
+          </ScrollView>
+        </Topo>
         <ColunaCentral>
           <EstadoAgenda />
 

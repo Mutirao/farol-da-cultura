@@ -2,7 +2,8 @@ import { t } from "@farol/i18n";
 import { radius, spacing } from "@farol/tokens/native";
 import { Button, Collection, NativeUIProvider } from "@farol/ui-native";
 import { Image } from "expo-image";
-import { Link } from "expo-router";
+import { Link, useFocusEffect } from "expo-router";
+import { setStatusBarStyle } from "expo-status-bar";
 import { type ReactNode, useCallback } from "react";
 import {
   ActivityIndicator,
@@ -27,6 +28,7 @@ import {
   ColunaCentral,
   Texto,
   TituloPagina,
+  Topo,
 } from "./componentes";
 import { useCores } from "./cores";
 import {
@@ -43,44 +45,46 @@ import {
   distanciaEvento,
   formatarDistancia,
 } from "./distancia";
-import { COLUNA_MAX, RESERVA_ABAS_WEB } from "./layout";
+import { COLUNA_MAX } from "./layout";
 import { compartilharMensagem } from "./links";
 
 export { useCores } from "./cores";
 
+/** Mantém a barra de status clara enquanto o topo azul está em foco. */
+export function useBarraDeStatusClara() {
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle("light");
+      return () => setStatusBarStyle("auto");
+    }, []),
+  );
+}
+
 export function Tela({
   titulo,
   descricao,
+  topo,
   children,
 }: {
   titulo: string;
   descricao?: string;
+  /** Ferramentas da página dentro do topo azul (busca, filtros). */
+  topo?: ReactNode;
   children: ReactNode;
 }) {
   const cores = useCores();
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
-      style={{
-        flex: 1,
-        paddingTop: RESERVA_ABAS_WEB,
-        backgroundColor: cores.background,
-      }}
+      style={{ flex: 1, backgroundColor: cores.hero }}
     >
       <TituloPagina titulo={titulo} />
-      <ColunaCentral style={{ flex: 1 }}>
-        <View style={{ padding: spacing["4"], gap: spacing["2"] }}>
-          <Texto papel="display" tom="tinta" accessibilityRole="header">
-            {titulo}
-          </Texto>
-          {descricao ? (
-            <Texto papel="apoio" tom="apoio">
-              {descricao}
-            </Texto>
-          ) : null}
-        </View>
-        {children}
-      </ColunaCentral>
+      <Topo titulo={titulo} descricao={descricao}>
+        {topo}
+      </Topo>
+      <View style={{ flex: 1, backgroundColor: cores.background }}>
+        <ColunaCentral style={{ flex: 1 }}>{children}</ColunaCentral>
+      </View>
     </SafeAreaView>
   );
 }

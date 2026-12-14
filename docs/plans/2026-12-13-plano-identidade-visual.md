@@ -74,6 +74,22 @@ Alturas de controle, três: **40** (chip), **52** (campo, botão md, botão de �
 
 A faixa geométrica é o único ornamento do app: aparece **uma vez por tela**, na costura entre o cabeçalho azul e o conteúdo. Fora dela, nenhuma forma decorativa — os círculos existem só no splash, porque lá são a marca. Se uma tela precisa de textura para não parecer vazia, o problema é a hierarquia, não a falta de enfeite.
 
+### 2.6 Topo — o mesmo esqueleto em toda página
+
+Toda tela começa igual: superfície `hero`, barra com a identidade à esquerda e a ação à
+direita, as ferramentas da página abaixo e a faixa fechando a costura com o conteúdo.
+
+- **Raiz (`Início`):** a identidade na barra é a logo horizontal clara; ferramentas =
+  localização, busca e atalhos.
+- **Abas (`Agenda`, `Mapa`, `Favoritos`, `Perfil`):** a identidade é o título da página em
+  `display` branco. `Agenda` e `Mapa` levam busca e filtro para dentro do topo (mesmo campo
+  branco, mesmo botão branco, chip ativo branco); `Favoritos` leva a descrição.
+- **Detalhe (`Evento`, `Espaço`, `Avisos`, `Sobre`, endereço inexistente):** barra nativa
+  azul, título branco e voltar; **sem faixa** — a faixa marca as páginas entre as quais se
+  navega, não as que se abriram.
+- Nada de título solto no conteúdo nem barra branca; a barra de status fica clara em toda
+  tela com topo azul.
+
 ## 3. Fases
 
 Cada fase é um PR. Critério sempre medido, nunca "ficou melhor".
@@ -197,6 +213,11 @@ Desvios do plano, com motivo:
   disparam o aviso de i18n sem ganho de conferência.
 - **`+not-found` e `splash` migraram junto com P2** em vez de esperar o último PR: eram os
   últimos `Pressable` de CTA fora da primitiva.
+
+**2º lote (mesmo dia): topo unificado.** `Topo` em `componentes.tsx` (barra + identidade +
+ferramentas + faixa) passou a ser o começo de toda tela — `Início` com a logo, as demais abas
+com o título, detalhes com a barra nativa azul (§2.6). A busca e os filtros da `Agenda` e do
+`Mapa` subiram para o topo; o chip ativo virou branco sobre o azul; `Perfil` ganhou título.
 
 ## 9. Alternativa rejeitada
 

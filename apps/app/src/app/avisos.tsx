@@ -7,9 +7,10 @@ import { Texto, TituloPagina } from "../agenda/componentes";
 import { formatarData } from "../agenda/dados";
 import { type AvisoPublico, buscarAvisosPublicos } from "../agenda/interacoes";
 import { COLUNA_MAX } from "../agenda/layout";
-import { Acao, Paragrafo, useCores } from "../agenda/ui";
+import { Acao, Paragrafo, useBarraDeStatusClara, useCores } from "../agenda/ui";
 
 export default function Avisos() {
+  useBarraDeStatusClara();
   const cores = useCores();
   const router = useRouter();
   const [avisos, setAvisos] = useState<AvisoPublico[]>([]);

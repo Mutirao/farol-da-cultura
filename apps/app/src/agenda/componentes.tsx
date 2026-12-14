@@ -23,8 +23,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCores } from "./cores";
 import { Icone, type NomeIcone } from "./icones";
-import { COLUNA_MAX } from "./layout";
+import { COLUNA_MAX, RESERVA_ABAS_WEB } from "./layout";
 import { abrirPagina } from "./links";
+import { FaixaGeometrica, LogoFarol } from "./marca";
 import {
   URL_GOOGLE_PLAY,
   URL_PRIVACIDADE,
@@ -82,6 +83,75 @@ export function Texto({
     >
       {children}
     </Text>
+  );
+}
+
+/**
+ * Topo de página: barra azul com a marca (raiz) ou o título, ação à direita,
+ * o que a página tem de ferramenta (busca, filtros, localização) e a faixa.
+ * O mesmo esqueleto nas quatro abas.
+ */
+export function Topo({
+  titulo,
+  descricao,
+  marca = false,
+  acao,
+  children,
+}: {
+  titulo: string;
+  descricao?: string;
+  /** Raiz mostra a logo; as demais abas mostram o título da página. */
+  marca?: boolean;
+  acao?: ReactNode;
+  /** Ferramentas da página, abaixo do título. */
+  children?: ReactNode;
+}) {
+  const cores = useCores();
+  const { width } = useWindowDimensions();
+  return (
+    <View style={{ backgroundColor: cores.hero }}>
+      <ColunaCentral
+        style={{
+          paddingTop: RESERVA_ABAS_WEB + spacing["2"],
+          paddingBottom: spacing["4"],
+          gap: spacing["4"],
+        }}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: spacing["3"],
+            minHeight: ALVO_MINIMO,
+            paddingHorizontal: spacing["4"],
+          }}
+        >
+          <View style={{ flex: 1, gap: spacing["1"] }}>
+            {marca ? (
+              <LogoFarol
+                variante="claro"
+                largura={112}
+                rotulo={t("sobre.nome")}
+              />
+            ) : (
+              <Texto papel="display" tom="sobre" accessibilityRole="header">
+                {titulo}
+              </Texto>
+            )}
+            {descricao ? (
+              <Texto papel="apoio" tom="sobre">
+                {descricao}
+              </Texto>
+            ) : null}
+          </View>
+          {acao}
+        </View>
+        {children ? (
+          <View style={{ gap: spacing["4"] }}>{children}</View>
+        ) : null}
+      </ColunaCentral>
+      <FaixaGeometrica largura={width} />
+    </View>
   );
 }
 
@@ -253,21 +323,30 @@ export function Chip({
 }) {
   const cores = useCores();
   const preenchido = variante === "conteudo" && (selecionado || !!aoRemover);
+  // No cabeçalho azul, o chip ativo também é preenchido: branco sobre o azul.
+  const sobreAzulAtivo =
+    variante === "sobreAzul" && (selecionado || !!aoRemover);
   const fundo =
     variante === "destaque"
       ? cores.sun
-      : preenchido
-        ? cores.hero
-        : "transparent";
+      : sobreAzulAtivo
+        ? cores.card
+        : preenchido
+          ? cores.hero
+          : "transparent";
   const texto =
     variante === "destaque"
       ? cores.sunForeground
-      : variante === "sobreAzul" || preenchido
-        ? cores.heroForeground
-        : cores.foreground;
+      : sobreAzulAtivo
+        ? cores.cardForeground
+        : variante === "sobreAzul" || preenchido
+          ? cores.heroForeground
+          : cores.foreground;
   const borda =
     variante === "sobreAzul"
-      ? cores.heroForeground
+      ? sobreAzulAtivo
+        ? cores.card
+        : cores.heroForeground
       : variante === "destaque" || preenchido
         ? fundo
         : cores.input;
