@@ -8,6 +8,8 @@
 - Nenhum `supabase db push` nesta fase — permissão negada explicitamente em `.claude/settings.json`, inclusive via `npx`/`pnpm exec`/`pnpm dlx`.
 - `service_role` nunca no cliente; MCP `supabase-dev` é `read_only=true` com `project_ref` vindo de variável de ambiente, nunca hardcoded.
 
+- Leitura pública em JSON-LD (ADR-0013, `docs/contrato-schema-org-v1.md`): `agenda_{eventos,espacos,categorias}_jsonld` são `security invoker` (a RLS decide); os normalizadores moram em `jsonld.*`, schema que o PostgREST não expõe e o `anon` só usa por `grant` explícito. O pin do vocabulário schema.org está em `tests/020_contrato_jsonld.test.sql` e se confere com `node scripts/contrato/verificar-vocabulario.ts`.
+
 <!-- omh:agent-instructions:begin -->
 - Migração nova: `migrations/AAAAMMDD000N00_nome_em_snake.sql` (sequência por dia, ex. `20261212000100_agenda_atualizada_em.sql`); teste pgTAP no próximo `tests/NNN_nome.test.sql`, entre `begin;`/`select plan(n);` e `rollback`.
 - `migrations/20261117000100_raspagem_baseline.sql` é gerada por `scripts/migracao/gerar-baseline.ts` a partir do checkout legado `raspagem-farol`; não edite à mão. O teste `scripts/migracao/test/baseline.test.ts` é pulado sem esse checkout.
