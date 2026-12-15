@@ -56,7 +56,7 @@ sufixo `_v2`; a v1 fica enquanto houver binário de loja que a use.
   ausência vale `EventScheduled` para os consumidores do schema.org.
 - Subtipo de `Place`, hierarquia de espaços, `libras`/`audiodescricao`, `site`, `cep`,
   `uf` e categorias curadas: exigem colunas novas e mexem em `importar_agenda`, a função
-  mais sensível do banco (já redefinida em cinco migrações). Ficam para uma etapa própria,
+  mais sensível do banco (já definida ou redefinida em sete migrações). Ficam para uma etapa própria,
   sob gate, uma migração por vez.
 
 **D6. Propriedade sem equivalente no vocabulário leva prefixo `farol:`**
