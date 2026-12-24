@@ -2,9 +2,16 @@ import { resolve } from "node:path";
 import postgres from "postgres";
 
 export interface AdminApi {
+  /** Lança ContaPreexistenteRecusada se há conta com o e-mail, mas ela não serve ao vínculo. */
   buscarPorEmail(email: string): Promise<string | null>;
   criar(email: string): Promise<string>;
 }
+
+export class ContaPreexistenteRecusada extends Error {}
+
+// Gravada em app_metadata, que só a service role escreve. Não serve user_metadata, que a
+// própria pessoa edita, nem "ter senha": o Auth sorteia uma até para as contas criadas aqui.
+const PROCEDENCIA = "provisionamento-legado";
 
 export interface UsuarioLegado {
   id: number;
@@ -75,7 +82,13 @@ export async function provisionarCurador(
     return { status: "replay", authUserId: existente, userId: legado.id };
   }
 
-  const authId = await admin.buscarPorEmail(alvo);
+  let authId: string | null;
+  try {
+    authId = await admin.buscarPorEmail(alvo);
+  } catch (e) {
+    if (!(e instanceof ContaPreexistenteRecusada)) throw e;
+    return { status: "conflito", motivo: e.message };
+  }
   if (authId) {
     const dono = await banco.vinculoPorAuth(authId);
     if (dono !== null && dono !== legado.id) {
@@ -237,13 +250,35 @@ export function adminViaApi(
           throw new Error(`admin_listar_usuarios_http_${resposta.status}`);
         }
         const corpo = (await resposta.json()) as {
-          users?: { id: string; email?: string }[];
+          users?: {
+            id: string;
+            email?: string;
+            email_confirmed_at?: string | null;
+            app_metadata?: { proveniencia?: unknown };
+          }[];
         };
         const usuarios = corpo.users ?? [];
         const achado = usuarios.find(
           (u) => u.email !== undefined && normalizarEmail(u.email) === email,
         );
-        if (achado) return achado.id;
+        if (achado) {
+          // Qualquer pessoa pode ter cadastrado este e-mail antes, com senha dela. E-mail
+          // confirmado não basta: com "Confirm email" desligado o Auth confirma sozinho, e
+          // com ele ligado a curadora pode abrir o link do cadastro de outra pessoa.
+          const problema = !achado.email_confirmed_at
+            ? "com e-mail não confirmado"
+            : achado.app_metadata?.proveniencia !== PROCEDENCIA
+              ? "que não foi criada por este script"
+              : null;
+          if (problema) {
+            throw new ContaPreexistenteRecusada(
+              `já existe a conta Auth ${achado.id} para ${email}, ${problema}; ` +
+                "outra pessoa pode ter a senha ou uma sessão dela. Nada foi vinculado: " +
+                "confira a conta, remova-a do Auth e rode de novo",
+            );
+          }
+          return achado.id;
+        }
         if (usuarios.length < 1000) return null;
       }
       throw new Error("admin_listar_usuarios_limite_de_paginas");
@@ -258,7 +293,7 @@ export function adminViaApi(
         body: JSON.stringify({
           email,
           email_confirm: true,
-          user_metadata: { proveniencia: "provisionamento-legado" },
+          app_metadata: { proveniencia: PROCEDENCIA },
         }),
       });
       if (!resposta.ok) {

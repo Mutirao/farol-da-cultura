@@ -9,6 +9,7 @@
 //
 // Os casos rodam com "Confirm email" ligado e desligado: desligado, só o gatilho de
 // 20261224000200_curador_por_oidc.sql separa o e-mail não verificado da conta da curadora.
+// O pré-cadastro com o e-mail de uma futura curadora é barrado em provisionar-curador.ts.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -221,6 +222,153 @@ async function pedirCodigo(
   throw new Error("o e-mail chegou sem o código em todas as tentativas");
 }
 
+const chamarAuth = (
+  url: string,
+  chave: string,
+  method: string,
+  corpo?: object,
+) =>
+  fetch(url, {
+    method,
+    redirect: "manual",
+    headers: {
+      apikey: chave,
+      authorization: `Bearer ${chave}`,
+      "content-type": "application/json",
+    },
+    ...(corpo ? { body: JSON.stringify(corpo) } : {}),
+  });
+
+/** current_curator() visto por quem tem este token. */
+async function curadorDoToken(token: string): Promise<unknown> {
+  const r = await fetch(`${API}/rest/v1/rpc/current_curator`, {
+    method: "POST",
+    headers: { apikey: amb.anon, authorization: `Bearer ${token}` },
+  });
+  assert.equal(r.status, 200);
+  return r.json();
+}
+
+/** A pessoa dona do e-mail abre o link que o cadastro de outra pessoa gerou. */
+async function abrirLinkDoCadastro(email: string) {
+  let link = "";
+  await esperar("o e-mail do cadastro", async () => {
+    const caixa = (await (
+      await fetch(
+        `${CORREIO}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
+      )
+    ).json()) as { messages: { ID: string }[] };
+    if (!caixa.messages[0]) return false;
+    const { HTML } = (await (
+      await fetch(`${CORREIO}/api/v1/message/${caixa.messages[0].ID}`)
+    ).json()) as { HTML: string };
+    link = /href="([^"]*\/verify[^"]*)"/.exec(HTML)?.[1] ?? "";
+    return link !== "";
+  });
+  const r = await fetch(link.replaceAll("&amp;", "&"), { redirect: "manual" });
+  assert.match(r.headers.get("location") ?? "", /access_token=/);
+}
+
+/**
+ * Alguém se cadastra, com senha, usando o e-mail de quem ainda vai ser curadora. Em nenhum
+ * momento a senha ou a sessão dessa pessoa pode virar acesso de curadora.
+ */
+async function casoPreCadastro(
+  modo: string,
+  auth: string,
+  conta: Conta,
+  abreLink: boolean,
+) {
+  const { email } = conta;
+  const password = "senha-de-quem-se-cadastrou-antes";
+  await fetch(`${CORREIO}/api/v1/messages`, { method: "DELETE" });
+  const cadastro = await chamarAuth(`${auth}/signup`, amb.anon, "POST", {
+    email,
+    password,
+    data: { proveniencia: "provisionamento-legado" }, // tentativa de se passar pelo script
+  });
+  assert.equal(cadastro.status, 200, "o cadastro com senha está aberto");
+  const sessao = (await cadastro.json()) as { access_token?: string };
+  if (abreLink) await abrirLinkDoCadastro(email);
+  const [previa] = await sql<{ id: string; confirmado: boolean }[]>`
+    select id, email_confirmed_at is not null as confirmado
+    from auth.users where email = ${email}`;
+  assert.ok(previa);
+  assert.equal(previa.confirmado, abreLink || auth === AUTH_SEM_CONFIRMACAO);
+
+  const entrarComSenha = async () => {
+    const r = await chamarAuth(
+      `${auth}/token?grant_type=password`,
+      amb.anon,
+      "POST",
+      { email, password },
+    );
+    return ((await r.json()) as { access_token?: string }).access_token;
+  };
+  const preCadastroSemAcesso = async (quando: string) => {
+    for (const token of [sessao.access_token, await entrarComSenha()]) {
+      if (!token) continue;
+      assert.equal(
+        await curadorDoToken(token),
+        null,
+        `${quando}: quem se cadastrou antes virou curadora`,
+      );
+    }
+  };
+
+  await sql`insert into public.users (email, is_active, role)
+            values (${email}, true, 'curator')`;
+  const provisionar = () =>
+    provisionarCurador(email, {
+      banco: bancoCuradoria(sql),
+      admin: adminViaApi(API, amb.servico),
+    });
+  const recusado = async (quando: string, motivo: RegExp) => {
+    const r = await provisionar();
+    await preCadastroSemAcesso(quando);
+    assert.equal(r.status, "conflito", `${quando}: ${JSON.stringify(r)}`);
+    assert.match(r.status === "conflito" ? r.motivo : "", motivo);
+  };
+  await recusado(
+    "provisionamento",
+    previa.confirmado ? /não foi criada por este script/ : /não confirmado/,
+  );
+
+  // A dona do e-mail entra pela Conta da Rede sem o vínculo: é recusada, e a conta que o
+  // Auth confirmou nesse login continua não servindo ao provisionamento.
+  {
+    const { cliente, painel } = abrirPainel(auth);
+    const volta = await irAoDex(cliente, auth, conta);
+    await assert.rejects(abrirCuradoria(painel, volta));
+    await recusado("depois da Conta da Rede", /não foi criada por este script/);
+  }
+
+  // O que a mensagem manda fazer: remover a conta e provisionar de novo.
+  const contas = await sql<{ id: string }[]>`
+    select id from auth.users where email = ${email}`;
+  for (const { id } of contas) {
+    const r = await chamarAuth(
+      `${AUTH_PADRAO}/admin/users/${id}`,
+      amb.servico,
+      "DELETE",
+    );
+    assert.equal(r.status, 200);
+  }
+  const r = await provisionar();
+  assert.ok(r.status === "vinculado" && r.criado, JSON.stringify(r));
+  const { cliente, painel } = abrirPainel(auth);
+  await abrirCuradoria(painel, await irAoDex(cliente, auth, conta));
+  assert.equal((await cliente.auth.getUser()).data.user?.id, r.authUserId);
+  assert.equal(await entrarComSenha(), undefined, "a senha antiga ainda entra");
+  await preCadastroSemAcesso("depois de provisionar de novo");
+
+  await sql`delete from auth.users where id = ${r.authUserId}`;
+  await sql`delete from public.users where id = ${r.userId}`;
+  console.log(
+    `[ok] ${modo}: quem se cadastrou antes com o e-mail da futura curadora não vira curadora`,
+  );
+}
+
 async function rodar() {
   const curadora = await criarCuradora(contas.curadora.email);
   const alvo = await criarCuradora(contas.naoVerificada.email);
@@ -303,6 +451,22 @@ async function rodar() {
   );
   assert.equal((await cliente.auth.getUser()).data.user?.id, alvo);
   console.log("[ok] depois de verificar o e-mail, ela entra na própria conta");
+
+  await amb.marcarVerificado("naoVerificada2");
+  const futura = contas.naoVerificada2;
+  await casoPreCadastro(
+    "Confirm email desligado",
+    AUTH_SEM_CONFIRMACAO,
+    futura,
+    false,
+  );
+  await casoPreCadastro("Confirm email ligado", AUTH_PADRAO, futura, false);
+  await casoPreCadastro(
+    "Confirm email ligado, link do cadastro aberto pela dona do e-mail",
+    AUTH_PADRAO,
+    futura,
+    true,
+  );
 }
 
 try {
