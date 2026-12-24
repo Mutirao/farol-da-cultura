@@ -107,7 +107,7 @@ O script recusa banco e Auth remotos. Até existir um caminho automatizado, uma 
 
 ## 3. Painel
 
-O botão só aparece se o build tiver `VITE_LOGIN_CONTA_REDE=true`. Hoje `deploy/Dockerfile` e `.github/workflows/imagem-web.yml` não repassam essa variável, então **a imagem de produção sai sem o botão**. Ligar exige acrescentar o `ARG` nos dois arquivos, depois dos passos 1 e 2.
+O botão só aparece se o build tiver `VITE_LOGIN_CONTA_REDE=true`. O `deploy/Dockerfile` já declara e repassa essa variável (padrão desligado), mas `.github/workflows/imagem-web.yml` ainda não a passa, então **a imagem de produção sai sem o botão**. Ligar exige acrescentar o `build-arg` no workflow, depois dos passos 1 e 2.
 
 ## Voltar atrás
 
