@@ -88,6 +88,24 @@ localização negada mantém a ordem por data; sem `navigator.share` o botão
 Compartilhar não faz nada e `Alert.alert` não mostra aviso (no-op no
 react-native-web), assim como o aviso de falha de leitura/gravação dos favoritos.
 
+### Organização do kit (`EXPO_PUBLIC_ORG`)
+
+Sem a variável, vazia ou `farol`, o build é o do Farol. Com `rede`, a agenda é o recorte da Rede
+(ADR-0015) e a marca é a dela. Slug sem marca cadastrada faz o build falhar.
+
+```sh
+EXPO_PUBLIC_ORG=rede npx expo export --platform web
+```
+
+- Cores e nome: `packages/tokens/src/org.ts`. Textos: `packages/i18n`.
+- HTML inicial, prévia de link e manifest: `public-rede/`, escolhida por `app.config.ts`. Mudança
+  de estrutura em `public/index.html` vale também para `public-rede/index.html`; `org.test.ts`
+  falha se divergirem.
+- **Pendente de arte da Rede:** ainda são os do Farol o ícone e a splash nativos (`assets/images`)
+  e, em `public-rede/`, `favicon.ico`, `apple-touch-icon.png` e `icon-*.png`. A `og-image.png` da
+  Rede é provisória, só com o nome em texto.
+- `pnpm web:publicar` recusa outra organização: ele publica o site do Farol.
+
 ## Variantes e EAS
 
 | APP_VARIANT                | Android package / iOS bundleIdentifier | Perfil EAS                       |

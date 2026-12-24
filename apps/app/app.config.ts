@@ -26,6 +26,9 @@ const slugOrg = process.env.EXPO_PUBLIC_ORG || "farol";
 if (slugOrg !== "farol" && !Object.hasOwn(organizacoes, slugOrg))
   throw new Error(`EXPO_PUBLIC_ORG sem marca cadastrada: ${slugOrg}`);
 const org = organizacoes[slugOrg];
+// HTML inicial, prévia de link e manifest não passam pelo Metro: o Expo os copia desta pasta.
+// O config é lido antes da cópia, então qualquer `expo export`/`expo start` pega a pasta certa.
+if (org) process.env.EXPO_PUBLIC_FOLDER = `public-${slugOrg}`;
 // Identificador próprio: o app de outra organização nunca se instala por cima do Farol.
 const selected = org
   ? {
@@ -64,7 +67,8 @@ const config: ExpoConfig = {
   platforms: ["ios", "android", "web"],
   // SPA: um index.html servido com fallback, como o painel. A agenda é buscada
   // no cliente e /evento/[id] é dinâmico; pré-renderizar (static) não traria dados.
-  // O HTML (título, idioma, descrição, ícones e tags de compartilhamento) vem de public/index.html.
+  // O HTML (título, idioma, descrição, ícones e tags de compartilhamento) vem de public/index.html
+  // (public-<org>/index.html no build de outra organização).
   web: { output: "single", favicon: "./assets/images/favicon.png" },
   orientation: "portrait",
   icon: "./assets/images/icon.png",

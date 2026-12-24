@@ -108,8 +108,12 @@ export function Acao({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const cores = useCores();
   return (
-    <NativeUIProvider matchContents={{ vertical: true }}>
+    <NativeUIProvider
+      seedColor={cores.brandLink}
+      matchContents={{ vertical: true }}
+    >
       <Button
         accessibilityLabel={label}
         label={label}
@@ -191,7 +195,7 @@ export function ListaEventos({
     );
   return (
     <View style={{ flex: 1, backgroundColor: cores.background }}>
-      <NativeUIProvider>
+      <NativeUIProvider seedColor={cores.brandLink}>
         <Collection
           data={eventos}
           keyExtractor={chave}

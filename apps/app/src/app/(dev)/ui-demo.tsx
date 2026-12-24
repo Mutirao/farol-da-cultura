@@ -8,6 +8,7 @@ import {
 import Constants from "expo-constants";
 import { Redirect } from "expo-router";
 import { useState } from "react";
+import { useCores } from "../../agenda/cores";
 
 const labels = {
   section: "Componentes nativos",
@@ -34,10 +35,11 @@ export default function DemoRoute() {
 }
 
 function DemoContent() {
+  const { brandLink } = useCores();
   const [enabled, setEnabled] = useState(false);
   const [presented, setPresented] = useState(false);
   return (
-    <NativeUIProvider>
+    <NativeUIProvider seedColor={brandLink}>
       <ListSection accessibilityLabel={labels.section}>
         <Toggle
           accessibilityLabel={labels.toggle}
@@ -54,7 +56,7 @@ function DemoContent() {
           isPresented={presented}
           onDismiss={() => setPresented(false)}
         >
-          <NativeUIProvider matchContents>
+          <NativeUIProvider seedColor={brandLink} matchContents>
             <Button
               accessibilityLabel={labels.close}
               label={labels.close}

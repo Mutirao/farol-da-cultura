@@ -21,8 +21,8 @@ BottomSheet universal aceita conteúdo React Native).
 ## Composição e tint
 
 Envolva os controles em `NativeUIProvider`, uma ponte `Host` universal. Seu
-`seedColor` vem de `colors[light|dark].brandLink` (azul da marca) de `@farol/tokens/native`, export
-que resolve exatamente `packages/tokens/dist/native.ts`. No iOS propaga tint;
+`seedColor` é obrigatório e vem de quem usa: no app, `useCores().brandLink`, a cor da
+organização do build (azul no Farol, verde na Rede). No iOS propaga tint;
 no Android gera a paleta Material 3. Não há cores literais nos wrappers.
 `ListSection` contém seu próprio FieldGroup rolável; não o coloque em outro
 FieldGroup. Conteúdo React Native do Sheet não herda tint: crie outro

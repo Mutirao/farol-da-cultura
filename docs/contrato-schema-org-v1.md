@@ -225,6 +225,12 @@ da agenda que é dela. O recorte fica em `public.organizacoes`. Leitura é públ
 migração ou `service_role`. As organizações reais (`farol`, `rede`…) entram por outra migração
 (T6).
 
+**`farol` é a agenda inteira.** O app trata `EXPO_PUBLIC_ORG` ausente, vazia ou `farol` como a
+agenda inteira e não lê a tabela. Para `p_org=farol` dar o mesmo resultado, a T6 cadastra `farol`
+em `public.organizacoes` com as três instâncias oficiais (`mapa-cultural-ce`, `rede-das-artes` e
+`mapas-tec-br`) em `instancias`, sem município e sem procedência. Até lá a linha não existe e `p_org=farol` responde `22023`. Instância oficial nova
+entra também nessa linha; senão o app mostra os eventos dela e o contrato não.
+
 | Coluna         | Tipo     | Casa com                                                  |
 | -------------- | -------- | --------------------------------------------------------- |
 | `id`           | `text`   | slug pedido em `p_org` (`^[a-z0-9][a-z0-9-]{1,62}$`)      |

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { colors, palette } from "@farol/tokens/native";
 import { marcas } from "@farol/tokens/org";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +13,16 @@ import { avisoNoRecorte, orgDoAmbiente } from "../src/org/recorte";
 vi.mock("expo-localization", () => ({
   getLocales: () => [{ languageTag: "pt-BR" }],
 }));
+
+// Telas e provider reais; só a ponte nativa e a navegação são falsas.
+const esquema = vi.hoisted(() => ({ atual: "light" }));
+vi.mock("react-native", () => ({ useColorScheme: () => esquema.atual }));
+vi.mock("../../../packages/ui-native/node_modules/@expo/ui", () => ({
+  Host: "Host",
+}));
+vi.mock("expo-router", () => ({ useRouter: () => ({}) }));
+vi.mock("../src/agenda/links", () => ({ abrirPagina: () => {} }));
+vi.mock("../src/agenda/ui", () => ({ Tela: "Tela" }));
 
 const signal = new AbortController().signal;
 const URL_SB = "http://localhost:54321";
@@ -129,10 +140,27 @@ async function comOrg(org: string | undefined) {
   };
 }
 
+/** Cores que chegam à tela: a das telas e a dos botões nativos do Perfil. */
+async function coresNaTela(modo: "light" | "dark") {
+  esquema.atual = modo;
+  const { useCores: lerCores } = await import("../src/agenda/cores");
+  const { default: Perfil } = await import("../src/app/(tabs)/conta");
+  const provider = Perfil().props.children;
+  return {
+    tela: lerCores(),
+    botoes: provider.type(provider.props).props.seedColor,
+  };
+}
+
+const pastaWeb = (pasta: string) => new URL(`../${pasta}/`, import.meta.url);
+const lerWeb = (pasta: string, arquivo: string) =>
+  readFileSync(new URL(arquivo, pastaWeb(pasta)), "utf8");
+
 beforeEach(() => {
   vi.stubEnv("EXPO_PUBLIC_ORG", undefined);
   vi.stubEnv("APP_VARIANT", "production");
   vi.stubEnv("EXPO_PUBLIC_WEB_URL", undefined);
+  vi.stubEnv("EXPO_PUBLIC_FOLDER", undefined);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -179,6 +207,59 @@ describe("org=rede", () => {
     const textos = i18n.default.getResourceBundle("pt-BR", "translation");
     expect(JSON.stringify(textos)).not.toMatch(/Farol/);
   });
+
+  it.each(["light", "dark"] as const)(
+    "telas e botões nativos usam as cores da Rede (%s)",
+    async (modo) => {
+      await comOrg("rede");
+      const { tela, botoes } = await coresNaTela(modo);
+      expect(tela).toEqual(marcas.rede?.cores[modo]);
+      expect(botoes).toBe(marcas.rede?.cores[modo].brandLink);
+      expect(botoes).not.toBe(colors[modo].brandLink);
+    },
+  );
+
+  it("nenhuma loja do Farol aparece", async () => {
+    vi.stubEnv(
+      "EXPO_PUBLIC_APP_STORE_URL",
+      "https://apps.apple.com/br/app/id1",
+    );
+    const { paginas } = await comOrg("rede");
+    expect(paginas.urlGooglePlay()).toBeNull();
+    expect(paginas.urlAppStore()).toBeNull();
+  });
+
+  it("HTML inicial, prévia de link e manifest são da Rede", async () => {
+    await (await comOrg("rede")).config();
+    expect(process.env.EXPO_PUBLIC_FOLDER).toBe("public-rede");
+    const { nome, cores } = marcas.rede as (typeof marcas)[string];
+    const html = lerWeb("public-rede", "index.html");
+    expect(html).toContain(`<title>${nome} `);
+    expect(html).toContain(`property="og:site_name" content="${nome}"`);
+    expect(html).toContain(`property="og:title" content="${nome} `);
+    expect(html).toContain(`name="theme-color" content="${cores.light.brand}"`);
+    const manifest = lerWeb("public-rede", "manifest.webmanifest");
+    expect(JSON.parse(manifest)).toMatchObject({
+      name: nome,
+      short_name: "Rede",
+      theme_color: cores.light.brand,
+      background_color: cores.light.splashBackground,
+    });
+    expect(html + manifest).not.toMatch(/farol/i);
+  });
+
+  it("a pasta web da Rede acompanha a do Farol", () => {
+    expect(readdirSync(pastaWeb("public-rede")).sort()).toEqual(
+      readdirSync(pastaWeb("public")).sort(),
+    );
+    // Fora do texto da marca (atributos content, título, noscript e comentário), o HTML é o mesmo.
+    const semMarca = (pasta: string) =>
+      lerWeb(pasta, "index.html").replace(
+        /content="[^"]*"|<title>.*|<noscript>.*|<!-- Mesmas cores.*/g,
+        "",
+      );
+    expect(semMarca("public-rede")).toBe(semMarca("public"));
+  });
 });
 
 describe("sem EXPO_PUBLIC_ORG", () => {
@@ -224,8 +305,19 @@ describe("sem EXPO_PUBLIC_ORG", () => {
     expect(paginas.urlGooglePlay()).toBe(paginas.URL_GOOGLE_PLAY);
   });
 
+  it.each(["light", "dark"] as const)(
+    "telas e botões nativos usam as cores do Farol (%s)",
+    async (modo) => {
+      await comOrg(undefined);
+      const { tela, botoes } = await coresNaTela(modo);
+      expect(tela).toEqual(colors[modo]);
+      expect(botoes).toBe(colors[modo].brandLink);
+    },
+  );
+
   it("a configuração do app é a atual, também com `farol`", async () => {
     const semVariavel = await (await comOrg(undefined)).config();
+    expect(process.env.EXPO_PUBLIC_FOLDER).toBeUndefined();
     expect(semVariavel).toMatchObject({
       name: "Farol da Cultura",
       slug: "farol-da-cultura",
