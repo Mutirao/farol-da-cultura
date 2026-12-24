@@ -1,0 +1,130 @@
+{
+ "eventos": [
+  {
+   "id": 21900,
+   "name": "Formação | A Máscara no Teatro – Confecção e Cena",
+   "shortDescription": "Desenvolver nos participantes o domínio integral da máscara como linguagem cênica, unindo conhecimento técnico-artístico da confecção e prática de atuação, de modo que cada pessoa seja capaz de criar máscaras com coerência narrativa, seguras e expressivas, e utilizá-las em cena com clareza, precisão corporal e força poética — onde o objeto confeccionado se transforma em presença viva, revelando a essência da personagem por meio do movimento, do ritmo e da intenção, sem depender de expressões faciais.",
+   "classificacaoEtaria": "+18",
+   "terms": {
+    "tag": [],
+    "linguagem": [
+     "Curso ou Oficina"
+    ]
+   },
+   "subTitle": null
+  },
+  {
+   "id": 22791,
+   "name": "Exposição Visões Cotidianas do Brasil Moderno",
+   "shortDescription": "EXPOSIÇÃO Visões Cotidianas do Brasil Moderno. Galeria Alfândega, CAIXA Cultural Fortaleza, até 04 abr 2027. ter a sáb | 10h às 20h, última entrada 19h30. dom e feriado | 10h às 19h, última entrada 18h30.",
+   "classificacaoEtaria": "18 anos",
+   "terms": {
+    "tag": [
+     "Adulto"
+    ],
+    "linguagem": [
+     "Artes Visuais"
+    ]
+   },
+   "subTitle": null
+  },
+  {
+   "id": 22831,
+   "name": "Exposição Formas de Presença",
+   "shortDescription": "EXPOSIÇÃO #AcervoCaixa - Formas de Presença. Foyer Superior Caixa Cultural Fortaleza até 31 dez 2026. ter a sáb | 10h às 20h, última entrada 19h30. dom e feriado | 10h às 19h, última entrada 18h30.",
+   "classificacaoEtaria": "16 anos",
+   "terms": {
+    "tag": [
+     "Adolescente"
+    ],
+    "linguagem": [
+     "Artes Visuais"
+    ]
+   },
+   "subTitle": null
+  }
+ ],
+ "ocorrenciasPorEvento": {
+  "21900": [
+   {
+    "id": 21900,
+    "occurrence_id": 19642,
+    "event_id": 21900,
+    "starts_on": "2026-12-01",
+    "starts_at": "14:00:00",
+    "ends_on": null,
+    "ends_at": "18:00:00",
+    "rule": {
+     "spaceId": "7777",
+     "startsOn": "2026-12-01",
+     "until": "2026-12-01",
+     "startsAt": "14:00",
+     "duration": 240,
+     "frequency": "once",
+     "description": "Terça-feira, 01 de dezembro das 14h até 18h",
+     "price": "Gratuito",
+     "endsAt": "18:00"
+    },
+    "space": {
+     "id": 7777
+    },
+    "attendance": null,
+    "_reccurrence_string": "19642.2026-12-01.14:00:00..18:00:00"
+   }
+  ],
+  "22831": [
+   {
+    "id": 22831,
+    "occurrence_id": 20533,
+    "event_id": 22831,
+    "starts_on": "2026-12-01",
+    "starts_at": "10:00:00",
+    "ends_on": null,
+    "ends_at": "11:30:00",
+    "rule": {
+     "spaceId": 448,
+     "startsOn": "2026-12-01",
+     "duration": 90,
+     "frequency": "once",
+     "startsAt": "10:00",
+     "until": "2026-12-01",
+     "price": "Gratuito",
+     "description": "Dia 01 de Dezembro de 2026 às 10:00",
+     "endsAt": "11:30"
+    },
+    "space": {
+     "id": 448
+    },
+    "attendance": null,
+    "_reccurrence_string": "20533.2026-12-01.10:00:00..11:30:00"
+   }
+  ],
+  "22791": [
+   {
+    "id": 22791,
+    "occurrence_id": 20493,
+    "event_id": 22791,
+    "starts_on": "2026-12-01",
+    "starts_at": "10:00:00",
+    "ends_on": null,
+    "ends_at": "11:30:00",
+    "rule": {
+     "spaceId": 448,
+     "startsOn": "2026-12-01",
+     "duration": 90,
+     "frequency": "once",
+     "startsAt": "10:00",
+     "until": "2026-12-01",
+     "price": "Gratuito",
+     "description": "Dia 01 de Dezembro de 2026 às 10:00",
+     "endsAt": "11:30"
+    },
+    "space": {
+     "id": 448
+    },
+    "attendance": null,
+    "_reccurrence_string": "20493.2026-12-01.10:00:00..11:30:00"
+   }
+  ]
+ }
+}

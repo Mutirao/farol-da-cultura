@@ -1,0 +1,2930 @@
+{
+  "name": "Farol — planilha → Mapa Cultural CE",
+  "active": false,
+  "nodes": [
+    {
+      "name": "A cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "3037b5f3-12f6-59bd-8a40-68941597e22b",
+      "position": [-1320, 300]
+    },
+    {
+      "name": "Configuração",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d486f9e7-a9ea-558f-8204-386b92889430",
+              "name": "planilhaId",
+              "value": "__PLANILHA_ID__",
+              "type": "string"
+            },
+            {
+              "id": "ec9707e9-863f-5eaf-8147-2d2fbe9dfd35",
+              "name": "abaEventos",
+              "value": "Eventos",
+              "type": "string"
+            },
+            {
+              "id": "81dea102-47d3-575c-8ec0-1ac72fd2480e",
+              "name": "abaEspacos",
+              "value": "Espaço",
+              "type": "string"
+            },
+            {
+              "id": "ca9be56f-5f53-56cb-872c-68b3dba25452",
+              "name": "abaRegistro",
+              "value": "Envios do Mapa",
+              "type": "string"
+            },
+            {
+              "id": "4a1e22e3-a23d-540a-88a8-e71c984a8d5c",
+              "name": "modo",
+              "value": "__MODO__",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "5b116e82-b725-50b0-81cd-82f1478ee9e1",
+      "position": [-1100, 300]
+    },
+    {
+      "name": "Preparar leitura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["src/escolher-linhas.js", "n8n/passos.js"],
+          "$cola": "const leitura = prepararLeitura($input.first().json);\nconst inicioMs = $now.toMillis();\nconst atraso = conferirAtrasoDoGatilho({\n  gatilho: $('A cada 5 minutos').first().json.timestamp,\n  agoraMs: inicioMs,\n});\nif (atraso.atrasoMs === null) throw new Error(atraso.motivo);\nif (!atraso.seguir) return [];\nreturn [{ json: { ...leitura, inicioMs } }];"
+        }
+      },
+      "id": "8484dc06-a67c-5f6f-8cd5-df79978d501b",
+      "position": [-880, 300]
+    },
+    {
+      "name": "Ler planilha",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "73d88e0b-0be7-5b38-8383-3669de74278f",
+      "position": [-660, 300]
+    },
+    {
+      "name": "Escolher linhas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": [
+            "src/mapear-linha.js",
+            "src/escolher-linhas.js",
+            "n8n/passos.js"
+          ],
+          "$cola": "const { config } = $('Preparar leitura').first().json;\nconst CONFIG = configDoMapa(LINGUAGENS);\nconst leitura = lerValores($input.first().json);\nconst [eventos, espacos] = leitura.abas;\nconst escolha =\n  leitura.erro !== \"\"\n    ? { erro: `${leitura.erro}; nada foi enviado`, enviar: [], vencidas: [] }\n    : escolherLinhas({\n        modo: config.modo,\n        eventos: eventos?.valores ?? [],\n        espacos: espacos?.valores ?? [],\n        primeiraLinha: eventos?.primeiraLinha ?? 1,\n        mapear: (entrada) => mapearLinha(entrada, CONFIG),\n        agoraMs: $now.toMillis(),\n      });\nconst quando = $now.setZone(\"America/Fortaleza\").toFormat(\"dd/MM/yyyy HH:mm:ss\");\nconst colunas = colunasDaPlanilha(eventos, espacos);\nreturn itensDaLeitura(escolha, quando, config).map((item) => ({ json: { ...item, colunas } }));",
+          "$linguagens": "test/fixtures/ce/linguagens.json"
+        }
+      },
+      "id": "1e215813-6333-50a6-8ad3-f4df7f151880",
+      "position": [-440, 300]
+    },
+    {
+      "name": "Linha por linha",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "4dafd049-46aa-5cec-8140-b6fe58d849ca",
+      "position": [-220, 300]
+    },
+    {
+      "name": "Linha da vez",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["src/escolher-linhas.js", "n8n/passos.js"],
+          "$cola": "const { config, inicioMs } = $('Preparar leitura').first().json;\nconst vez = $input.first().json;\nconst temTempo = podeComecarLinha({ inicioMs, agoraMs: $now.toMillis() });\nreturn [{ json: linhaDaVez(vez, temTempo, config, vez.colunas) }];"
+        }
+      },
+      "id": "a5a2cc18-64d3-59a5-899b-0cc95e37931a",
+      "position": [-1220, 1500]
+    },
+    {
+      "name": "Iniciar envio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "const { item } = $input.first().json;\nreturn [{ json: aposMapear(item.entrada, item.mapa, DONO_ID) }];"
+        }
+      },
+      "id": "551bcd2b-22c2-51f1-8fc2-7d36134c31c2",
+      "position": [220, 300],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após mapear",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ Math.max(0, [\"responder\", \"criar\", \"atualizar\"].indexOf($json.rota)) }}"
+      },
+      "id": "66318569-7151-51e1-a0ab-9817be18b1d8",
+      "position": [440, 300]
+    },
+    {
+      "name": "Preparar busca",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararBusca($input.first().json.ctx) }];"
+        }
+      },
+      "id": "0c64839c-87c7-50cd-bfa1-d05feb7d18eb",
+      "position": [660, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Buscar eventos iguais",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "d03747ce-e4e9-5005-8c9f-5523a6719e38",
+      "position": [880, 0]
+    },
+    {
+      "name": "Ler busca",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposBusca($('Preparar busca').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "0c83952c-8186-53b1-9127-3cd89fe61d3d",
+      "position": [1100, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após busca",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ Math.max(0, [\"responder\", \"candidatos\", \"rascunho\"].indexOf($json.rota)) }}"
+      },
+      "id": "de874fa8-5f1f-5340-9bc1-5ee9d63330c2",
+      "position": [1320, 0]
+    },
+    {
+      "name": "Preparar ocorrências dos candidatos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return prepararOcorrenciasDosCandidatos($input.first().json.ctx).map((json) => ({ json }));"
+        }
+      },
+      "id": "54852ef4-09bc-5531-8296-bded4fafc277",
+      "position": [1540, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Ocorrências dos candidatos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "76fcf2ed-b9be-5ccd-accf-dca8e78cdd3c",
+      "position": [1760, 0]
+    },
+    {
+      "name": "Escolher candidato",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [\n  {\n    json: aposOcorrenciasDosCandidatos(\n      $('Preparar ocorrências dos candidatos').first().json.ctx,\n      $input.all().map((i) => i.json),\n    ),\n  },\n];"
+        }
+      },
+      "id": "61a36e9d-0773-5abd-a129-23dd21d4dfa3",
+      "position": [1980, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após candidatos",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ Math.max(0, [\"responder\", \"rascunho\", \"publicar\"].indexOf($json.rota)) }}"
+      },
+      "id": "279fb03f-e0d7-5750-b7cd-c2138810dcc7",
+      "position": [2200, 0]
+    },
+    {
+      "name": "Preparar rascunho",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararRascunho($input.first().json.ctx) }];"
+        }
+      },
+      "id": "cce5dd52-2dce-5df7-8c7b-b823ad839551",
+      "position": [2420, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Criar rascunho",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "12db39bd-ee37-554d-87de-91e2d61d1339",
+      "position": [2640, 0]
+    },
+    {
+      "name": "Ler rascunho",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposRascunho($('Preparar rascunho').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "f3aae620-59fd-5645-9d90-a0644c549bc1",
+      "position": [2860, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após rascunho",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"responder\", \"ocorrencia\"].indexOf($json.rota)) }}"
+      },
+      "id": "1fd74fd0-c360-5a03-b328-d764c0a9bf30",
+      "position": [3080, 0]
+    },
+    {
+      "name": "Preparar ocorrência",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararOcorrencia($input.first().json.ctx) }];"
+        }
+      },
+      "id": "304d46cc-1d91-5d53-a4a9-e7040db5d09f",
+      "position": [3300, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Criar ocorrência",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            },
+            {
+              "name": "X-Requested-With",
+              "value": "XMLHttpRequest"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "specifyBody": "string",
+        "body": "={{ $json.req.formulario }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "64c25a2d-7cf0-55da-9aa8-4432d9aa89f0",
+      "position": [3520, 0]
+    },
+    {
+      "name": "Ler ocorrência criada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposOcorrencia($('Preparar ocorrência').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "daadeff1-0b45-5afa-8a4f-4d7eed4afa2f",
+      "position": [3740, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após ocorrência",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ Math.max(0, [\"responder\", \"publicar\", \"reler\"].indexOf($json.rota)) }}"
+      },
+      "id": "6044edba-bc20-5b7a-b77a-472a06ebdfa5",
+      "position": [3960, 0]
+    },
+    {
+      "name": "Preparar releitura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararReleitura($input.first().json.ctx) }];"
+        }
+      },
+      "id": "ad3ad1bb-c920-511e-9546-42a1c250e004",
+      "position": [4180, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Reler ocorrências",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "b282f2f1-3f48-512b-a856-c73b90d239bb",
+      "position": [4400, 0]
+    },
+    {
+      "name": "Ler releitura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposReleitura($('Preparar releitura').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "2cc51c01-624c-540f-b13a-21f96e1fb66e",
+      "position": [4620, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após releitura",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"responder\", \"publicar\"].indexOf($json.rota)) }}"
+      },
+      "id": "0a025109-265a-50db-986b-79e5191eb58b",
+      "position": [4840, 0]
+    },
+    {
+      "name": "Preparar leitura do dono",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararLeituraDoDono($input.first().json.ctx) }];"
+        }
+      },
+      "id": "04d4afec-544e-5b9d-8355-61fc97acd2a4",
+      "position": [5060, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Ler dono antes de publicar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "76041ddc-29a1-5d4d-a5f8-7f15221b60f3",
+      "position": [5280, 0]
+    },
+    {
+      "name": "Conferir dono antes de publicar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposLeituraDoDono($('Preparar leitura do dono').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "239dcbf3-1efd-53ac-8f0a-0ff939b1b206",
+      "position": [5500, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após dono",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"responder\", \"publicar\"].indexOf($json.rota)) }}"
+      },
+      "id": "7db6ee1c-614b-5dd2-bf4d-2fe67b95827e",
+      "position": [5720, 0]
+    },
+    {
+      "name": "Preparar publicação",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararPublicacao($input.first().json.ctx) }];"
+        }
+      },
+      "id": "c0481b13-2705-5b89-8847-68fafa32597d",
+      "position": [5940, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Publicar evento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "ce455d3a-ac14-5256-8b1f-65f02f967326",
+      "position": [6160, 0]
+    },
+    {
+      "name": "Ler publicação",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposPublicacao($('Preparar publicação').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "7151d41d-766c-56ca-8d66-0f669dbffe79",
+      "position": [6380, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Preparar leitura do evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararLeituraDoEvento($input.first().json.ctx) }];"
+        }
+      },
+      "id": "04d4b6e8-f273-5dee-a75d-b82a61d5a80f",
+      "position": [660, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Ler evento existente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "a7db3310-66ad-5ae7-bdec-58b3444c5584",
+      "position": [880, 600]
+    },
+    {
+      "name": "Conferir evento existente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposLeituraDoEvento($('Preparar leitura do evento').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "8a8e346b-5c54-5ba1-b3f0-25e98c2c84a8",
+      "position": [1100, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após evento",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"responder\", \"ocorrencias\"].indexOf($json.rota)) }}"
+      },
+      "id": "32d7123b-6a86-542a-afd3-22f0e3fa7940",
+      "position": [1320, 600]
+    },
+    {
+      "name": "Preparar leitura das ocorrências",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararOcorrenciasDoEvento($input.first().json.ctx) }];"
+        }
+      },
+      "id": "99d12fc9-dd7c-53d6-9130-997274dce7c5",
+      "position": [1540, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Ler ocorrências do evento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "4f5ae303-de8c-5c8a-8561-c90a6ad3309d",
+      "position": [1760, 600]
+    },
+    {
+      "name": "Conferir ocorrências",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposOcorrenciasDoEvento($('Preparar leitura das ocorrências').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "814f287c-f127-5c5b-a683-44f92d2ffb53",
+      "position": [1980, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após ocorrências",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ Math.max(0, [\"responder\", \"evento\", \"completar\"].indexOf($json.rota)) }}"
+      },
+      "id": "52cd4c21-fa57-51b2-9308-cbee24eecb03",
+      "position": [2200, 600]
+    },
+    {
+      "name": "Preparar atualização do evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararAtualizacaoDoEvento($input.first().json.ctx) }];"
+        }
+      },
+      "id": "7dd9d4ae-7373-53f6-832b-fb87752d20e8",
+      "position": [2420, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Atualizar evento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "b7aa35fe-cd86-5d51-a10f-6499aaaf5634",
+      "position": [2640, 600]
+    },
+    {
+      "name": "Ler atualização do evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposAtualizacaoDoEvento($('Preparar atualização do evento').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "0b19bfa3-7a48-53c2-8767-a45bef52477a",
+      "position": [2860, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após atualização do evento",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"responder\", \"ocorrencia\"].indexOf($json.rota)) }}"
+      },
+      "id": "7decafcc-0a8c-5437-b3bc-325314b11755",
+      "position": [3080, 600]
+    },
+    {
+      "name": "Preparar atualização da ocorrência",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararAtualizacaoDaOcorrencia($input.first().json.ctx) }];"
+        }
+      },
+      "id": "be813643-97c1-54af-8e61-24ba9efbc379",
+      "position": [3300, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Atualizar ocorrência",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            },
+            {
+              "name": "X-Requested-With",
+              "value": "XMLHttpRequest"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "specifyBody": "string",
+        "body": "={{ $json.req.formulario }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "2b622e2f-4e5b-5d7d-99cd-cde5611f5efd",
+      "position": [3520, 600]
+    },
+    {
+      "name": "Ler atualização da ocorrência",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposAtualizacaoDaOcorrencia($('Preparar atualização da ocorrência').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "11720d3f-3091-561b-a481-c4cd512f554b",
+      "position": [3740, 600],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Preparar completar rascunho",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: prepararCompletar($input.first().json.ctx) }];"
+        }
+      },
+      "id": "e7a69644-6349-5237-8461-0b3fa406dd14",
+      "position": [2420, 900],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Completar rascunho",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.req.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 farol-planilha/0.1"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.req.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Mapa CE — token do aplicativo"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "2f5d5f6d-dbda-5ab2-8211-4e1c82856634",
+      "position": [2640, 900]
+    },
+    {
+      "name": "Ler rascunho completado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "return [{ json: aposCompletar($('Preparar completar rascunho').first().json.ctx, $input.first().json) }];"
+        }
+      },
+      "id": "81288416-3a74-5c51-a7c5-e1411931face",
+      "position": [2860, 900],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Rota após completar",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"responder\", \"ocorrencia\"].indexOf($json.rota)) }}"
+      },
+      "id": "218a1163-1027-59c9-b172-ace1fd337390",
+      "position": [3080, 900]
+    },
+    {
+      "name": "Resultado do envio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "const { config } = $('Preparar leitura').first().json;\nconst { colunas } = $('Escolher linhas').first().json;\nreturn [{ json: resultadoDoRamo($input.first().json, config, colunas) }];"
+        }
+      },
+      "id": "5b9bc504-80e5-5baa-8622-f5728a6bf43d",
+      "position": [6000, 300]
+    },
+    {
+      "name": "Reler planilha",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "86dd31b6-b116-52c0-8482-a361f4d47fb5",
+      "position": [6220, 300]
+    },
+    {
+      "name": "Planejar gravação",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": [
+            "src/mapear-linha.js",
+            "src/escolher-linhas.js",
+            "src/planejar-gravacao.js",
+            "n8n/passos.js"
+          ],
+          "$cola": "const { config } = $('Preparar leitura').first().json;\nconst { colunas } = $('Escolher linhas').first().json;\nconst CONFIG = configDoMapa(LINGUAGENS);\nconst vez = $('Linha da vez').first().json;\nconst item = vez.rota === \"vencida\" ? vez.item : $('Confirmar reserva').first().json.item;\nconst resultado = $('Resultado do envio').first().json;\nconst releitura = lerReleitura($input.first().json, colunas);\nconst plano = planejarGravacao({\n  item,\n  resposta: resultado.resposta,\n  falha: resultado.falha,\n  modo: config.modo,\n  quando: $now.setZone(\"America/Fortaleza\").toFormat(\"dd/MM/yyyy HH:mm:ss\"),\n  eventos: releitura.eventos,\n  impressaoDe: (entrada) => impressaoDigital(mapearLinha(entrada, CONFIG)),\n  abaEventos: config.abaEventos,\n  gravado: resultado.anterior?.gravado ?? null,\n});\nreturn [{ json: enderecosDaGravacao(plano, releitura.erro, config, colunas) }];",
+          "$linguagens": "test/fixtures/ce/linguagens.json"
+        }
+      },
+      "id": "5f305f84-477f-5397-8275-772944e23dd3",
+      "position": [6440, 300]
+    },
+    {
+      "name": "Rota da gravação",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"registrar\", \"gravar\"].indexOf($json.rota)) }}"
+      },
+      "id": "bf5169c9-b5cc-5780-8147-c1f60c2d7e42",
+      "position": [6660, 300]
+    },
+    {
+      "name": "Gravar na linha",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.reqGravar.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.reqGravar.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "a584b730-68f8-5d73-827c-ea10edf16c87",
+      "position": [6880, 150]
+    },
+    {
+      "name": "Registrar envio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.reqRegistrar.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.reqRegistrar.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "e7c2cc33-59c5-5fed-8116-6692e22a7fb6",
+      "position": [8860, 300]
+    },
+    {
+      "name": "Resumo da linha",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "const { config } = $('Preparar leitura').first().json;\nconst { resumo } = $('Preparar registro').first().json;\nreturn [{ json: resumoDaLinha(resumo, $input.first().json, config) }];"
+        }
+      },
+      "id": "13d2dfa9-eeb2-5ab6-8095-79318085d0cd",
+      "position": [9080, 300]
+    },
+    {
+      "name": "Rota da leitura",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"falha\", \"linhas\"].indexOf($json.rota)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a01",
+      "position": [-330, 300]
+    },
+    {
+      "name": "Registrar falha da leitura",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.reqRegistrar.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.reqRegistrar.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a02",
+      "position": [-110, 1200]
+    },
+    {
+      "name": "Falha da leitura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "const leitura = $('Escolher linhas').first().json;\nconst { motivo } = leitura.rota === \"falha\" ? leitura : $('Fim da leitura').first().json;\nconst erro = falhaSemRegistro(motivo, $input.first().json);\nif (erro !== null) throw new Error(erro);\nreturn [{ json: { motivo } }];"
+        }
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a03",
+      "position": [110, 1200]
+    },
+    {
+      "name": "Rota da vez",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ Math.max(0, [\"adiada\", \"vencida\", \"enviar\"].indexOf($json.rota)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a04",
+      "position": [-1000, 1500]
+    },
+    {
+      "name": "Ler antes de reservar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.req.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a05",
+      "position": [-780, 1500]
+    },
+    {
+      "name": "Planejar reserva",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": [
+            "src/mapear-linha.js",
+            "src/escolher-linhas.js",
+            "n8n/passos.js"
+          ],
+          "$cola": "const { config } = $('Preparar leitura').first().json;\nconst { colunas } = $('Escolher linhas').first().json;\nconst CONFIG = configDoMapa(LINGUAGENS);\nconst { item, n } = $('Linha da vez').first().json;\nconst leitura = lerReleitura($input.first().json, colunas);\nconst plano = planejarReserva({\n  item,\n  modo: config.modo,\n  eventos: leitura.eventos,\n  espacos: leitura.espacos,\n  mapear: (entrada) => mapearLinha(entrada, CONFIG),\n  abaEventos: config.abaEventos,\n  execucao: String($execution.id),\n  n,\n  agoraMs: $now.toMillis(),\n});\nreturn [{ json: pedidoDaReserva(plano, leitura.erro, item, config, colunas) }];",
+          "$linguagens": "test/fixtures/ce/linguagens.json"
+        }
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a06",
+      "position": [-560, 1500]
+    },
+    {
+      "name": "Rota da reserva",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"pular\", \"reservar\"].indexOf($json.rota)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a07",
+      "position": [-340, 1500]
+    },
+    {
+      "name": "Gravar reserva",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.reqGravar.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.reqGravar.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a08",
+      "position": [-120, 1500]
+    },
+    {
+      "name": "Reler reserva",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Planejar reserva').first().json.req.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a09",
+      "position": [100, 1500]
+    },
+    {
+      "name": "Confirmar reserva",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": [
+            "src/mapear-linha.js",
+            "src/escolher-linhas.js",
+            "n8n/passos.js"
+          ],
+          "$cola": "const { config } = $('Preparar leitura').first().json;\nconst { colunas } = $('Escolher linhas').first().json;\nconst CONFIG = configDoMapa(LINGUAGENS);\nconst { item } = $('Linha da vez').first().json;\nconst { reserva } = $('Planejar reserva').first().json;\nconst gravacao = $('Gravar reserva').first().json;\nconst leitura = lerReleitura($input.first().json, colunas);\nconst confirmacao = confirmarReserva({\n  item,\n  reserva,\n  modo: config.modo,\n  eventos: leitura.eventos,\n  espacos: leitura.espacos,\n  mapear: (entrada) => mapearLinha(entrada, CONFIG),\n  abaEventos: config.abaEventos,\n});\nreturn [{ json: resultadoDaReserva(confirmacao, gravacao, leitura.erro, item, config) }];",
+          "$linguagens": "test/fixtures/ce/linguagens.json"
+        }
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a10",
+      "position": [320, 1500]
+    },
+    {
+      "name": "Rota da confirmação",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ Math.max(0, [\"pular\", \"liberar\", \"enviar\"].indexOf($json.rota)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a11",
+      "position": [540, 1500]
+    },
+    {
+      "name": "Liberar reserva",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.reqGravar.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.reqGravar.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a12",
+      "position": [760, 1500]
+    },
+    {
+      "name": "Resumo da liberação",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "const { resumo } = $('Confirmar reserva').first().json;\nreturn [{ json: resumoDaLiberacao(resumo, $input.first().json) }];"
+        }
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a13",
+      "position": [980, 1500]
+    },
+    {
+      "name": "Rota da marcação",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"conferir\", \"marcar\"].indexOf($('Planejar gravação').first().json.rotaMarcacao)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a14",
+      "position": [7100, 150]
+    },
+    {
+      "name": "Marcar publicado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Planejar gravação').first().json.reqMarcar.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Planejar gravação').first().json.reqMarcar.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a15",
+      "position": [7320, 0]
+    },
+    {
+      "name": "Reler depois de gravar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Planejar gravação').first().json.req.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a16",
+      "position": [7540, 150]
+    },
+    {
+      "name": "Planejar restauração",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["src/planejar-gravacao.js", "n8n/passos.js"],
+          "$cola": "const { config } = $('Preparar leitura').first().json;\nconst { colunas } = $('Escolher linhas').first().json;\nconst vez = $('Linha da vez').first().json;\nconst item = vez.rota === \"vencida\" ? vez.item : $('Confirmar reserva').first().json.item;\nconst antes = lerReleitura($('Reler planilha').first().json, colunas);\nconst depois = lerReleitura($input.first().json, colunas);\nconst plano = planejarRestauracao({\n  item,\n  plano: $('Planejar gravação').first().json,\n  antes: antes.eventos,\n  depois: depois.eventos,\n  abaEventos: config.abaEventos,\n});\nreturn [{ json: enderecosDaRestauracao(plano, depois.erro, config) }];"
+        }
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a17",
+      "position": [7760, 150]
+    },
+    {
+      "name": "Rota da restauração",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ Math.max(0, [\"registrar\", \"restaurar\", \"regravar\"].indexOf($json.rota)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a18",
+      "position": [7980, 150]
+    },
+    {
+      "name": "Restaurar linha",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.reqGravar.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "__CREDENCIAL_GOOGLE_TIPO__",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.reqGravar.corpo) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "__CREDENCIAL_GOOGLE_TIPO__": {
+          "name": "__CREDENCIAL_GOOGLE_NOME__"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a19",
+      "position": [8200, 0]
+    },
+    {
+      "name": "Preparar regravação",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "const conferencia = $('Planejar restauração').first().json;\nconst restauracao = conferencia.rota === \"restaurar\" ? $input.first().json : null;\nreturn [{ json: prepararRegravacao($('Resultado do envio').first().json, $('Planejar gravação').first().json, conferencia, restauracao) }];"
+        }
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a30",
+      "position": [8420, 0]
+    },
+    {
+      "name": "Rota da regravação",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"registrar\", \"regravar\"].indexOf($json.rota)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a31",
+      "position": [8640, 0]
+    },
+    {
+      "name": "Preparar registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "// Só entram os nós que rodaram nesta volta: $(nó) devolve a última execução\n// dele, que pode ser de outra linha.\nconst { config } = $('Preparar leitura').first().json;\nconst plano = $('Planejar gravação').first().json;\nconst gravou = plano.rota === \"gravar\";\nconst marcou = gravou && plano.rotaMarcacao === \"marcar\";\nconst conferencia = gravou ? $('Planejar restauração').first().json : null;\nconst restaurou = conferencia?.rota === \"restaurar\";\nconst volta = {\n  plano,\n  vencida: $('Linha da vez').first().json.rota === \"vencida\",\n  gravacao: gravou ? $('Gravar na linha').first().json : null,\n  marcacao: marcou ? $('Marcar publicado').first().json : null,\n  conferencia,\n  restauracao: restaurou ? $('Restaurar linha').first().json : null,\n  anterior: $('Resultado do envio').first().json.anterior,\n};\nreturn [{ json: registroDaLinha(volta, config) }];"
+        }
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a20",
+      "position": [8420, 300]
+    },
+    {
+      "name": "Rota do registro",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"resumir\", \"registrar\"].indexOf($json.rota)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a21",
+      "position": [8640, 300]
+    },
+    {
+      "name": "Fim da leitura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": {
+          "$fontes": ["n8n/passos.js"],
+          "$cola": "const { config } = $('Preparar leitura').first().json;\nconst quando = $now.setZone(\"America/Fortaleza\").toFormat(\"dd/MM/yyyy HH:mm:ss\");\nconst voltas = $input.all().map((i) => i.json);\nreturn [{ json: fimDaLeitura(voltas, quando, config) }];"
+        }
+      },
+      "id": "a125f918-dd56-5112-8aff-b343e6fb3b5d",
+      "position": [0, 1200]
+    },
+    {
+      "name": "Rota do fim",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ Math.max(0, [\"encerrar\", \"registrar\"].indexOf($json.rota)) }}"
+      },
+      "id": "f0b6d0a1-3c52-5e0e-9b61-0c7a5d2e1a32",
+      "position": [-330, 1400]
+    }
+  ],
+  "connections": {
+    "Preparar busca": {
+      "main": [
+        [
+          {
+            "node": "Buscar eventos iguais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar eventos iguais": {
+      "main": [
+        [
+          {
+            "node": "Ler busca",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar ocorrências dos candidatos": {
+      "main": [
+        [
+          {
+            "node": "Ocorrências dos candidatos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ocorrências dos candidatos": {
+      "main": [
+        [
+          {
+            "node": "Escolher candidato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar rascunho": {
+      "main": [
+        [
+          {
+            "node": "Criar rascunho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar rascunho": {
+      "main": [
+        [
+          {
+            "node": "Ler rascunho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar ocorrência": {
+      "main": [
+        [
+          {
+            "node": "Criar ocorrência",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar ocorrência": {
+      "main": [
+        [
+          {
+            "node": "Ler ocorrência criada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar releitura": {
+      "main": [
+        [
+          {
+            "node": "Reler ocorrências",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reler ocorrências": {
+      "main": [
+        [
+          {
+            "node": "Ler releitura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar leitura do dono": {
+      "main": [
+        [
+          {
+            "node": "Ler dono antes de publicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler dono antes de publicar": {
+      "main": [
+        [
+          {
+            "node": "Conferir dono antes de publicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar publicação": {
+      "main": [
+        [
+          {
+            "node": "Publicar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar evento": {
+      "main": [
+        [
+          {
+            "node": "Ler publicação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar leitura do evento": {
+      "main": [
+        [
+          {
+            "node": "Ler evento existente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler evento existente": {
+      "main": [
+        [
+          {
+            "node": "Conferir evento existente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar leitura das ocorrências": {
+      "main": [
+        [
+          {
+            "node": "Ler ocorrências do evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler ocorrências do evento": {
+      "main": [
+        [
+          {
+            "node": "Conferir ocorrências",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar atualização do evento": {
+      "main": [
+        [
+          {
+            "node": "Atualizar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar evento": {
+      "main": [
+        [
+          {
+            "node": "Ler atualização do evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar atualização da ocorrência": {
+      "main": [
+        [
+          {
+            "node": "Atualizar ocorrência",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar ocorrência": {
+      "main": [
+        [
+          {
+            "node": "Ler atualização da ocorrência",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Iniciar envio": {
+      "main": [
+        [
+          {
+            "node": "Rota após mapear",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após mapear": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar busca",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar leitura do evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler busca": {
+      "main": [
+        [
+          {
+            "node": "Rota após busca",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após busca": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar ocorrências dos candidatos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar rascunho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escolher candidato": {
+      "main": [
+        [
+          {
+            "node": "Rota após candidatos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após candidatos": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar rascunho",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar leitura do dono",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler rascunho": {
+      "main": [
+        [
+          {
+            "node": "Rota após rascunho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após rascunho": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar ocorrência",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler ocorrência criada": {
+      "main": [
+        [
+          {
+            "node": "Rota após ocorrência",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após ocorrência": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar leitura do dono",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar releitura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler releitura": {
+      "main": [
+        [
+          {
+            "node": "Rota após releitura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após releitura": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar leitura do dono",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir dono antes de publicar": {
+      "main": [
+        [
+          {
+            "node": "Rota após dono",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após dono": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar publicação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler publicação": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir evento existente": {
+      "main": [
+        [
+          {
+            "node": "Rota após evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após evento": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar leitura das ocorrências",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir ocorrências": {
+      "main": [
+        [
+          {
+            "node": "Rota após ocorrências",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após ocorrências": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar atualização do evento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar completar rascunho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler atualização do evento": {
+      "main": [
+        [
+          {
+            "node": "Rota após atualização do evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após atualização do evento": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar atualização da ocorrência",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler atualização da ocorrência": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar completar rascunho": {
+      "main": [
+        [
+          {
+            "node": "Completar rascunho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Completar rascunho": {
+      "main": [
+        [
+          {
+            "node": "Ler rascunho completado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler rascunho completado": {
+      "main": [
+        [
+          {
+            "node": "Rota após completar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota após completar": {
+      "main": [
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar ocorrência",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuração": {
+      "main": [
+        [
+          {
+            "node": "Preparar leitura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar leitura": {
+      "main": [
+        [
+          {
+            "node": "Ler planilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler planilha": {
+      "main": [
+        [
+          {
+            "node": "Escolher linhas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escolher linhas": {
+      "main": [
+        [
+          {
+            "node": "Rota da leitura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota da leitura": {
+      "main": [
+        [
+          {
+            "node": "Registrar falha da leitura",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Linha por linha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar falha da leitura": {
+      "main": [
+        [
+          {
+            "node": "Falha da leitura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota da vez": {
+      "main": [
+        [
+          {
+            "node": "Linha por linha",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ler antes de reservar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler antes de reservar": {
+      "main": [
+        [
+          {
+            "node": "Planejar reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planejar reserva": {
+      "main": [
+        [
+          {
+            "node": "Rota da reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota da reserva": {
+      "main": [
+        [
+          {
+            "node": "Linha por linha",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gravar reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar reserva": {
+      "main": [
+        [
+          {
+            "node": "Reler reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reler reserva": {
+      "main": [
+        [
+          {
+            "node": "Confirmar reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar reserva": {
+      "main": [
+        [
+          {
+            "node": "Rota da confirmação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota da confirmação": {
+      "main": [
+        [
+          {
+            "node": "Linha por linha",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Liberar reserva",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Iniciar envio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liberar reserva": {
+      "main": [
+        [
+          {
+            "node": "Resumo da liberação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumo da liberação": {
+      "main": [
+        [
+          {
+            "node": "Linha por linha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota da marcação": {
+      "main": [
+        [
+          {
+            "node": "Reler depois de gravar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar publicado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar publicado": {
+      "main": [
+        [
+          {
+            "node": "Reler depois de gravar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reler depois de gravar": {
+      "main": [
+        [
+          {
+            "node": "Planejar restauração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planejar restauração": {
+      "main": [
+        [
+          {
+            "node": "Rota da restauração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota da restauração": {
+      "main": [
+        [
+          {
+            "node": "Preparar registro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Restaurar linha",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar regravação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restaurar linha": {
+      "main": [
+        [
+          {
+            "node": "Preparar regravação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar registro": {
+      "main": [
+        [
+          {
+            "node": "Rota do registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota do registro": {
+      "main": [
+        [
+          {
+            "node": "Linha por linha",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar envio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Linha por linha": {
+      "main": [
+        [
+          {
+            "node": "Fim da leitura",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Linha da vez",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Linha da vez": {
+      "main": [
+        [
+          {
+            "node": "Rota da vez",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado do envio": {
+      "main": [
+        [
+          {
+            "node": "Reler planilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reler planilha": {
+      "main": [
+        [
+          {
+            "node": "Planejar gravação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planejar gravação": {
+      "main": [
+        [
+          {
+            "node": "Rota da gravação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota da gravação": {
+      "main": [
+        [
+          {
+            "node": "Preparar registro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gravar na linha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar na linha": {
+      "main": [
+        [
+          {
+            "node": "Rota da marcação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar envio": {
+      "main": [
+        [
+          {
+            "node": "Resumo da linha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumo da linha": {
+      "main": [
+        [
+          {
+            "node": "Linha por linha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar regravação": {
+      "main": [
+        [
+          {
+            "node": "Rota da regravação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota da regravação": {
+      "main": [
+        [
+          {
+            "node": "Preparar registro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resultado do envio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fim da leitura": {
+      "main": [
+        [
+          {
+            "node": "Rota do fim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota do fim": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar falha da leitura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 200,
+    "timezone": "America/Fortaleza",
+    "saveManualExecutions": false,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  }
+}
