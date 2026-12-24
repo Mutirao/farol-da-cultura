@@ -207,5 +207,69 @@ Lacunas do próprio vocabulário (v30.1), que o contrato resolve com `farol:` ou
 
 ## 8. Evolução
 
-Dentro de v1 só entram propriedades novas e opcionais; o consumidor ignora o que não conhece e
-confere `farol:contrato`. Uma quebra cria `agenda_*_jsonld_v2` ao lado das atuais.
+Dentro de v1 só entram propriedades e parâmetros novos e opcionais; o consumidor ignora o que
+não conhece e confere `farol:contrato`. Uma quebra cria `agenda_*_jsonld_v2` ao lado das atuais.
+
+- **v1** (15/12/2026, `20261215000100_contrato_jsonld.sql`): o que está em §1–§7.
+- **v1.1** (24/12/2026, `20261224000100_organizacoes_recorte.sql`): parâmetro opcional `p_org`
+  nas três RPCs (§9). Sem ele a resposta é a do v1, byte a byte, e continua declarando
+  `farol:contrato: "v1"`. Só a resposta com `p_org` declara `"v1.1"`.
+
+Parâmetro novo troca a assinatura da função (drop + create), nunca acrescenta uma sobrecarga: o
+PostgREST recusa a chamada quando duas versões casam com os mesmos argumentos.
+
+## 9. v1.1 — recorte por organização
+
+Uma organização do kit soberano ([ADR-0015](adr/0015-farol-no-kit-soberano.md)) lê só a parte
+da agenda que é dela. O recorte fica em `public.organizacoes`. Leitura é pública. Escrita só por
+migração ou `service_role`. As organizações reais (`farol`, `rede`…) entram por outra migração
+(T6).
+
+| Coluna         | Tipo     | Casa com                                                  |
+| -------------- | -------- | --------------------------------------------------------- |
+| `id`           | `text`   | slug pedido em `p_org` (`^[a-z0-9][a-z0-9-]{1,62}$`)      |
+| `nome`         | `text`   | —                                                         |
+| `instancias`   | `text[]` | `eventos.fonte` (normalmente `instancias_oficiais.slug`)  |
+| `municipios`   | `text[]` | `espacos.municipio`, sem caixa e sem espaço nas pontas    |
+| `procedencias` | `text[]` | `eventos.procedencia` (dono ou subsite no Mapa, ADR-0010) |
+
+| RPC                                              | Novo parâmetro               |
+| ------------------------------------------------ | ---------------------------- |
+| `agenda_eventos_jsonld(p_apos, p_limite, p_org)` | `p_org` text (padrão `null`) |
+| `agenda_espacos_jsonld(p_apos, p_limite, p_org)` | idem                         |
+| `agenda_categorias_jsonld(p_org)`                | idem                         |
+
+```sh
+curl -sS "$SUPABASE_URL/rest/v1/rpc/agenda_eventos_jsonld" \
+  -H "apikey: $CHAVE_PUBLICAVEL" -H 'Content-Type: application/json' \
+  -d '{"p_org": "farol", "p_apos": 0, "p_limite": 100}'
+```
+
+**Regras do recorte.**
+
+- **Dimensões se combinam por E.** Dimensão vazia não restringe. Recorte sem nenhuma dimensão
+  preenchida é vazio: `@graph` vem `[]` nos três feeds, nunca a agenda inteira.
+- **Evento** entra quando casa com todas as dimensões preenchidas. O município vale por
+  ocorrência: o evento entra se ao menos uma ocorrência é num espaço público de um município do
+  recorte, e o `subEvent` traz só essas ocorrências. Sem município no recorte, vêm todas as
+  ocorrências, também as sem espaço.
+- **Espaço** entra quando tem ao menos uma ocorrência do recorte. São exatamente os espaços que o
+  feed de eventos da mesma organização cita em `location`. Espaço sem ocorrência do recorte não
+  aparece, mesmo que seja da instância ou do município.
+- **Categoria** entra quando algum evento publicado do recorte a usa. O `DefinedTermSet`
+  `categorias` vem junto, e some quando não há nenhuma categoria.
+- **Organização inexistente** é erro `22023` (`organização inexistente: <id>`; HTTP 400 no
+  PostgREST), mesmo numa página vazia. Nunca vira a agenda inteira.
+- **Identidade não muda.** Um evento que cai em dois recortes tem o mesmo `@id` e o mesmo nó
+  nos dois.
+- **Paginação** por keyset igual à do v1: `farol:proximo` é o último id da página do recorte.
+- **RLS continua decidindo.** Evento, espaço e data não publicados não entram em recorte nenhum.
+
+Com `p_org`, o topo da resposta traz `"farol:contrato": "v1.1"` e `"farol:org": "<id>"`. Os nós
+do `@graph` têm a mesma forma do v1; só o `subEvent` pode vir filtrado por município. O pin do
+vocabulário (§6) vale igual.
+
+Verificação: `supabase/tests/021_organizacoes_recorte.test.sql` compara a saída sem `p_org` com
+uma cópia literal das funções v1 (md5 do jsonb) e cobre os recortes por instância, procedência
+e município, o recorte vazio, a organização inexistente, a paginação e os privilégios de
+`public.organizacoes`.
