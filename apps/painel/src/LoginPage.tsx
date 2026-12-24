@@ -1,4 +1,5 @@
 import {
+  Alert,
   Button,
   Card,
   CardContent,
@@ -6,10 +7,11 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLogin, useNotify } from "react-admin";
+import { entrarPelaContaDaRede, voltouComErro } from "./auth/contaRede";
 import { m } from "./mensagens";
-import { supabase } from "./supabaseClient";
+import { contaRedeConfigurada, supabase } from "./supabaseClient";
 
 // Login de curador sem senha: signInWithOtp com shouldCreateUser:false pede
 // o código; só depois de um clique explícito de confirmação o painel chama
@@ -22,8 +24,33 @@ export function LoginPage() {
   const [codigoSolicitado, setCodigoSolicitado] = useState(false);
   const [token, setToken] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [erroContaRede, setErroContaRede] = useState(
+    () => contaRedeConfigurada && voltouComErro(location.search),
+  );
+
+  // Tira o ?error= da URL: senão o aviso voltaria a cada recarga ou logout.
+  useEffect(() => {
+    if (erroContaRede && location.search) {
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.hash,
+      );
+    }
+  }, [erroContaRede]);
 
   if (!supabase) return null;
+
+  const abrirContaRede = async () => {
+    if (!supabase) return;
+    setEnviando(true);
+    try {
+      await entrarPelaContaDaRede(supabase, `${location.origin}/`);
+    } catch {
+      setErroContaRede(true);
+      setEnviando(false);
+    }
+  };
 
   const solicitarCodigo = async () => {
     if (!supabase) return;
@@ -73,6 +100,9 @@ export function LoginPage() {
         <CardContent>
           <Stack spacing={2}>
             <Typography variant="h5">{m.login.titulo}</Typography>
+            {erroContaRede && (
+              <Alert severity="error">{m.login.contaRedeFalhou}</Alert>
+            )}
             <Typography variant="body2">{m.login.instrucoes}</Typography>
             <TextField
               label={m.login.email}
@@ -116,6 +146,15 @@ export function LoginPage() {
                   {m.login.outroEmail}
                 </Button>
               </>
+            )}
+            {contaRedeConfigurada && (
+              <Button
+                variant="outlined"
+                disabled={enviando}
+                onClick={abrirContaRede}
+              >
+                {m.login.contaRede}
+              </Button>
             )}
           </Stack>
         </CardContent>

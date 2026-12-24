@@ -124,6 +124,21 @@ provisionado:
 Em produção, com SMTP configurado, o mesmo fluxo funciona com o código vindo
 do e-mail de verdade; nada no painel muda.
 
+## Conta da Rede
+
+Com `VITE_LOGIN_CONTA_REDE=true` no build, a tela de login ganha o botão
+**Entrar com a Conta da Rede**, ao lado do login por código, que não muda. Sem
+a variável o botão não aparece. Ele usa o provedor `custom:conta-rede` do
+Supabase Auth, que precisa estar cadastrado: ver a
+[proposta de configuração](../../docs/relatorios/2026-12-24-dex-cliente-painel-farol.md).
+
+Entrar assim não torna ninguém curador: o `checkAuth` é o mesmo, e só entra
+quem já tem o vínculo ativo. O banco recusa e-mail não verificado ou diferente
+do e-mail do curador (`20261224000200_curador_por_oidc.sql`).
+
+O e2e `node scripts/e2e/painel-login-kit.ts` (na raiz, com Docker e `openssl`)
+sobe uma pilha isolada com um Dex de teste e cobre os dois logins.
+
 ## Recursos
 
 - **Curadoria / Operação**: menu agrupado no layout padrão do React-admin.

@@ -240,6 +240,10 @@ async function codigoPorEmail() {
 
 async function rodar() {
   console.log(`Auth: ${amb.imagemAuth}`);
+  // A sondagem mede o Auth sem a proteção da migração 20261224000200, que
+  // depois foi instalada pela T4; sem este drop o caso não verificado já é
+  // barrado pelo gatilho e a medição do Auth puro não acontece.
+  await sql`drop function if exists private.validar_identidade_conta_rede() cascade`;
   const curadora = await criarCurador(contas.curadora.email);
   const segunda = await criarCurador(contas.naoVerificada.email);
   const terceira = await criarCurador(contas.naoVerificada2.email);

@@ -342,6 +342,19 @@ skip_nonce_check = false
 # If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
 email_optional = false
 
+# Conta da Rede (Dex) para o painel, desligada por padrão e sem nenhum valor versionado.
+# ATENÇÃO: o CLI 3.1.0 aceita este bloco, mas NÃO cadastra provedor `custom:`; mudar `enabled`
+# aqui não liga nada. O cadastro é pela API de administração do Auth (POST
+# /admin/custom-providers) ou pelo painel do Supabase. O bloco só declara de onde vêm os três
+# valores, e scripts/e2e/painel-login-kit.ts o lê para cadastrar o provedor no Dex de teste.
+# Ver docs/relatorios/2026-12-24-dex-cliente-painel-farol.md.
+[auth.external."custom:conta-rede"]
+enabled = false
+client_id = "env(FAROL_CONTA_REDE_CLIENT_ID)"
+secret = "env(FAROL_CONTA_REDE_CLIENT_SECRET)"
+# Emissor (issuer) do Dex, em HTTPS e sem barra no fim.
+url = "env(FAROL_CONTA_REDE_ISSUER)"
+
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS) standard.
 # You can configure "web3" rate limit in the [auth.rate_limit] section and set up [auth.captcha] if self-hosting.
 [auth.web3.solana]
