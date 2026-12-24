@@ -3,10 +3,10 @@ import { Button, ListSection, NativeUIProvider } from "@farol/ui-native";
 import { useRouter } from "expo-router";
 import { abrirPagina } from "../../agenda/links";
 import {
-  URL_GOOGLE_PLAY,
   URL_PRIVACIDADE,
   URL_TERMOS,
   urlAppStore,
+  urlGooglePlay,
 } from "../../agenda/paginas";
 import { Tela } from "../../agenda/ui";
 
@@ -39,11 +39,13 @@ export default function Screen() {
             label={t("conta.sobre")}
             onPress={() => router.push("/sobre")}
           />
-          <Button
-            accessibilityLabel={`${t("conta.baixarApp")}: ${t("conta.lojaGooglePlay")}`}
-            label={t("conta.lojaGooglePlay")}
-            onPress={() => void abrirPagina(URL_GOOGLE_PLAY)}
-          />
+          {urlGooglePlay() ? (
+            <Button
+              accessibilityLabel={`${t("conta.baixarApp")}: ${t("conta.lojaGooglePlay")}`}
+              label={t("conta.lojaGooglePlay")}
+              onPress={() => void abrirPagina(urlGooglePlay() as string)}
+            />
+          ) : null}
           {urlAppStore() ? (
             <Button
               accessibilityLabel={`${t("conta.baixarApp")}: ${t("conta.lojaApple")}`}

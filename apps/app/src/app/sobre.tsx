@@ -1,16 +1,17 @@
 import { t } from "@farol/i18n";
-import { colors, spacing } from "@farol/tokens/native";
+import { spacing } from "@farol/tokens/native";
 import Constants from "expo-constants";
 import { Stack } from "expo-router";
-import { ScrollView, useColorScheme } from "react-native";
+import { ScrollView } from "react-native";
 import { Texto, TituloPagina } from "../agenda/componentes";
+import { useCores } from "../agenda/cores";
 import { COLUNA_MAX } from "../agenda/layout";
 import { useBarraDeStatusClara } from "../agenda/ui";
 
 export default function Sobre() {
   useBarraDeStatusClara();
   // Fundo e cabeçalho vêm do mesmo modo dos tokens, que têm o contraste testado.
-  const cores = colors[useColorScheme() === "dark" ? "dark" : "light"];
+  const cores = useCores();
   const versao = Constants.expoConfig?.version;
   return (
     <>

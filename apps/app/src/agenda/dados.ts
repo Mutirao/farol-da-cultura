@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  aplicarRecorte,
+  buscarOrganizacao,
+  filtrosDoRecorte,
+  orgDoAmbiente,
+  recorteVazio,
+} from "../org/recorte";
 import { type Coordenada, distanciaEvento } from "./distancia";
 
 const id = z.number().int().positive().safe();
@@ -391,8 +398,23 @@ export async function buscarAgenda(
   chavePublica: string | undefined,
   signal: AbortSignal,
   buscar: (url: string, opcoes: RequestInit) => Promise<Response> = fetch,
+  slugOrg = orgDoAmbiente(),
 ): Promise<Evento[]> {
   if (!url || !chavePublica) throw new Error("configuracao");
+  // Com organização, o recorte vem antes de qualquer consulta de evento: sem ele não há agenda.
+  const org =
+    slugOrg === null
+      ? null
+      : await buscarOrganizacao(
+          slugOrg,
+          url,
+          {
+            headers: { apikey: chavePublica, Accept: "application/json" },
+            signal,
+          },
+          buscar,
+        );
+  if (org && recorteVazio(org)) return [];
   let selecao = SELECAO;
   const eventos: Evento[] = [];
   for (let pagina = 0; pagina < 50; pagina++) {
@@ -402,6 +424,7 @@ export async function buscarAgenda(
       order: "id",
       limit: "200",
       offset: String(pagina * 200),
+      ...(org ? filtrosDoRecorte(org) : {}),
     }).toString();
     const resposta = await buscar(endpoint.toString(), {
       headers: { apikey: chavePublica, Accept: "application/json" },
@@ -420,7 +443,7 @@ export async function buscarAgenda(
     }
     const lote = z.array(EventoSchema).parse(await resposta.json());
     eventos.push(...lote);
-    if (lote.length < 200) return eventos;
+    if (lote.length < 200) return org ? aplicarRecorte(eventos, org) : eventos;
   }
   throw new Error("agenda excedeu limite de páginas");
 }

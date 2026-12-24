@@ -7,7 +7,32 @@ const variants = {
 } as const;
 const variant = process.env.APP_VARIANT ?? "development";
 if (!(variant in variants)) throw new Error(`APP_VARIANT inválida: ${variant}`);
-const selected = variants[variant as keyof typeof variants];
+const farol = variants[variant as keyof typeof variants];
+
+// Organização do kit soberano (ADR-0015), fixada no build. Sem a variável (ou `farol`) é o Farol.
+// Nome e fundo repetem packages/tokens/src/org.ts pelo mesmo motivo de CREME, abaixo.
+const organizacoes: Record<
+  string,
+  { nome: string; sujeito: string; fundo: string }
+> = {
+  rede: {
+    nome: "Rede pela Soberania Digital",
+    sujeito: "O app da Rede",
+    // biome-ignore lint/plugin: cor de marca duplicada de packages/tokens por limitação do carregador de config.
+    fundo: "#E3EFE7",
+  },
+};
+const slugOrg = process.env.EXPO_PUBLIC_ORG || "farol";
+if (slugOrg !== "farol" && !Object.hasOwn(organizacoes, slugOrg))
+  throw new Error(`EXPO_PUBLIC_ORG sem marca cadastrada: ${slugOrg}`);
+const org = organizacoes[slugOrg];
+// Identificador próprio: o app de outra organização nunca se instala por cima do Farol.
+const selected = org
+  ? {
+      id: `${farol.id}.${slugOrg}`,
+      name: variant === "production" ? org.nome : `${org.nome} (${variant})`,
+    }
+  : farol;
 // Build de loja: sem as ferramentas de desenvolvimento e só com as permissões que o app usa.
 const producao = variant === "production";
 
@@ -28,6 +53,7 @@ const webHost = hostWebPublico(process.env.EXPO_PUBLIC_WEB_URL);
 // do Expo/EAS, que não importa TypeScript do workspace; por isso o valor é repetido aqui.
 // biome-ignore lint/plugin: cor de marca duplicada de packages/tokens por limitação do carregador de config.
 const CREME = "#FDF3F1";
+const FUNDO = org?.fundo ?? CREME;
 
 const config: ExpoConfig = {
   name: selected.name,
@@ -56,7 +82,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: "./assets/images/adaptive-icon-foreground.png",
       monochromeImage: "./assets/images/adaptive-icon-monochrome.png",
-      backgroundColor: CREME,
+      backgroundColor: FUNDO,
     },
     // O modelo do Expo ainda declara armazenamento e sobreposição de tela; o app só usa
     // localização e internet, e a Play pede justificativa para o que sobra.
@@ -96,8 +122,7 @@ const config: ExpoConfig = {
       // Só "enquanto em uso": as chaves "sempre" (com texto genérico) ficam de fora.
       "expo-location",
       {
-        locationWhenInUsePermission:
-          "O Farol usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada.",
+        locationWhenInUsePermission: `${org?.sujeito ?? "O Farol"} usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada.`,
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         // Sem localização em segundo plano, não há uso de atividade de movimento.
@@ -110,7 +135,7 @@ const config: ExpoConfig = {
       {
         image: "./assets/images/splash-icon.png",
         imageWidth: 200,
-        backgroundColor: CREME,
+        backgroundColor: FUNDO,
       },
     ],
   ],
