@@ -226,10 +226,15 @@ migração ou `service_role`. As organizações reais (`farol`, `rede`…) entra
 (T6).
 
 **`farol` é a agenda inteira.** O app trata `EXPO_PUBLIC_ORG` ausente, vazia ou `farol` como a
-agenda inteira e não lê a tabela. Para `p_org=farol` dar o mesmo resultado, a T6 cadastra `farol`
-em `public.organizacoes` com as três instâncias oficiais (`mapa-cultural-ce`, `rede-das-artes` e
-`mapas-tec-br`) em `instancias`, sem município e sem procedência. Até lá a linha não existe e `p_org=farol` responde `22023`. Instância oficial nova
-entra também nessa linha; senão o app mostra os eventos dela e o contrato não.
+agenda inteira e não lê a tabela. Para `p_org=farol` dar o mesmo resultado, a migração
+`20261228000100_organizacao_farol.sql` (rascunho da T6, ainda não aplicada no hospedado) cadastra
+`farol` com todas as instâncias oficiais do catálogo (hoje `mapa-cultural-ce`, `rede-das-artes` e
+`mapas-tec-br`) em `instancias`, sem município e sem procedência. Até ela ser aplicada,
+`p_org=farol` responde `22023`. Instância oficial nova entra também nessa linha, por migração
+própria; senão o app mostra os eventos dela e o contrato não. O pgTAP 023 falha quando as duas
+listas se separam. Nos eventos, `p_org=farol` é igual à agenda inteira; nos espaços, não: com
+`p_org`, um espaço só aparece se tiver ocorrência de evento do recorte, então espaço sem evento
+fica de fora, em qualquer organização.
 
 | Coluna         | Tipo     | Casa com                                                  |
 | -------------- | -------- | --------------------------------------------------------- |
