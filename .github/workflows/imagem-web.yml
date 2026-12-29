@@ -42,8 +42,8 @@ jobs:
       # Supabase (docs/relatorios/2026-12-24-dex-cliente-painel-farol.md).
       VITE_LOGIN_CONTA_REDE: ${{ vars.VITE_LOGIN_CONTA_REDE }}
       # Esta imagem é sempre a do Farol (farol.app.br): EXPO_PUBLIC_ORG não é
-      # repassada e fica vazia no deploy/Dockerfile. A agenda da Rede (T5) tem
-      # imagem própria.
+      # repassada e fica vazia no deploy/Dockerfile. A agenda da Rede tem imagem
+      # própria, no job build-rede.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,3 +78,49 @@ jobs:
 
       - name: Tag publicada
         run: echo "imagem=ghcr.io/mutirao/farol-web:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Agenda da Rede (agenda.soberania.digital, ADR-0015): mesmo Dockerfile, com
+  # EXPO_PUBLIC_ORG=rede. Nome de imagem próprio, porque o `images:` do kustomize
+  # troca a tag por nome. O painel desta imagem não é servido em domínio nenhum:
+  # fica sem as variáveis VITE_*, isto é, sem configuração.
+  build-rede:
+    name: build e push (Rede)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_WEB_URL: https://agenda.soberania.digital
+      EXPO_PUBLIC_ORG: rede
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Login no ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build
+        run: |
+          docker build -f deploy/Dockerfile \
+            --build-arg EXPO_PUBLIC_SUPABASE_URL="$EXPO_PUBLIC_SUPABASE_URL" \
+            --build-arg EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
+            --build-arg EXPO_PUBLIC_WEB_URL="$EXPO_PUBLIC_WEB_URL" \
+            --build-arg EXPO_PUBLIC_ORG="$EXPO_PUBLIC_ORG" \
+            -t ghcr.io/mutirao/farol-web-rede:${{ github.sha }} \
+            -t ghcr.io/mutirao/farol-web-rede:latest \
+            .
+
+      - name: Varredura do bundle por segredo (imagem pronta)
+        run: |
+          id=$(docker create ghcr.io/mutirao/farol-web-rede:${{ github.sha }})
+          docker export "$id" -o /tmp/farol-web-rede.tar
+          docker rm "$id" >/dev/null
+          mkdir /tmp/farol-web-rede && tar -xf /tmp/farol-web-rede.tar -C /tmp/farol-web-rede
+          node --experimental-strip-types scripts/web/varrer-bundle.ts /tmp/farol-web-rede/usr/share/nginx/html
+
+      - name: Push
+        run: docker push --all-tags ghcr.io/mutirao/farol-web-rede
+
+      - name: Tag publicada
+        run: echo "imagem=ghcr.io/mutirao/farol-web-rede:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"

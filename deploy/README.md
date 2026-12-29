@@ -21,7 +21,9 @@ O build da imagem aplica a og:image absoluta ao `index.html` (regra de
    As variáveis `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
    `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` são **variáveis de
    repositório** (chave publishable é pública por natureza; nunca segredo).
-   `EXPO_PUBLIC_WEB_URL` é fixada em `https://farol.app.br` no build.
+   `EXPO_PUBLIC_WEB_URL` é fixada em `https://farol.app.br` no build. O job
+   `build-rede` publica `ghcr.io/mutirao/farol-web-rede:<sha do commit>`, a
+   agenda da Rede servida em `agenda.soberania.digital` (`EXPO_PUBLIC_ORG=rede`).
 2. **GitOps:** `lpirola/gitops-caicara-dev`, branch `farol-web`:
    `clusters/production/applications/farol-web` aplica este `deploy/k8s/`
    no namespace `farol` com a tag do último build (atualize o `newTag`), e o
