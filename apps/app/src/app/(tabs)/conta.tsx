@@ -1,20 +1,22 @@
 import { t } from "@farol/i18n";
 import { Button, ListSection, NativeUIProvider } from "@farol/ui-native";
 import { useRouter } from "expo-router";
+import { useCores } from "../../agenda/cores";
 import { abrirPagina } from "../../agenda/links";
 import {
-  URL_GOOGLE_PLAY,
   URL_PRIVACIDADE,
   URL_TERMOS,
   urlAppStore,
+  urlGooglePlay,
 } from "../../agenda/paginas";
 import { Tela } from "../../agenda/ui";
 
 export default function Screen() {
   const router = useRouter();
+  const cores = useCores();
   return (
     <Tela titulo={t("tabs.conta")}>
-      <NativeUIProvider>
+      <NativeUIProvider seedColor={cores.brandLink}>
         <ListSection
           accessibilityLabel={t("conta.secao")}
           testID="conta-screen"
@@ -39,11 +41,13 @@ export default function Screen() {
             label={t("conta.sobre")}
             onPress={() => router.push("/sobre")}
           />
-          <Button
-            accessibilityLabel={`${t("conta.baixarApp")}: ${t("conta.lojaGooglePlay")}`}
-            label={t("conta.lojaGooglePlay")}
-            onPress={() => void abrirPagina(URL_GOOGLE_PLAY)}
-          />
+          {urlGooglePlay() ? (
+            <Button
+              accessibilityLabel={`${t("conta.baixarApp")}: ${t("conta.lojaGooglePlay")}`}
+              label={t("conta.lojaGooglePlay")}
+              onPress={() => void abrirPagina(urlGooglePlay() as string)}
+            />
+          ) : null}
           {urlAppStore() ? (
             <Button
               accessibilityLabel={`${t("conta.baixarApp")}: ${t("conta.lojaApple")}`}

@@ -100,6 +100,8 @@ export const resources = {
         erro: "Não foi possível carregar a programação. Verifique a conexão e tente novamente.",
         semConfiguracao:
           "A conexão com a agenda ainda não está configurada neste app.",
+        semOrganizacao:
+          "A organização deste app não está cadastrada na agenda. Nenhum evento será mostrado até o cadastro ser corrigido.",
         vazio:
           "Nenhum evento com esses filtros. Tente outro período ou limpe os filtros.",
         abrir: "Ver detalhes de {{nome}}",
@@ -267,6 +269,35 @@ export const resources = {
   },
 } as const;
 
+type Textos = (typeof resources)["pt-BR"]["translation"];
+
+/** Textos que citam a marca, por organização do kit (EXPO_PUBLIC_ORG); o resto é comum. */
+export const textosPorOrg: Record<
+  string,
+  { [Grupo in keyof Textos]?: { [Chave in keyof Textos[Grupo]]?: string } }
+> = {
+  rede: {
+    detalhe: {
+      compartilharAssinatura:
+        "Programação oficial na agenda da Rede pela Soberania Digital",
+    },
+    mapa: {
+      aviso:
+        "Nesta versão, o mapa abre no aplicativo de mapas do aparelho. O mapa dentro do app ainda depende da configuração do Google Maps.",
+    },
+    naoEncontrada: {
+      texto:
+        "Este endereço não existe na agenda da Rede pela Soberania Digital. O link pode ter sido digitado errado ou ser antigo.",
+    },
+    sobre: {
+      nome: "Rede pela Soberania Digital",
+      descricao:
+        "Este app reúne os eventos e espaços culturais da Rede pela Soberania Digital, publicados em instâncias do Mapas Culturais.",
+      fonte: "A programação vem de instâncias oficiais do Mapas Culturais.",
+    },
+  },
+};
+
 const i18n = i18next.createInstance();
 // F0: só pt-BR. Outros idiomas do aparelho usam o mesmo fallback.
 i18n.init({
@@ -277,7 +308,9 @@ i18n.init({
   initAsync: false,
   interpolation: { escapeValue: false },
 });
-type Textos = (typeof resources)["pt-BR"]["translation"];
+const textosDaOrg = textosPorOrg[process.env.EXPO_PUBLIC_ORG ?? ""];
+if (textosDaOrg)
+  i18n.addResourceBundle("pt-BR", "translation", textosDaOrg, true, true);
 // Todas as chaves "grupo.texto" que existem em resources.
 type Chave = {
   [Grupo in keyof Textos]: `${Grupo}.${keyof Textos[Grupo] & string}`;

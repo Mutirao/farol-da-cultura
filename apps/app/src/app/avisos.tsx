@@ -3,17 +3,23 @@ import { radius, spacing } from "@farol/tokens/native";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
+import { useAgenda } from "../agenda/AgendaProvider";
 import { Texto, TituloPagina } from "../agenda/componentes";
 import { formatarData } from "../agenda/dados";
 import { type AvisoPublico, buscarAvisosPublicos } from "../agenda/interacoes";
 import { COLUNA_MAX } from "../agenda/layout";
 import { Acao, Paragrafo, useBarraDeStatusClara, useCores } from "../agenda/ui";
+import { avisoNoRecorte } from "../org/recorte";
 
 export default function Avisos() {
   useBarraDeStatusClara();
   const cores = useCores();
   const router = useRouter();
-  const [avisos, setAvisos] = useState<AvisoPublico[]>([]);
+  const { eventoPorId } = useAgenda();
+  const [todos, setAvisos] = useState<AvisoPublico[]>([]);
+  const avisos = todos.filter((aviso) =>
+    avisoNoRecorte(aviso, (id) => eventoPorId(id) !== undefined),
+  );
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
 

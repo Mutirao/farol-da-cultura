@@ -9,6 +9,9 @@ vi.mock("../../../apps/app/node_modules/expo-constants", () => ({
 vi.mock("../../../apps/app/node_modules/expo-router", () => ({
   Redirect: "Redirect",
 }));
+vi.mock("../../../apps/app/node_modules/react-native", () => ({
+  useColorScheme: () => "light",
+}));
 vi.mock("@farol/ui-native", () => ({}));
 
 import DemoRoute from "../../../apps/app/src/app/(dev)/ui-demo";

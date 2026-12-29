@@ -1,6 +1,8 @@
-import { palette } from "@farol/tokens/native";
+import { spacing, typography } from "@farol/tokens/native";
 import { Image } from "expo-image";
-import { View } from "react-native";
+import { Text, View } from "react-native";
+import { MARCA, ORG } from "../org/marca";
+import { useCores } from "./cores";
 
 // Artes extraídas dos JPEGs de referência do Lab.Público (farol-splash-novo e
 // farol-inicio-novo). Trocar pelos arquivos oficiais quando o design entregar;
@@ -25,7 +27,30 @@ export function LogoFarol({
   largura: number;
   rotulo: string;
 }) {
+  const cores = useCores();
   const razao = variante === "escuro" ? RAZAO_ESCURO : RAZAO_CLARO;
+  if (ORG !== null) {
+    // Organização sem arte própria: o nome faz as vezes da logo.
+    const tipo = typography[variante === "escuro" ? "display" : "bloco"];
+    return (
+      <Text
+        accessibilityRole="header"
+        style={{
+          color:
+            variante === "escuro"
+              ? cores.splashForeground
+              : cores.heroForeground,
+          fontSize: tipo.size,
+          lineHeight: tipo.lineHeight,
+          fontWeight: tipo.weight,
+          letterSpacing: tipo.tracking,
+          textAlign: variante === "escuro" ? "center" : "left",
+        }}
+      >
+        {MARCA.nome}
+      </Text>
+    );
+  }
   return (
     <Image
       source={variante === "escuro" ? LOGO_ESCURO : LOGO_CLARO}
@@ -43,6 +68,10 @@ export function LogoFarol({
 export function FaixaGeometrica({ largura }: { largura: number }) {
   const lado = Math.min(largura / AZULEJOS_POR_FAIXA, 40);
   const copias = Math.ceil(largura / (lado * AZULEJOS_POR_FAIXA));
+  if (MARCA.faixa)
+    return (
+      <View style={{ height: spacing["2"], backgroundColor: MARCA.faixa }} />
+    );
   return (
     <View
       accessibilityElementsHidden
@@ -62,17 +91,16 @@ export function FaixaGeometrica({ largura }: { largura: number }) {
   );
 }
 
-const { farol } = palette;
 // Círculos do rodapé do splash, medidos no mockup (591 px de largura) e
 // expressos em larguras de tela, a partir da borda inferior:
 // [centro x, distância do topo ao rodapé, diâmetro, cor].
 const CIRCULOS = [
-  [0.228, 0.545, 1.188, farol.orange],
-  [0.888, 0.646, 0.954, farol.yellow],
-  [1.0, 0.415, 0.728, farol.green500],
+  [0.228, 0.545, 1.188, MARCA.circulos[0]],
+  [0.888, 0.646, 0.954, MARCA.circulos[1]],
+  [1.0, 0.415, 0.728, MARCA.circulos[2]],
 ] as const;
 
-/** Três círculos sobrepostos ancorados no rodapé do splash (laranja, amarelo, verde). */
+/** Três círculos sobrepostos ancorados no rodapé do splash (no Farol: laranja, amarelo, verde). */
 export function CirculosSplash({ largura }: { largura: number }) {
   return (
     <View

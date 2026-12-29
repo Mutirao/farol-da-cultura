@@ -1,5 +1,6 @@
 // Publica a versão web (EAS Hosting) com todas as travas antes de qualquer envio:
-//   1. ambiente público válido (HTTPS, nada local, chave publicável, nunca secreta);
+//   1. ambiente público válido (HTTPS, nada local, chave publicável, nunca secreta) e build do
+//      Farol: EXPO_PUBLIC_ORG de outra organização é recusada, porque o destino é o site do Farol;
 //   2. Supabase hospedado saudável (somente leitura; ver verificar-supabase.ts);
 //   3. export web em produção e varredura do bundle por segredos;
 //   4. `eas deploy --prod` e conferência do site publicado.
@@ -65,6 +66,11 @@ const chave = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const webUrl = process.env.EXPO_PUBLIC_WEB_URL;
 
 console.log("1/4 ambiente público");
+const org = process.env.EXPO_PUBLIC_ORG;
+if (org && org !== "farol")
+  falhar(
+    `EXPO_PUBLIC_ORG=${org}: este script publica o site do Farol (farol.app.br); nada foi construído nem enviado`,
+  );
 const problemas = validarAmbientePublico({
   url,
   chave,
@@ -97,6 +103,8 @@ rmSync(DIST, { recursive: true, force: true });
 executar("npx", ["expo", "export", "--platform", "web"], {
   APP_VARIANT: "production",
   CI: "1",
+  // Explícito para vencer um EXPO_PUBLIC_ORG esquecido em apps/app/.env.local.
+  EXPO_PUBLIC_ORG: "farol",
 });
 const achados = arquivosJs(join(DIST, "_expo")).flatMap((arquivo) =>
   procurarSegredosNoBundle(readFileSync(arquivo, "utf8")),

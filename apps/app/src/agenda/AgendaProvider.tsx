@@ -75,7 +75,9 @@ function useAgendaState() {
         setErro(
           e instanceof Error && e.message === "configuracao"
             ? t("agenda.semConfiguracao")
-            : t("agenda.erro"),
+            : e instanceof Error && e.message === "organizacao"
+              ? t("agenda.semOrganizacao")
+              : t("agenda.erro"),
         );
     } finally {
       clearTimeout(timeout);

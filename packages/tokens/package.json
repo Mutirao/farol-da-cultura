@@ -11,6 +11,7 @@
   "exports": {
     ".": "./dist/native.ts",
     "./native": "./dist/native.ts",
+    "./org": "./src/org.ts",
     "./theme.css": "./dist/theme.css",
     "./tokens.json": "./tokens.json"
   },

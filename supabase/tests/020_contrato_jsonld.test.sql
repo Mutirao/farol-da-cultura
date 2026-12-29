@@ -71,16 +71,16 @@ create function pg_temp.violacoes(p_saida jsonb) returns bigint language sql sta
          and substr(k, 7) not in (select jsonb_array_elements_text(cfg.j -> 'farol')))
 $f$;
 
--- Estrutura e privilégios (7 testes).
+-- Estrutura e privilégios (7 testes). Assinaturas com `p_org` desde a v1.1 (20261224000100).
 select has_schema('jsonld', 'schema dos auxiliares existe');
-select has_function('public', 'agenda_eventos_jsonld', array['bigint', 'integer'], 'RPC de eventos existe');
-select has_function('public', 'agenda_espacos_jsonld', array['bigint', 'integer'], 'RPC de espaços existe');
-select has_function('public', 'agenda_categorias_jsonld', array[]::text[], 'RPC de categorias existe');
-select function_privs_are('public', 'agenda_eventos_jsonld', array['bigint', 'integer'], 'anon', array['EXECUTE'],
+select has_function('public', 'agenda_eventos_jsonld', array['bigint', 'integer', 'text'], 'RPC de eventos existe');
+select has_function('public', 'agenda_espacos_jsonld', array['bigint', 'integer', 'text'], 'RPC de espaços existe');
+select has_function('public', 'agenda_categorias_jsonld', array['text'], 'RPC de categorias existe');
+select function_privs_are('public', 'agenda_eventos_jsonld', array['bigint', 'integer', 'text'], 'anon', array['EXECUTE'],
   'anon executa a RPC de eventos');
 create role t20_sem_grants nologin;
 select ok(
-  not has_function_privilege('t20_sem_grants', 'public.agenda_eventos_jsonld(bigint, integer)', 'execute'),
+  not has_function_privilege('t20_sem_grants', 'public.agenda_eventos_jsonld(bigint, integer, text)', 'execute'),
   'a execução não ficou aberta a qualquer papel por herança de PUBLIC');
 select is(
   (select count(*) filter (where not p.prosecdef) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

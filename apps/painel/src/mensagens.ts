@@ -74,6 +74,9 @@ export const m = {
     invalido: "Código inválido ou expirado.",
     rateLimite:
       "Limite de envio de e-mail atingido (SMTP gratuito). Tente novamente em 1 hora.",
+    contaRede: "Entrar com a Conta da Rede",
+    contaRedeFalhou:
+      "Não foi possível entrar com a Conta da Rede. Confira se o e-mail dela está confirmado e se é o mesmo do seu cadastro de curador. Você também pode entrar com o código por e-mail.",
   },
   evento: {
     titulo: "Evento coletado",

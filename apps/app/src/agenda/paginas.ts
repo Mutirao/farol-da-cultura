@@ -1,3 +1,5 @@
+import { orgDoAmbiente } from "../org/recorte";
+
 // Páginas institucionais abertas no navegador (as mesmas do app antigo, no perfil).
 export const URL_TERMOS = "https://farol.mutirao.org.br/termo-de-uso";
 export const URL_PRIVACIDADE =
@@ -15,8 +17,15 @@ export const URL_WEB_PADRAO = "https://farol.app.br";
 export const URL_GOOGLE_PLAY =
   "https://play.google.com/store/apps/details?id=br.com.farol.cultura";
 
+/** As listagens são as do Farol: o app de outra organização não leva a elas. */
+export const urlGooglePlay = (org = orgDoAmbiente()): string | null =>
+  org === null ? URL_GOOGLE_PLAY : null;
+
 export function urlAppStore(
   configurada: string | undefined = process.env.EXPO_PUBLIC_APP_STORE_URL,
+  org = orgDoAmbiente(),
 ): string | null {
-  return configurada?.startsWith("https://") ? configurada : null;
+  return org === null && configurada?.startsWith("https://")
+    ? configurada
+    : null;
 }

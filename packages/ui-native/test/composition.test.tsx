@@ -1,4 +1,4 @@
-import { colors } from "@farol/tokens/native";
+import { marcas } from "@farol/tokens/org";
 import { expect, it, vi } from "vitest";
 
 vi.mock("@expo/ui", () => ({
@@ -18,7 +18,7 @@ vi.mock("../src/labelModifiers", () => ({
 
 import { ListSection, NativeUIProvider, Sheet, Toggle } from "../src/index";
 
-it("aplica tint dos tokens e preserva contratos dos controles e conteúdo", () => {
+it("aplica o tint recebido e preserva contratos dos controles e conteúdo", () => {
   const onValueChange = vi.fn();
   const toggle = Toggle({
     accessibilityLabel: "Notificações",
@@ -47,11 +47,15 @@ it("aplica tint dos tokens e preserva contratos dos controles e conteúdo", () =
   expect(sheet.props.children.props.children[0].props.children).toBe(
     "Detalhes",
   );
-  const host = NativeUIProvider({ children: "controles" });
-  expect(host.props.seedColor).toBe(colors.dark.brandLink);
-  expect(host.props.children).toBe("controles");
+  for (const marca of [marcas.farol, marcas.rede]) {
+    const seedColor = marca?.cores.dark.brandLink as string;
+    const host = NativeUIProvider({ children: "controles", seedColor });
+    expect(host.props.seedColor).toBe(seedColor);
+    expect(host.props.children).toBe("controles");
+  }
   const sheetHost = NativeUIProvider({
     children: "controles",
+    seedColor: "",
     matchContents: true,
   });
   expect(sheetHost.props.matchContents).toBe(true);

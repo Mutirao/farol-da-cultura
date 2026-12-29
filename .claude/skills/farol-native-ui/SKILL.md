@@ -61,11 +61,13 @@ Os contratos públicos completos, além dessas duas props, são:
 
 ## Provider e tint dos tokens
 
-`NativeUIProvider` exige `children: ReactNode` e aceita apenas
+`NativeUIProvider` exige `children: ReactNode` e `seedColor: string`, e aceita
 `matchContents?: boolean` (padrão `false`). Ele cria o `Host` universal, escolhe
-`light`/`dark` com `useColorScheme()` e passa `colors[mode].brandLink` (azul da
-marca) como `seedColor`: tint no iOS e paleta Material 3 no Android. Não use
-cores literais.
+`light`/`dark` com `useColorScheme()` e repassa `seedColor`: tint no iOS e
+paleta Material 3 no Android. A cor vem de quem usa: no app, sempre
+`useCores().brandLink`, que é a cor da organização do build (Farol ou Rede,
+ADR-0015). Não use cores literais nem `colors[mode].brandLink` direto dos
+tokens: isso fixaria o azul do Farol no build da Rede.
 
 Sem `matchContents`, o Host usa `flex: 1`; com `matchContents`, mede o conteúdo
 intrínseco. Conteúdo React Native de Sheet não herda o tint do Host externo:
@@ -82,10 +84,11 @@ import {
 } from "@farol/ui-native";
 
 export function Preferences() {
+  const cores = useCores(); // apps/app/src/agenda/cores.ts
   const [enabled, setEnabled] = useState(false);
   const [presented, setPresented] = useState(false);
   return (
-    <NativeUIProvider>
+    <NativeUIProvider seedColor={cores.brandLink}>
       <ListSection accessibilityLabel="Preferências">
         <Toggle
           accessibilityLabel="Receber avisos"
@@ -103,7 +106,7 @@ export function Preferences() {
         isPresented={presented}
         onDismiss={() => setPresented(false)}
       >
-        <NativeUIProvider matchContents>
+        <NativeUIProvider seedColor={cores.brandLink} matchContents>
           <Button
             accessibilityLabel="Fechar detalhes dos avisos"
             label="Fechar"

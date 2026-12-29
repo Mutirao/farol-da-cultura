@@ -365,7 +365,10 @@ function AvaliacaoEvento({ eventoId }: { eventoId: number }) {
               );
             })}
           </View>
-          <NativeUIProvider matchContents={{ vertical: true }}>
+          <NativeUIProvider
+            seedColor={cores.brandLink}
+            matchContents={{ vertical: true }}
+          >
             <Toggle
               accessibilityLabel={t("detalhe.avaliacaoConsentimento")}
               value={consentimento}

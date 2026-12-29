@@ -27,10 +27,10 @@ import { COLUNA_MAX, RESERVA_ABAS_WEB } from "./layout";
 import { abrirPagina } from "./links";
 import { FaixaGeometrica, LogoFarol } from "./marca";
 import {
-  URL_GOOGLE_PLAY,
   URL_PRIVACIDADE,
   URL_TERMOS,
   urlAppStore,
+  urlGooglePlay,
 } from "./paginas";
 
 export const ALVO_MINIMO = 44;
@@ -193,7 +193,7 @@ export function RodapeLegal() {
     { rotulo: t("conta.privacidade"), url: URL_PRIVACIDADE },
   ];
   const lojas = [
-    { rotulo: t("conta.lojaGooglePlay"), url: URL_GOOGLE_PLAY },
+    { rotulo: t("conta.lojaGooglePlay"), url: urlGooglePlay() },
     { rotulo: t("conta.lojaApple"), url: urlAppStore() },
   ].filter((l): l is { rotulo: string; url: string } => l.url !== null);
   const item = (rotulo: string) => (

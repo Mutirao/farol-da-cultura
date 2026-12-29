@@ -82,8 +82,12 @@ Não aponte esse roteiro para uma base com dados reais.
 O login é sem senha: a tela pede um e-mail de curador, chama
 `supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })`
 ("Enviar código") e, só depois de um segundo clique explícito
-("Confirmar código"), chama `verifyOtp` com o código digitado. Cadastro
-público desabilitado — só curador já provisionado entra. `checkAuth` exige
+("Confirmar código"), chama `verifyOtp` com o código digitado. O painel não
+oferece cadastro: o código é pedido com `shouldCreateUser: false`, então só
+curador já provisionado entra. Isso não quer dizer que o Auth esteja fechado:
+no `supabase/config.toml` local, `enable_signup = true`, e a chave pública
+basta para chamar `/auth/v1/signup` direto. Por isso o vínculo de curador
+nunca reaproveita uma conta que já existia (ver o passo 1 abaixo). `checkAuth` exige
 `current_curator()` não nulo (vínculo em `private.curator_identities` com
 `public.users.role = 'curator'` e `is_active = true`; ver
 `20261117000200_curadoria_acesso.sql`), não só uma sessão válida: curador
@@ -99,16 +103,19 @@ tela de login — útil tanto em produção (SMTP fora do ar) quanto aqui.
 Roteiro para logar localmente sem e-mail de verdade, usando um curador
 provisionado:
 
-1. **Provisione o vínculo** (fora deste pacote, não editado por S0.4): rode
-   `scripts/provisionar-curador.ts` com um `public.users` já existente e
-   papel `curator`, ou monte o vínculo a mão (veja o padrão usado no pgTAP
-   `007_curadoria_minima.test.sql` e em `scripts/test/admin-local.test.ts`):
-   - crie o usuário no Auth local via Admin API
-     (`POST {API_URL}/auth/v1/admin/users` com `service_role`, nunca no
-     cliente), com o mesmo e-mail de um `public.users` com `role='curator'`
-     e `is_active=true`;
-   - ligue as duas identidades em `private.curator_identities (auth_user_id,
-     user_id)`.
+1. **Provisione o vínculo** com `scripts/provisionar-curador.ts`, a partir
+   de um `public.users` já existente e com papel `curator`. O script cria a
+   conta no Auth local, confirmada e marcada em `app_metadata.proveniencia`,
+   e só vincula essa conta. Se já houver outra conta com o mesmo e-mail (por
+   exemplo, alguém que se cadastrou antes com senha), ele recusa e mostra o
+   id: confira de quem é, remova e rode de novo. **Não monte o vínculo à mão
+   ligando uma conta que já existia**: quem se cadastrou antes com o e-mail
+   da curadora passaria a entrar como ela. O passo a passo para produção,
+   onde o script não roda, está em
+   `docs/relatorios/2026-12-24-dex-cliente-painel-farol.md` ("Provisionar
+   uma curadora em produção"). Os testes montam o vínculo direto
+   (`007_curadoria_minima.test.sql`, `scripts/test/admin-local.test.ts`)
+   só porque criam a conta na mesma hora.
 2. **Gere o código sem e-mail**: `POST {API_URL}/auth/v1/admin/generate_link`
    (`service_role`) com `{"type":"magiclink","email":"<e-mail do curador>"}`.
    A resposta traz `email_otp` (6 dígitos) — esse endpoint nunca tenta enviar
@@ -123,6 +130,21 @@ provisionado:
 
 Em produção, com SMTP configurado, o mesmo fluxo funciona com o código vindo
 do e-mail de verdade; nada no painel muda.
+
+## Conta da Rede
+
+Com `VITE_LOGIN_CONTA_REDE=true` no build, a tela de login ganha o botão
+**Entrar com a Conta da Rede**, ao lado do login por código, que não muda. Sem
+a variável o botão não aparece. Ele usa o provedor `custom:conta-rede` do
+Supabase Auth, que precisa estar cadastrado: ver a
+[proposta de configuração](../../docs/relatorios/2026-12-24-dex-cliente-painel-farol.md).
+
+Entrar assim não torna ninguém curador: o `checkAuth` é o mesmo, e só entra
+quem já tem o vínculo ativo. O banco recusa e-mail não verificado ou diferente
+do e-mail do curador (`20261224000200_curador_por_oidc.sql`).
+
+O e2e `node scripts/e2e/painel-login-kit.ts` (na raiz, com Docker e `openssl`)
+sobe uma pilha isolada com um Dex de teste e cobre os dois logins.
 
 ## Recursos
 

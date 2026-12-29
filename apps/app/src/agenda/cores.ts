@@ -1,6 +1,6 @@
-import { colors } from "@farol/tokens/native";
 import { useColorScheme } from "react-native";
+import { MARCA } from "../org/marca";
 
 export function useCores() {
-  return colors[useColorScheme() === "dark" ? "dark" : "light"];
+  return MARCA.cores[useColorScheme() === "dark" ? "dark" : "light"];
 }
