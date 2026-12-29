@@ -1,0 +1,51 @@
+name: Imagem da coleta (cluster)
+
+# Constrói e publica o importador da agenda (workers/coleta,
+# deploy/coleta.Dockerfile) que o cluster roda como CronJob para a instância
+# mapas-tec-br, cuja API recusa o GitHub Actions com 403. As demais instâncias
+# continuam em coleta.yml. Nenhum segredo entra na imagem: SUPABASE_URL e
+# SUPABASE_SECRET_KEY chegam em tempo de execução, pelo Secret do cluster.
+# Depois do push, atualize o `newTag` em gitops-caicara-dev
+# (clusters/production/applications/farol-coleta) para o sha do build.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workers/coleta/**"
+      - "deploy/coleta.Dockerfile"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: imagem-coleta
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build e push
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Login no ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build
+        run: |
+          docker build -f deploy/coleta.Dockerfile \
+            -t ghcr.io/mutirao/farol-coleta:${{ github.sha }} \
+            -t ghcr.io/mutirao/farol-coleta:latest \
+            .
+
+      - name: Push
+        run: docker push --all-tags ghcr.io/mutirao/farol-coleta
+
+      - name: Tag publicada
+        run: echo "imagem=ghcr.io/mutirao/farol-coleta:${{ github.sha }}" >> "$GITHUB_STEP_SUMMARY"
