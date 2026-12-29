@@ -437,7 +437,9 @@ describe("MAPA_CULTURAL_BASE", () => {
     });
     expect(pedidos[0]?.origin).toBe("https://rededasartes.cultura.gov.br");
     // O que a procedência e o fuso precisam: subsite e UF do espaço.
+    // `subsite.name` traz { id, name }; com `subsite.id` junto o Mapas devolve só o número.
     expect(pedidos[0]?.searchParams.get("@select")).toContain("subsite.name");
+    expect(pedidos[0]?.searchParams.get("@select")).not.toContain("subsite.id");
     expect(pedidos[0]?.searchParams.get("space:@select")).toContain(
       "En_Estado",
     );

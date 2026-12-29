@@ -55,8 +55,15 @@ const CONFIG: Record<string, Config> = {
     },
   },
   // Rótulo único da instância (decisão 12/12): o que diferencia na vitrine é o selo de destaque.
+  // Exceção: o subsite da Rede (id 2) é o recorte da organização `rede` (ADR-0015).
   "mapas-tec-br": {
-    regras: [],
+    regras: [
+      {
+        subsite: 2,
+        procedencia: "rede-soberania-digital",
+        procedencia_nome: "Rede pela Soberania Digital",
+      },
+    ],
     selosDestaque: ["Farol Destaque"],
     padrao: {
       procedencia: "mapas-tec-br",

@@ -53,8 +53,29 @@ describe("procedenciaDe", () => {
     }
   });
 
-  it("no mapas.tec.br toda a instância é Mapas Tec BR, qualquer que seja o dono", () => {
-    for (const evento of [{}, { owner: 237 }, { owner: 24944 }]) {
+  it("no mapas.tec.br o subsite da Rede (2) é da Rede, qualquer que seja o dono", () => {
+    for (const owner of [434, 237, undefined]) {
+      expect(
+        procedenciaDe("mapas-tec-br", { owner, subsite: { id: 2 } }),
+      ).toEqual({
+        procedencia: "rede-soberania-digital",
+        procedencia_nome: "Rede pela Soberania Digital",
+      });
+    }
+    // O id 2 só é da Rede no mapas.tec.br.
+    expect(
+      procedenciaDe("rede-das-artes", { subsite: { id: 2 } }),
+    ).toMatchObject({ procedencia: "rede-das-artes" });
+  });
+
+  it("no mapas.tec.br o resto da instância é Mapas Tec BR, qualquer que seja o dono", () => {
+    for (const evento of [
+      {},
+      { owner: 237 },
+      { owner: 24944 },
+      { owner: 434, subsite: null },
+      { owner: 434, subsite: { id: 3, name: "Outro" } },
+    ]) {
       expect(procedenciaDe("mapas-tec-br", evento)).toEqual({
         procedencia: "mapas-tec-br",
         procedencia_nome: "Mapas Tec BR",

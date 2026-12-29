@@ -203,6 +203,8 @@ export async function buscarLinhas(
   url.search = new URLSearchParams({
     "@from": primeiroDia,
     "@to": ultimoDia,
+    // `subsite.name` já traz { id, name }. Não pedir `subsite.id` junto: o Mapas passa a devolver
+    // só o número, e as regras de procedência e o escopo por subsite deixam de casar.
     "@select":
       "id,name,shortDescription,longDescription,classificacaoEtaria,terms,owner,subsite.name,seals",
     "@files": "(avatar.avatarBig):url",
