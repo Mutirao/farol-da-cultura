@@ -10,21 +10,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { m } from "../src/mensagens";
 
 const falso = vi.hoisted(() => ({
-  ligada: true,
-  signInWithOAuth: vi.fn(),
   signInWithOtp: vi.fn(),
 }));
 
 vi.mock("../src/supabaseClient", () => ({
-  get contaRedeConfigurada() {
-    return falso.ligada;
-  },
-  supabase: {
-    auth: {
-      signInWithOAuth: falso.signInWithOAuth,
-      signInWithOtp: falso.signInWithOtp,
-    },
-  },
+  supabase: { auth: { signInWithOtp: falso.signInWithOtp } },
 }));
 
 import { LoginPage } from "../src/LoginPage";
@@ -46,68 +36,68 @@ const abrir = () =>
     </AdminContext>,
   );
 
+const pedirCodigo = (telefone: string) => {
+  fireEvent.change(screen.getByLabelText(m.login.telefone), {
+    target: { value: telefone },
+  });
+  fireEvent.click(screen.getByText(m.login.enviar));
+};
+
 beforeEach(() => {
-  falso.ligada = true;
-  falso.signInWithOAuth
-    .mockReset()
-    .mockResolvedValue({ data: { url: "https://auth.teste" }, error: null });
   falso.signInWithOtp.mockReset().mockResolvedValue({ error: null });
   login.mockClear();
-  history.replaceState(null, "", "/");
 });
 afterEach(cleanup);
 
-it("sem a variável, não mostra o botão da Conta da Rede", () => {
-  falso.ligada = false;
-  history.replaceState(null, "", "/?error=server_error");
+it("entra com telefone e código, sem criar conta", async () => {
   abrir();
-  expect(screen.queryByText(m.login.contaRede)).toBeNull();
-  expect(screen.queryByText(m.login.contaRedeFalhou)).toBeNull();
-  expect(screen.getByText(m.login.enviar)).toBeTruthy();
-});
-
-it("com a variável, o botão abre o provedor da Conta da Rede", async () => {
-  abrir();
-  fireEvent.click(screen.getByText(m.login.contaRede));
-  await waitFor(() =>
-    expect(falso.signInWithOAuth).toHaveBeenCalledWith({
-      provider: "custom:conta-rede",
-      options: {
-        redirectTo: `${location.origin}/`,
-        skipBrowserRedirect: false,
-      },
-    }),
-  );
-  expect(screen.queryByText(m.login.contaRedeFalhou)).toBeNull();
-});
-
-it("explica a recusa que volta na URL e limpa o endereço", () => {
-  history.replaceState(null, "", "/?error=server_error#/login");
-  abrir();
-  expect(screen.getByText(m.login.contaRedeFalhou)).toBeTruthy();
-  expect(location.search).toBe("");
-  expect(location.hash).toBe("#/login");
-});
-
-it("o login por código segue igual com a Conta da Rede ligada", async () => {
-  abrir();
-  fireEvent.change(screen.getByLabelText(m.login.email), {
-    target: { value: "curador@teste.local" },
-  });
-  fireEvent.click(screen.getByText(m.login.enviar));
+  pedirCodigo("(85) 90000-0001");
   fireEvent.change(await screen.findByLabelText(m.login.codigo), {
-    target: { value: "123456" },
+    target: { value: " 123456 " },
   });
   fireEvent.click(screen.getByText(m.login.confirmar));
   await waitFor(() =>
     expect(login).toHaveBeenCalledWith({
-      email: "curador@teste.local",
+      telefone: "+5585900000001",
       token: "123456",
     }),
   );
-  expect(falso.signInWithOtp).toHaveBeenCalledWith({
-    email: "curador@teste.local",
+  expect(falso.signInWithOtp).toHaveBeenCalledExactlyOnceWith({
+    phone: "+5585900000001",
     options: { shouldCreateUser: false },
   });
-  expect(falso.signInWithOAuth).not.toHaveBeenCalled();
+});
+
+it("telefone inválido não chega ao Auth", () => {
+  abrir();
+  pedirCodigo("3200-0001");
+  expect(screen.getByText(m.login.telefoneInvalido)).toBeTruthy();
+  expect(falso.signInWithOtp).not.toHaveBeenCalled();
+});
+
+it("se o envio falha, continua no telefone", async () => {
+  falso.signInWithOtp.mockResolvedValue({
+    error: { status: 422, code: "otp_disabled" },
+  });
+  abrir();
+  pedirCodigo("85900000003");
+  await waitFor(() =>
+    expect(
+      (screen.getByText(m.login.enviar) as HTMLButtonElement).disabled,
+    ).toBe(false),
+  );
+  expect(falso.signInWithOtp).toHaveBeenCalledOnce();
+  expect(screen.queryByLabelText(m.login.codigo)).toBeNull();
+});
+
+it("no limite de envio, deixa usar o código já recebido", async () => {
+  falso.signInWithOtp.mockResolvedValue({ error: { status: 429 } });
+  abrir();
+  pedirCodigo("85900000001");
+  expect(await screen.findByLabelText(m.login.codigo)).toBeTruthy();
+});
+
+it("não oferece mais o login pelo Dex", () => {
+  abrir();
+  expect(screen.getAllByRole("button")).toHaveLength(1);
 });

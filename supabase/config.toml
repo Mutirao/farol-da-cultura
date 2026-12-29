@@ -263,9 +263,12 @@ otp_expiry = 3600
 [auth.sms]
 # Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
 # To block new signups only, set enable_signup = false under [auth] instead.
-enabled = false
+# O painel entra por código SMS, com a conta da Rede (docs/plans/2026-12-29-farol-no-base-mutirao.md).
+enabled = true
 # If enabled, users need to confirm their phone number before signing in.
-enable_confirmations = false
+# Tem de ficar ligado: desligado, o Auth marca como confirmado o telefone que qualquer pessoa
+# digitar no cadastro, e scripts/provisionar-curador.ts confia nessa marca.
+enable_confirmations = true
 # Template for sending OTP to users
 template = "Your code is {{ .Code }}"
 # Controls the minimum amount of time that must pass before sending another sms otp.
@@ -273,8 +276,13 @@ max_frequency = "5s"
 
 # Use pre-defined map of phone number to OTP for testing.
 # Keys are the phone number with country code and without the + prefix.
-# [auth.sms.test_otp]
-# 14152127777 = "123456"
+# Só para desenvolvimento e testes: estes números nunca recebem SMS. O primeiro é o curador do
+# `pnpm painel:local`; o e2e scripts/e2e/painel-login-kit.ts usa os quatro.
+[auth.sms.test_otp]
+5585900000001 = "123456"
+5585900000002 = "123456"
+5585900000003 = "123456"
+5585900000004 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -294,12 +302,13 @@ max_frequency = "5s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+# Provedor de mentira: a CLI desliga o telefone se nenhum estiver ligado. Números fora de
+# test_otp dão erro no envio. Em produção quem envia é o gancho de SMS da Rede.
 [auth.sms.twilio]
-enabled = false
-account_sid = ""
-message_service_sid = ""
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+enabled = true
+account_sid = "local-sem-envio"
+message_service_sid = "local-sem-envio"
+auth_token = "local-sem-envio"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]
@@ -341,19 +350,6 @@ url = ""
 skip_nonce_check = false
 # If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
 email_optional = false
-
-# Conta da Rede (Dex) para o painel, desligada por padrão e sem nenhum valor versionado.
-# ATENÇÃO: o CLI 3.1.0 aceita este bloco, mas NÃO cadastra provedor `custom:`; mudar `enabled`
-# aqui não liga nada. O cadastro é pela API de administração do Auth (POST
-# /admin/custom-providers) ou pelo painel do Supabase. O bloco só declara de onde vêm os três
-# valores, e scripts/e2e/painel-login-kit.ts o lê para cadastrar o provedor no Dex de teste.
-# Ver docs/relatorios/2026-12-24-dex-cliente-painel-farol.md.
-[auth.external."custom:conta-rede"]
-enabled = false
-client_id = "env(FAROL_CONTA_REDE_CLIENT_ID)"
-secret = "env(FAROL_CONTA_REDE_CLIENT_SECRET)"
-# Emissor (issuer) do Dex, em HTTPS e sem barra no fim.
-url = "env(FAROL_CONTA_REDE_ISSUER)"
 
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS) standard.
 # You can configure "web3" rate limit in the [auth.rate_limit] section and set up [auth.captcha] if self-hosting.

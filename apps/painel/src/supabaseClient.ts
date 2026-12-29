@@ -10,10 +10,6 @@ export const apiKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as
 
 export const supabaseConfigurado = Boolean(instanceUrl && apiKey);
 
-// Só liga o botão da tela de login; o provedor em si é cadastrado no Supabase Auth.
-export const contaRedeConfigurada =
-  import.meta.env.VITE_LOGIN_CONTA_REDE === "true";
-
 // Sessão persistida em localStorage. O login por código é digitado na própria
 // tela; detectSessionInUrl fica ligado para o e-mail de "Magic link or OTP"
 // (com link, além do código) criar a sessão na volta do redirect — usado como

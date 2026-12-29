@@ -17,7 +17,7 @@ function clienteFalso(opcoes: {
     error: opcoes.erroRpc ?? null,
   });
   const getUser = vi.fn().mockResolvedValue({
-    data: { user: { id: "u1", email: "curador@teste.local" } },
+    data: { user: { id: "u1", email: "", phone: "5585900000001" } },
   });
   const setSession = vi
     .fn()
@@ -108,14 +108,14 @@ describe("authProvider.checkAuth", () => {
 });
 
 describe("authProvider.login", () => {
-  it("chama verifyOtp com e-mail e código (2ª etapa, depois da confirmação)", async () => {
+  it("chama verifyOtp com telefone e código (2ª etapa, depois da confirmação)", async () => {
     const { cliente, verifyOtp } = clienteFalso({});
     const authProvider = criarAuthProvider(cliente);
-    await authProvider.login({ email: "curador@teste.local", token: "123456" });
+    await authProvider.login({ telefone: "+5585900000001", token: "123456" });
     expect(verifyOtp).toHaveBeenCalledWith({
-      email: "curador@teste.local",
+      phone: "+5585900000001",
       token: "123456",
-      type: "email",
+      type: "sms",
     });
   });
 
@@ -125,8 +125,16 @@ describe("authProvider.login", () => {
     });
     const authProvider = criarAuthProvider(cliente);
     await expect(
-      authProvider.login({ email: "curador@teste.local", token: "000000" }),
+      authProvider.login({ telefone: "+5585900000001", token: "000000" }),
     ).rejects.toBeTruthy();
+  });
+});
+
+it("getIdentity mostra o telefone quando a conta da Rede não tem e-mail", async () => {
+  const { cliente } = clienteFalso({});
+  expect(await criarAuthProvider(cliente).getIdentity?.()).toEqual({
+    id: "u1",
+    fullName: "5585900000001",
   });
 });
 

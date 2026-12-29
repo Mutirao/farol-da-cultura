@@ -123,4 +123,7 @@ docker exec supabase_db_farol psql -U postgres -t -c 'select count(*) from publi
 
 - `esqueleto.ts`: orquestrador (este README descreve o que ele faz).
 - `pilha.ts`: ciclo de vida do Supabase isolado (sobe/deriva/derruba), guard de isolamento.
+- `painel-login-kit.ts`: e2e à parte, do login do painel com a conta da Rede
+  (`node scripts/e2e/painel-login-kit.ts`). Usa a mesma pilha isolada e as mesmas portas:
+  não rode junto com o `esqueleto.ts`.
 - `auth.ts`: provisionamento do curador de teste e assinatura do JWT HS256 (sem Inbucket).

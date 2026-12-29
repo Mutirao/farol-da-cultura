@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AuthProvider } from "react-admin";
 
 export interface ParametrosLogin {
-  email: string;
+  /** E.164, como `normalizarTelefone` devolve. */
+  telefone: string;
   token: string;
 }
 
@@ -12,11 +13,11 @@ export interface ParametrosLogin {
 // (verifyOtp) — react-admin chama isso a partir de useLogin().
 export function criarAuthProvider(supabase: SupabaseClient): AuthProvider {
   return {
-    async login({ email, token }: ParametrosLogin) {
+    async login({ telefone, token }: ParametrosLogin) {
       const { error } = await supabase.auth.verifyOtp({
-        email,
+        phone: telefone,
         token,
-        type: "email",
+        type: "sms",
       });
       if (error) throw error;
     },
@@ -73,8 +74,9 @@ export function criarAuthProvider(supabase: SupabaseClient): AuthProvider {
 
     async getIdentity() {
       const { data } = await supabase.auth.getUser();
-      const email = data.user?.email ?? "curador";
-      return { id: data.user?.id ?? email, fullName: email };
+      // Conta da Rede costuma ter só telefone, e aí o Auth devolve o e-mail como "".
+      const nome = data.user?.email || data.user?.phone || "curador";
+      return { id: data.user?.id ?? nome, fullName: nome };
     },
 
     async getPermissions() {

@@ -37,10 +37,6 @@ jobs:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       EXPO_PUBLIC_WEB_URL: https://farol.app.br
-      # Botão "Entrar com a Conta da Rede" no painel: só liga com a variável
-      # de repositório igual a "true", depois do cliente no Dex e do provedor no
-      # Supabase (docs/relatorios/2026-12-24-dex-cliente-painel-farol.md).
-      VITE_LOGIN_CONTA_REDE: ${{ vars.VITE_LOGIN_CONTA_REDE }}
       # Esta imagem é sempre a do Farol (farol.app.br): EXPO_PUBLIC_ORG não é
       # repassada e fica vazia no deploy/Dockerfile. A agenda da Rede tem imagem
       # própria, no job build-rede.
@@ -60,7 +56,6 @@ jobs:
             --build-arg VITE_SUPABASE_URL="$VITE_SUPABASE_URL" \
             --build-arg VITE_SUPABASE_PUBLISHABLE_KEY="$VITE_SUPABASE_PUBLISHABLE_KEY" \
             --build-arg EXPO_PUBLIC_WEB_URL="$EXPO_PUBLIC_WEB_URL" \
-            --build-arg VITE_LOGIN_CONTA_REDE="$VITE_LOGIN_CONTA_REDE" \
             -t ghcr.io/mutirao/farol-web:${{ github.sha }} \
             -t ghcr.io/mutirao/farol-web:latest \
             .

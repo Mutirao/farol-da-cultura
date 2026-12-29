@@ -1,7 +1,10 @@
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
+  CODIGO_LOCAL,
   gerarEventosSinteticos,
   montarInstrucoes,
+  TELEFONE_LOCAL,
   verificarDestinoLocal,
 } from "../dev/painel-local-lib.ts";
 
@@ -74,9 +77,9 @@ describe("eventos sintéticos determinísticos", () => {
 
 describe("instruções sem segredos", () => {
   it("só recebe dados públicos e código, nunca chave de servidor", () => {
-    const texto = montarInstrucoes(API, "curador@farol.local", "123456");
-    expect(texto).toContain("123456");
-    expect(texto).toContain("curador@farol.local");
+    const texto = montarInstrucoes(API, TELEFONE_LOCAL);
+    expect(texto).toContain(CODIGO_LOCAL);
+    expect(texto).toContain(TELEFONE_LOCAL);
     expect(texto).toContain("http://127.0.0.1:5173");
     expect(texto).toContain("VITE_SUPABASE_URL='http://127.0.0.1:54321'");
     expect(texto).toContain(
@@ -87,10 +90,16 @@ describe("instruções sem segredos", () => {
       /sb_secret_|SERVICE_ROLE_KEY|Bearer|access_token/,
     );
   });
-  it("recusa código inválido e URL contendo credencial", () => {
-    expect(() => montarInstrucoes(API, "a@b.local", "12345")).toThrow();
+  it("o telefone e o código são os de teste do config.toml", async () => {
+    const config = await readFile(
+      new URL("../../supabase/config.toml", import.meta.url),
+      "utf8",
+    );
+    expect(config).toContain(`${TELEFONE_LOCAL.slice(1)} = "${CODIGO_LOCAL}"`);
+  });
+  it("recusa URL contendo credencial", () => {
     expect(() =>
-      montarInstrucoes("http://segredo@localhost", "a@b.local", "123456"),
+      montarInstrucoes("http://segredo@localhost", TELEFONE_LOCAL),
     ).toThrow();
   });
 });

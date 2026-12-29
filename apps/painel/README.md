@@ -75,76 +75,45 @@ pnpm --filter @farol/painel test        # vitest (unitários; não precisa do Su
 ## Como logar localmente
 
 Com o Supabase local iniciado, use `pnpm painel:local` na raiz para
-provisionar o curador de desenvolvimento, carregar exemplos e obter um código
-de login local. Veja o [roteiro do ambiente de demonstração](../../scripts/dev/README.md).
+provisionar o curador de desenvolvimento, carregar exemplos e ver o telefone e
+o código de login local. Veja o [roteiro do ambiente de demonstração](../../scripts/dev/README.md).
 Não aponte esse roteiro para uma base com dados reais.
 
-O login é sem senha: a tela pede um e-mail de curador, chama
-`supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })`
-("Enviar código") e, só depois de um segundo clique explícito
-("Confirmar código"), chama `verifyOtp` com o código digitado. O painel não
-oferece cadastro: o código é pedido com `shouldCreateUser: false`, então só
-curador já provisionado entra. Isso não quer dizer que o Auth esteja fechado:
-no `supabase/config.toml` local, `enable_signup = true`, e a chave pública
-basta para chamar `/auth/v1/signup` direto. Por isso o vínculo de curador
-nunca reaproveita uma conta que já existia (ver o passo 1 abaixo). `checkAuth` exige
+O curador entra com a **conta da Rede**, a mesma de `rede.soberania.digital`, por
+código no telefone. A tela pede o celular com DDD, converte para `+55…` e chama
+`signInWithOtp({ phone, options: { shouldCreateUser: false } })` ("Enviar
+código"). Só depois de um segundo clique ("Confirmar código") chama
+`verifyOtp({ phone, token, type: "sms" })`. Em produção, quem entrega o código é
+o gancho de envio da Rede (hoje, pelo WhatsApp).
+
+Ter conta da Rede não torna ninguém curador. `checkAuth` exige
 `current_curator()` não nulo (vínculo em `private.curator_identities` com
 `public.users.role = 'curator'` e `is_active = true`; ver
 `20261117000200_curadoria_acesso.sql`), não só uma sessão válida: curador
-desativado perde acesso mesmo com JWT ainda vigente.
+desativado perde acesso mesmo com JWT ainda vigente. Para as outras contas da
+Rede, o banco não mostra nem aceita nada
+(`supabase/tests/025_conta_compartilhada.sql`).
 
-**Inbucket local está parado** (confirmado: `signInWithOtp` responde
-`500 Error sending magic link email`). Por isso a tela sempre avança para a
-etapa de código depois de "Enviar código", mesmo quando o envio falhou (isso
-também evita vazar se o e-mail existe) — e a verificação de uma
-sessão ainda sem curador não mostra mais notificação "sem sessão" ao abrir a
-tela de login — útil tanto em produção (SMTP fora do ar) quanto aqui.
+O painel não cria conta, mas o cadastro do Auth é aberto. Por isso
+`scripts/provisionar-curador.ts` só vincula conta com telefone (ou e-mail)
+confirmado, e nunca cria uma:
 
-Roteiro para logar localmente sem e-mail de verdade, usando um curador
-provisionado:
+```bash
+node scripts/provisionar-curador.ts --telefone +5585900000001 --email curador@exemplo.org --dry-run
+```
 
-1. **Provisione o vínculo** com `scripts/provisionar-curador.ts`, a partir
-   de um `public.users` já existente e com papel `curator`. O script cria a
-   conta no Auth local, confirmada e marcada em `app_metadata.proveniencia`,
-   e só vincula essa conta. Se já houver outra conta com o mesmo e-mail (por
-   exemplo, alguém que se cadastrou antes com senha), ele recusa e mostra o
-   id: confira de quem é, remova e rode de novo. **Não monte o vínculo à mão
-   ligando uma conta que já existia**: quem se cadastrou antes com o e-mail
-   da curadora passaria a entrar como ela. O passo a passo para produção,
-   onde o script não roda, está em
-   `docs/relatorios/2026-12-24-dex-cliente-painel-farol.md` ("Provisionar
-   uma curadora em produção"). Os testes montam o vínculo direto
-   (`007_curadoria_minima.test.sql`, `scripts/test/admin-local.test.ts`)
-   só porque criam a conta na mesma hora.
-2. **Gere o código sem e-mail**: `POST {API_URL}/auth/v1/admin/generate_link`
-   (`service_role`) com `{"type":"magiclink","email":"<e-mail do curador>"}`.
-   A resposta traz `email_otp` (6 dígitos) — esse endpoint nunca tenta enviar
-   e-mail, então funciona com o Inbucket parado.
-3. Na tela de login do painel: digite o e-mail, clique **Enviar código**
-   (vai mostrar um aviso de que não foi possível confirmar o envio — normal
-   aqui), digite o `email_otp` do passo 2 em **Código recebido** e clique
-   **Confirmar código**.
-4. Para desfazer o provisionamento de teste: apague a linha de
-   `private.curator_identities`, o `public.users` e o usuário Auth (Admin API
-   `DELETE /auth/v1/admin/users/<id>`) — nessa ordem.
+Localmente, os números de `[auth.sms.test_otp]` em `supabase/config.toml` aceitam
+sempre o código `123456`, sem envio de SMS; os outros dão erro no envio. O
+`pnpm painel:local` cria a conta `+5585900000001` e o vínculo dela. Se o seu
+Supabase local já estava de pé antes dessa configuração, reinicie-o
+(`pnpm supabase stop && pnpm supabase start`).
 
-Em produção, com SMTP configurado, o mesmo fluxo funciona com o código vindo
-do e-mail de verdade; nada no painel muda.
+**Limite conhecido:** o Auth de produção exige CAPTCHA (Turnstile) no pedido de
+código, e esta tela ainda não envia o token. Sem isso o login contra o
+`base.mutirao.org.br` responde `400 captcha_failed`.
 
-## Conta da Rede
-
-Com `VITE_LOGIN_CONTA_REDE=true` no build, a tela de login ganha o botão
-**Entrar com a Conta da Rede**, ao lado do login por código, que não muda. Sem
-a variável o botão não aparece. Ele usa o provedor `custom:conta-rede` do
-Supabase Auth, que precisa estar cadastrado: ver a
-[proposta de configuração](../../docs/relatorios/2026-12-24-dex-cliente-painel-farol.md).
-
-Entrar assim não torna ninguém curador: o `checkAuth` é o mesmo, e só entra
-quem já tem o vínculo ativo. O banco recusa e-mail não verificado ou diferente
-do e-mail do curador (`20261224000200_curador_por_oidc.sql`).
-
-O e2e `node scripts/e2e/painel-login-kit.ts` (na raiz, com Docker e `openssl`)
-sobe uma pilha isolada com um Dex de teste e cobre os dois logins.
+O e2e `node scripts/e2e/painel-login-kit.ts` (na raiz, com Docker) sobe uma pilha
+isolada e cobre o login, o provisionamento e as recusas.
 
 ## Recursos
 
