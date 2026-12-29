@@ -10,6 +10,10 @@ export interface EventoLocal {
 export const RUN_KEY = "8263eb3c-8f2c-4ef7-becf-39c66f246333";
 export const PRIMEIRO_EXEMPLO = "farol-painel-local-exemplo-01";
 
+// Números e código de [auth.sms.test_otp] em supabase/config.toml: nenhum SMS é enviado.
+export const TELEFONE_LOCAL = "+5585900000001";
+export const CODIGO_LOCAL = "123456";
+
 export function verificarDestinoLocal(api: string, banco: string): void {
   for (const [valor, protocolos] of [
     [api, ["http:", "https:"]],
@@ -79,19 +83,13 @@ export function gerarEventosSinteticos(base: string): EventoLocal[] {
   }));
 }
 
-export function montarInstrucoes(
-  api: string,
-  email: string,
-  codigo: string,
-): string {
-  if (!/^\d{6}$/.test(codigo)) throw new Error("código de login inválido");
+export function montarInstrucoes(api: string, telefone: string): string {
   verificarDestinoLocal(api, "postgresql://localhost/postgres");
   return [
-    `Código de login para ${email}: ${codigo} (uso único).`,
+    `Login local: telefone ${telefone}, código ${CODIGO_LOCAL}.`,
     "Abra http://127.0.0.1:5173 após iniciar:",
     `VITE_SUPABASE_URL='${api}' VITE_SUPABASE_PUBLISHABLE_KEY='<PUBLISHABLE_KEY local>' pnpm --filter @farol/painel dev`,
     "Substitua o marcador pela PUBLISHABLE_KEY do status local, nunca pela chave secreta.",
-    "Na tela: informe o e-mail e clique Enviar código. Com o e-mail local indisponível, confirme usando o código acima.",
-    "Se o envio gerar outro código, rode pnpm painel:local novamente antes de Confirmar código.",
+    "Na tela: informe o telefone, clique Enviar código e confirme com o código acima. Nenhum SMS é enviado.",
   ].join("\n");
 }

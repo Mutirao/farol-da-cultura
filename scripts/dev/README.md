@@ -4,7 +4,7 @@ Com Node 26, dependências instaladas e Supabase local já rodando:
 
 ```bash
 pnpm painel:local
-pnpm painel:local --email outro-curador@farol.local
+pnpm painel:local --telefone +5585900000002 --email outro-curador@farol.local
 ```
 
 O comando recusa API/banco fora de `127.0.0.1`/`localhost`, não segue redirects
@@ -13,9 +13,12 @@ HTTP e não inicia, reinicia ou apaga o Supabase. Obtém configuração de
 `API_URL`, `DB_URL`, `PUBLISHABLE_KEY`, `SECRET_KEY`, `SERVICE_ROLE_KEY` (também
 aceita prefixo `SUPABASE_`, com `SUPABASE_URL` para a API).
 
-Cria um curador ativo, sua conta Auth via Admin API e o vínculo privado. Reutiliza
-IDs existentes; colisões, usuários inativos ou com outro papel exigem revisão
-manual, sem promover, reativar ou reatribuir UUID automaticamente.
+Cria no Auth local uma conta só com telefone, como as da Rede, e a vincula a um
+curador ativo com `scripts/provisionar-curador.ts`. Reutiliza a conta e a linha de
+`public.users` existentes; colisões, usuários inativos ou com outro papel exigem
+revisão manual, sem promover, reativar ou trocar vínculo automaticamente. Um banco
+local com o curador antigo, de login por e-mail, cai nesse caso: rode
+`pnpm supabase db reset` antes.
 
 Carrega a fixture sintética do Sympla pelo normalizador do worker e 12 eventos
 `[exemplo]`, com datas futuras e preços alternados em `price_raw`. Não inventa
@@ -29,10 +32,9 @@ envelheceram, é necessária manutenção explícita do lote, não um reset auto
 O recibo da RPC devolve as contagens originais no replay; o relatório do bootstrap
 corrige isso para zero inserções/atualizações nesta execução, com `replay: true`.
 
-A saída inclui um código de login de seis dígitos, de uso único, e o comando do
-Vite com um **marcador** para a chave pública (substitua-o pela `PUBLISHABLE_KEY`
+A saída traz o telefone e o código de teste (`[auth.sms.test_otp]` em
+`supabase/config.toml`; nenhum SMS é enviado) e o comando do Vite com um
+**marcador** para a chave pública (substitua-o pela `PUBLISHABLE_KEY`
 local; nunca use `SECRET_KEY`/`SERVICE_ROLE_KEY` no cliente). Na tela de login,
-informe o e-mail e clique **Enviar código**, depois **Confirmar código** com o
-código impresso. Se o envio invalidar o código, rode novamente o bootstrap antes
-de confirmar. Não compartilhe os códigos. A última linha é JSON com contagens
+informe o telefone, clique **Enviar código** e depois **Confirmar código**. A última linha é JSON com contagens
 do curador e dos eventos; falhas retornam exit 1 sem ecoar credenciais.

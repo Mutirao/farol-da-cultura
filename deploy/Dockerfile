@@ -9,10 +9,10 @@
 #
 # Build args públicos only — nunca chave secreta/service_role nesta imagem:
 #   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY               (painel, Vite)
+#   VITE_TURNSTILE_SITEKEY   (painel; sitekey pública; vazia = sitekey de teste)
 #   EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY (app, Expo)
 #   EXPO_PUBLIC_WEB_URL                                            (convites/QR, opcional)
 #   EXPO_PUBLIC_ORG        (organização do app; vazio = Farol, `rede` = Rede, ADR-0015)
-#   VITE_LOGIN_CONTA_REDE  (botão "Conta da Rede" no painel; vazio = desligado)
 # Ver deploy/README.md.
 
 FROM node:26.10.0-bookworm-slim AS deps
@@ -36,10 +36,10 @@ COPY packages packages
 COPY apps/painel apps/painel
 ARG VITE_SUPABASE_URL=""
 ARG VITE_SUPABASE_PUBLISHABLE_KEY=""
-ARG VITE_LOGIN_CONTA_REDE=""
+ARG VITE_TURNSTILE_SITEKEY=""
 ENV VITE_SUPABASE_URL=${VITE_SUPABASE_URL} \
     VITE_SUPABASE_PUBLISHABLE_KEY=${VITE_SUPABASE_PUBLISHABLE_KEY} \
-    VITE_LOGIN_CONTA_REDE=${VITE_LOGIN_CONTA_REDE}
+    VITE_TURNSTILE_SITEKEY=${VITE_TURNSTILE_SITEKEY}
 RUN pnpm --filter @farol/painel run build
 
 # --- aplicativo público, export web (Expo Router, output "single") ---

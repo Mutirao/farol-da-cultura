@@ -7,76 +7,51 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLogin, useNotify } from "react-admin";
-import { entrarPelaContaDaRede, voltouComErro } from "./auth/contaRede";
+import { normalizarTelefone, pedirCodigo } from "./auth/telefone";
+import { useTurnstile } from "./auth/turnstile";
 import { m } from "./mensagens";
-import { contaRedeConfigurada, supabase } from "./supabaseClient";
+import { supabase } from "./supabaseClient";
 
-// Login de curador sem senha: signInWithOtp com shouldCreateUser:false pede
-// o código; só depois de um clique explícito de confirmação o painel chama
-// verifyOtp (via authProvider.login, pelo useLogin do react-admin). Inbucket
-// local está parado — ver README (seção "Como logar localmente").
+// O curador entra com a conta da Rede: informa o telefone, recebe o código por
+// SMS e só depois de um clique explícito o painel chama verifyOtp (via
+// authProvider.login, pelo useLogin do react-admin). Quem não tem conta não
+// ganha uma aqui. Cada pedido de código leva um token novo do Turnstile (o Auth
+// exige; o verifyOtp não). Ver README (seção "Como logar localmente").
 export function LoginPage() {
   const login = useLogin();
   const notify = useNotify();
-  const [email, setEmail] = useState("");
-  const [codigoSolicitado, setCodigoSolicitado] = useState(false);
+  const [digitado, setDigitado] = useState("");
+  const [invalido, setInvalido] = useState(false);
+  // Preenchido depois do pedido de código; é o que muda a tela de etapa.
+  const [telefone, setTelefone] = useState<string | null>(null);
   const [token, setToken] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [erroContaRede, setErroContaRede] = useState(
-    () => contaRedeConfigurada && voltouComErro(location.search),
-  );
-
-  // Tira o ?error= da URL: senão o aviso voltaria a cada recarga ou logout.
-  useEffect(() => {
-    if (erroContaRede && location.search) {
-      history.replaceState(
-        history.state,
-        "",
-        location.pathname + location.hash,
-      );
-    }
-  }, [erroContaRede]);
+  const captcha = useTurnstile();
 
   if (!supabase) return null;
 
-  const abrirContaRede = async () => {
-    if (!supabase) return;
-    setEnviando(true);
-    try {
-      await entrarPelaContaDaRede(supabase, `${location.origin}/`);
-    } catch {
-      setErroContaRede(true);
-      setEnviando(false);
-    }
-  };
-
   const solicitarCodigo = async () => {
-    if (!supabase) return;
+    const normalizado = normalizarTelefone(digitado);
+    setInvalido(!normalizado);
+    if (!supabase || !normalizado || !captcha.token) return;
     setEnviando(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: false },
-      });
-      if (error) throw error;
-      notify(m.login.solicitado, {
-        type: "info",
-      });
+      await pedirCodigo(supabase, normalizado, captcha.token);
+      notify(m.login.solicitado, { type: "info" });
+      setTelefone(normalizado);
     } catch (erro) {
-      // Não revela se o e-mail existe (enumeração), mas o 429 do SMTP
-      // compartilhado é o caso comum e merece mensagem própria.
-      const limitado =
-        (erro as { status?: number })?.status === 429 ||
-        /rate.?limit|too many/i.test(
-          (erro as { message?: string })?.message ?? "",
-        );
+      // No 429 a pessoa pode já ter um código válido: deixa digitar. Nos outros
+      // erros nada foi enviado, e a mensagem não diz se a conta existe.
+      const limitado = (erro as { status?: number })?.status === 429;
+      if (limitado) setTelefone(normalizado);
       notify(limitado ? m.login.rateLimite : m.login.falhaEnvio, {
         type: "warning",
       });
     } finally {
-      setCodigoSolicitado(true);
+      // O token já foi gasto, com sucesso ou não: o próximo pedido precisa de outro.
+      captcha.renovar();
       setEnviando(false);
     }
   };
@@ -84,7 +59,7 @@ export function LoginPage() {
   const confirmarCodigo = async () => {
     setEnviando(true);
     try {
-      await login({ email, token });
+      await login({ telefone, token: token.trim() });
     } catch {
       notify(m.login.invalido, { type: "error" });
     } finally {
@@ -100,22 +75,30 @@ export function LoginPage() {
         <CardContent>
           <Stack spacing={2}>
             <Typography variant="h5">{m.login.titulo}</Typography>
-            {erroContaRede && (
-              <Alert severity="error">{m.login.contaRedeFalhou}</Alert>
-            )}
             <Typography variant="body2">{m.login.instrucoes}</Typography>
             <TextField
-              label={m.login.email}
-              type="email"
-              value={email}
-              onChange={(evento) => setEmail(evento.target.value)}
-              disabled={codigoSolicitado}
+              label={m.login.telefone}
+              type="tel"
+              autoComplete="tel"
+              placeholder={m.login.telefoneExemplo}
+              value={digitado}
+              onChange={(evento) => {
+                setDigitado(evento.target.value);
+                setInvalido(false);
+              }}
+              error={invalido}
+              helperText={invalido ? m.login.telefoneInvalido : undefined}
+              disabled={telefone !== null}
               autoFocus
             />
-            {!codigoSolicitado ? (
+            <div ref={captcha.caixa} />
+            {captcha.falhou && (
+              <Alert severity="warning">{m.login.captchaFalhou}</Alert>
+            )}
+            {telefone === null ? (
               <Button
                 variant="contained"
-                disabled={!email || enviando}
+                disabled={!digitado || enviando || !captcha.token}
                 onClick={solicitarCodigo}
               >
                 {m.login.enviar}
@@ -125,6 +108,8 @@ export function LoginPage() {
                 <TextField
                   label={m.login.codigo}
                   value={token}
+                  autoComplete="one-time-code"
+                  slotProps={{ htmlInput: { inputMode: "numeric" } }}
                   onChange={(evento) => setToken(evento.target.value)}
                   autoFocus
                 />
@@ -137,24 +122,22 @@ export function LoginPage() {
                 </Button>
                 <Button
                   variant="text"
+                  disabled={enviando || !captcha.token}
+                  onClick={solicitarCodigo}
+                >
+                  {m.login.reenviar}
+                </Button>
+                <Button
+                  variant="text"
                   disabled={enviando}
                   onClick={() => {
-                    setCodigoSolicitado(false);
+                    setTelefone(null);
                     setToken("");
                   }}
                 >
-                  {m.login.outroEmail}
+                  {m.login.outroTelefone}
                 </Button>
               </>
-            )}
-            {contaRedeConfigurada && (
-              <Button
-                variant="outlined"
-                disabled={enviando}
-                onClick={abrirContaRede}
-              >
-                {m.login.contaRede}
-              </Button>
             )}
           </Stack>
         </CardContent>

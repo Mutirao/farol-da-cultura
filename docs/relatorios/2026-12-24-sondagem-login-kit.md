@@ -1,6 +1,6 @@
 # Sondagem T4a: login do painel pela Conta da Rede
 
-> **Status:** Vigente. Relatório de sondagem de 24/12/2026, tarefa T4a do plano "Farol no kit soberano" ([ADR-0015](../adr/0015-farol-no-kit-soberano.md)). Nada aqui foi aplicado ao Farol, ao Supabase hospedado nem ao Dex de produção.
+> **Status:** Histórico: o caminho OIDC foi aposentado em 29/12/2026 pelo [plano de migração para o base.mutirao.org.br](../plans/2026-12-29-farol-no-base-mutirao.md). Relatório de sondagem de 24/12/2026, tarefa T4a do plano "Farol no kit soberano" ([ADR-0015](../adr/0015-farol-no-kit-soberano.md)). Nada aqui foi aplicado ao Farol, ao Supabase hospedado nem ao Dex de produção.
 
 ## Resultado
 

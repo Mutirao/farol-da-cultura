@@ -6,6 +6,7 @@ import {
   bancoCuradoria,
   conectarBancoLocal,
   normalizarEmail,
+  normalizarTelefone,
   provisionarCurador,
 } from "../provisionar-curador.ts";
 import {
@@ -14,6 +15,7 @@ import {
   montarInstrucoes,
   PRIMEIRO_EXEMPLO,
   RUN_KEY,
+  TELEFONE_LOCAL,
   verificarDestinoLocal,
 } from "./painel-local-lib.ts";
 
@@ -61,40 +63,48 @@ async function configuracao(): Promise<Record<string, string>> {
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { email: { type: "string", default: "curador@farol.local" } },
+    options: {
+      email: { type: "string", default: "curador@farol.local" },
+      telefone: { type: "string", default: TELEFONE_LOCAL },
+    },
   });
   const email = normalizarEmail(values.email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     throw new Error("e-mail inválido");
+  const telefone = normalizarTelefone(values.telefone);
   const config = await configuracao();
   const api = config.API_URL ?? "";
   const sql = await conectarBancoLocal(config.DB_URL ?? "");
   try {
     // Serializa bootstraps, inclusive criação no Auth; max:1 no adaptador reutilizado.
     await sql`select pg_advisory_lock(82633966)`;
-    const banco = bancoCuradoria(sql);
-    const existentes = await banco.contarEmailsNormalizados(email);
-    if (existentes > 1)
-      throw new Error("e-mails normalizados em conflito; revise manualmente");
-    if (existentes === 0) {
-      await sql`insert into public.users (email, role, is_active) values (${email}, 'curator', true)`;
+    const admin = adminViaApi(api, config.SERVICE_ROLE_KEY ?? "");
+    // No base a conta nasce em rede.soberania.digital; aqui, só no Auth local, criamos uma igual.
+    if ((await admin.buscarContas({ telefone })).length === 0) {
+      const criada = await fetch(new URL("/auth/v1/admin/users", api), {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(30_000),
+        headers: {
+          apikey: config.SERVICE_ROLE_KEY ?? "",
+          authorization: `Bearer ${config.SERVICE_ROLE_KEY}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ phone: telefone, phone_confirm: true }),
+      });
+      if (!criada.ok) throw new Error(`conta local: HTTP ${criada.status}`);
     }
-    const [usuario] =
-      await sql`select role, is_active from public.users where lower(trim(email)) = ${email}`;
-    if (usuario?.role !== "curator" || !usuario.is_active) {
-      throw new Error(
-        "usuário existente não é curador ativo; não será promovido ou reativado",
-      );
-    }
-    const curador = await provisionarCurador(email, {
-      banco,
-      admin: adminViaApi(api, config.SERVICE_ROLE_KEY ?? ""),
-    });
+    const curador = await provisionarCurador(
+      { telefone, email },
+      { banco: bancoCuradoria(sql), admin },
+    );
     if (curador.status !== "vinculado" && curador.status !== "replay") {
       throw new Error(
         "provisionamento recusado; revise identidades locais sem reatribuir UUID",
       );
     }
+    const usuarioCriado =
+      curador.status === "vinculado" && curador.usuarioCriado;
     // Import por URL dinâmica, como no e2e: não arrasta ESNext.Temporal ao tooling.
     const coleta = (await import(
       new URL("workers/sympla/src/coleta.ts", raiz).href
@@ -142,27 +152,13 @@ async function main(): Promise<void> {
       runKey: RUN_KEY,
       eventos: [...fixture.eventos, ...gerarEventosSinteticos(base)],
     });
-    const resposta = await fetch(new URL("/auth/v1/admin/generate_link", api), {
-      method: "POST",
-      redirect: "error",
-      signal: AbortSignal.timeout(30_000),
-      headers: {
-        apikey: config.SERVICE_ROLE_KEY ?? "",
-        authorization: `Bearer ${config.SERVICE_ROLE_KEY}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ type: "magiclink", email }),
-    });
-    if (!resposta.ok)
-      throw new Error(`generate_link respondeu HTTP ${resposta.status}`);
-    const corpo = (await resposta.json()) as { email_otp?: string };
-    console.log(montarInstrucoes(api, email, corpo.email_otp ?? ""));
+    console.log(montarInstrucoes(api, telefone));
     console.log(
       JSON.stringify({
         ok: true,
         curador: {
-          criados: existentes === 0 ? 1 : 0,
-          existentes: existentes === 0 ? 0 : 1,
+          criados: usuarioCriado ? 1 : 0,
+          existentes: usuarioCriado ? 0 : 1,
           user_id: curador.userId,
           auth_user_id: curador.authUserId,
         },

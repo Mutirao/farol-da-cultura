@@ -62,21 +62,23 @@ export const m = {
   login: {
     titulo: "Farol — login do curador",
     instrucoes:
-      "Informe o e-mail do curador para receber um código de acesso. Cadastro público desabilitado: só curador já provisionado entra.",
-    email: "E-mail do curador",
+      "Entre com a sua conta da Rede, pelo telefone. Você recebe um código por WhatsApp ou SMS, como no login da Rede. Só entra quem já foi cadastrado como curador.",
+    telefone: "Telefone da conta da Rede",
+    telefoneExemplo: "(85) 90000-0000",
+    telefoneInvalido: "Informe um celular com DDD, como (85) 90000-0000.",
     codigo: "Código recebido",
     enviar: "Enviar código",
     confirmar: "Confirmar código",
-    outroEmail: "Usar outro e-mail",
-    solicitado: "Código solicitado. Confira o e-mail do curador.",
+    reenviar: "Reenviar código",
+    outroTelefone: "Usar outro telefone",
+    captchaFalhou:
+      "A verificação contra robôs (Cloudflare) não carregou. Confira a conexão, desative bloqueadores para esta página e recarregue; sem ela não dá para pedir o código.",
+    solicitado: "Código enviado. Confira o WhatsApp ou o SMS.",
     falhaEnvio:
-      "Não foi possível confirmar o envio agora. Se você tem um código provisionado localmente, informe-o a seguir.",
+      "Não foi possível enviar o código. Confira se o telefone é o da sua conta em rede.soberania.digital e tente de novo.",
     invalido: "Código inválido ou expirado.",
     rateLimite:
-      "Limite de envio de e-mail atingido (SMTP gratuito). Tente novamente em 1 hora.",
-    contaRede: "Entrar com a Conta da Rede",
-    contaRedeFalhou:
-      "Não foi possível entrar com a Conta da Rede. Confira se o e-mail dela está confirmado e se é o mesmo do seu cadastro de curador. Você também pode entrar com o código por e-mail.",
+      "Muitos pedidos de código. Se você já recebeu um, use-o; senão, espere um minuto e tente de novo.",
   },
   evento: {
     titulo: "Evento coletado",

@@ -1,40 +1,80 @@
+// Dá curadoria do Farol a quem já tem Conta da Rede.
+//
+//   node scripts/provisionar-curador.ts --telefone +5585999990000 [--email <e-mail>] [--dry-run]
+//   node scripts/provisionar-curador.ts --email <e-mail> [--dry-run]
+//
+// As contas ficam no Auth compartilhado com a Rede. O script nunca cria, altera nem apaga
+// conta: acha a que existe pelo telefone (de preferência, porque o painel entra por SMS) ou
+// pelo e-mail, e só aceita se o identificador usado na busca estiver confirmado. Um
+// cadastro não confirmado pode ser de quem apenas digitou o telefone de outra pessoa.
+// Com --telefone, o --email não procura a conta: só diz qual é a linha em public.users.
+//
+// public.users: reaproveita a linha com o mesmo e-mail (avisos e vínculos apontam para o id
+// dela) e só cria uma se não houver. Não reativa usuário inativo, não promove outro papel e
+// não troca vínculo que já existe.
+//
+// Só fala com localhost. Para o base.mutirao.org.br, abra túneis SSH até o Postgres e o
+// gateway e use FAROL_DATABASE_URL, FAROL_SUPABASE_URL e FAROL_SUPABASE_SERVICE_ROLE_KEY.
+//
+// Limite: telefone confirmado não prova que ninguém mais tem uma senha da conta. O Auth
+// aceita telefone + senha, e quem se cadastrou antes com o telefone de outra pessoa mantém a
+// senha depois que a dona confirma o código. Quem fecha isso é o Auth, recusando senha.
 import { resolve } from "node:path";
 import postgres from "postgres";
 
-export interface AdminApi {
-  /** Lança ContaPreexistenteRecusada se há conta com o e-mail, mas ela não serve ao vínculo. */
-  buscarPorEmail(email: string): Promise<string | null>;
-  criar(email: string): Promise<string>;
+/** O que a pessoa operadora informa; pelo menos um dos dois. */
+export interface Identificacao {
+  telefone?: string | undefined;
+  email?: string | undefined;
 }
 
-export class ContaPreexistenteRecusada extends Error {}
+export interface ContaAuth {
+  id: string;
+  /** E.164, com o "+". */
+  telefone: string | null;
+  telefoneConfirmado: boolean;
+  email: string | null;
+  emailConfirmado: boolean;
+}
 
-// Gravada em app_metadata, que só a service role escreve. Não serve user_metadata, que a
-// própria pessoa edita, nem "ter senha": o Auth sorteia uma até para as contas criadas aqui.
-const PROCEDENCIA = "provisionamento-legado";
+export interface AdminApi {
+  /** Contas que têm o telefone ou o e-mail, confirmados ou não. */
+  buscarContas(alvo: Identificacao): Promise<ContaAuth[]>;
+}
 
-export interface UsuarioLegado {
+export interface UsuarioFarol {
   id: number;
-  email: string;
   isActive: boolean;
+  role: string;
 }
 
 export interface BancoCuradoria {
-  contarEmailsNormalizados(email: string): Promise<number>;
-  buscarUsuarioPorEmail(email: string): Promise<UsuarioLegado | null>;
+  buscarUsuariosPorEmail(email: string): Promise<UsuarioFarol[]>;
   vinculoPorUsuario(userId: number): Promise<string | null>;
   vinculoPorAuth(authUserId: string): Promise<number | null>;
-  criarVinculo(authUserId: string, userId: number): Promise<void>;
+  /** Grava o vínculo; sem `userId`, cria antes a linha em public.users. Tudo ou nada. */
+  vincular(
+    authUserId: string,
+    usuario: { userId: number } | { email: string },
+  ): Promise<number>;
 }
 
 export type ResultadoProvisionamento =
-  | { status: "vinculado"; authUserId: string; userId: number; criado: boolean }
+  | {
+      status: "vinculado";
+      authUserId: string;
+      userId: number;
+      usuarioCriado: boolean;
+      /** false: a pessoa ainda não consegue entrar no painel, que só aceita SMS. */
+      entraPorSms: boolean;
+    }
   | { status: "replay"; authUserId: string; userId: number }
   | {
       status: "previsto";
-      authUserId: string | null;
-      userId: number;
-      criariaConta: boolean;
+      authUserId: string;
+      userId: number | null;
+      criariaUsuario: boolean;
+      entraPorSms: boolean;
     }
   | { status: "conflito"; motivo: string }
   | { status: "erro"; motivo: string };
@@ -43,121 +83,124 @@ export function normalizarEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-// Provisiona o vínculo entre a conta do Supabase Auth (uuid) e o usuário
-// inteiro legado, sem nunca reatribuir UUID nem reativar usuário inativo.
-// A criação da conta Auth não envia e-mail (modo de vínculo de contas legadas).
+/** Aceita espaços, parênteses e hífens, mas exige o "+" e o código do país. */
+export function normalizarTelefone(telefone: string): string {
+  const limpo = telefone.replace(/[\s().-]/g, "");
+  if (!/^\+[1-9]\d{7,14}$/.test(limpo)) {
+    throw new Error(
+      "telefone inválido: use o formato E.164, ex.: +5585999990000",
+    );
+  }
+  return limpo;
+}
+
+const erro = (motivo: string) => ({ status: "erro", motivo }) as const;
+const conflito = (motivo: string) => ({ status: "conflito", motivo }) as const;
+
 export async function provisionarCurador(
-  email: string,
+  quem: Identificacao,
   deps: { banco: BancoCuradoria; admin: AdminApi },
   opcoes: { dryRun?: boolean } = {},
 ): Promise<ResultadoProvisionamento> {
-  const alvo = normalizarEmail(email);
   const { banco, admin } = deps;
+  const telefone = quem.telefone && normalizarTelefone(quem.telefone);
+  const email = quem.email && normalizarEmail(quem.email);
+  if (!telefone && !email) return erro("informe o telefone ou o e-mail");
 
-  if ((await banco.contarEmailsNormalizados(alvo)) > 1) {
-    return {
-      status: "conflito",
-      motivo:
-        `e-mails colidem após normalização para ${alvo}; ` +
-        "exige revisão humana, não escolha automática",
-    };
+  // 1. A conta da Rede, que já tem de existir e estar confirmada.
+  const contas = await admin.buscarContas({ telefone, email });
+  if (contas.length > 1) {
+    return conflito(
+      `o telefone e o e-mail são de contas diferentes (${contas.map((c) => c.id).join(", ")}); ` +
+        "confira de quem é cada uma antes de vincular",
+    );
   }
-
-  const legado = await banco.buscarUsuarioPorEmail(alvo);
-  if (!legado) {
-    return {
-      status: "erro",
-      motivo: `usuário legado não encontrado para ${alvo}`,
-    };
+  const conta = contas[0];
+  if (!conta || (telefone && conta.telefone !== telefone)) {
+    return erro(
+      `nenhuma Conta da Rede com ${telefone ? "este telefone" : "este e-mail"}. Este script não ` +
+        "cria conta: peça à pessoa para criar a dela em https://rede.soberania.digital e rode de novo",
+    );
   }
-  if (!legado.isActive) {
-    return {
-      status: "erro",
-      motivo: `usuário legado ${legado.id} está inativo; não é reativado automaticamente`,
-    };
-  }
-
-  const existente = await banco.vinculoPorUsuario(legado.id);
-  if (existente) {
-    return { status: "replay", authUserId: existente, userId: legado.id };
+  if (telefone ? !conta.telefoneConfirmado : !conta.emailConfirmado) {
+    return conflito(
+      `a conta ${conta.id} existe, mas ${telefone ? "o telefone" : "o e-mail"} não está ` +
+        "confirmado; pode ser cadastro de outra pessoa. Nada foi vinculado: peça à dona para " +
+        "entrar em https://rede.soberania.digital com o código e rode de novo",
+    );
   }
 
-  let authId: string | null;
-  try {
-    authId = await admin.buscarPorEmail(alvo);
-  } catch (e) {
-    if (!(e instanceof ContaPreexistenteRecusada)) throw e;
-    return { status: "conflito", motivo: e.message };
-  }
-  if (authId) {
-    const dono = await banco.vinculoPorAuth(authId);
-    if (dono !== null && dono !== legado.id) {
-      return {
-        status: "conflito",
-        motivo:
-          `conta Auth ${authId} já vinculada ao usuário ${dono}; ` +
-          "nunca reatribuir UUID já vinculado",
-      };
+  // 2. A linha em public.users.
+  const vinculado = await banco.vinculoPorAuth(conta.id);
+  const chave =
+    email ?? (conta.emailConfirmado && conta.email ? conta.email : null);
+  if (!chave) {
+    if (vinculado !== null) {
+      return { status: "replay", authUserId: conta.id, userId: vinculado };
     }
-    if (opcoes.dryRun) {
-      return {
-        status: "previsto",
-        authUserId: authId,
-        userId: legado.id,
-        criariaConta: false,
-      };
+    return erro(
+      "a conta não tem e-mail confirmado; informe também --email, que identifica a pessoa em public.users",
+    );
+  }
+  const usuarios = await banco.buscarUsuariosPorEmail(chave);
+  if (usuarios.length > 1) {
+    return conflito(
+      `há mais de uma linha em public.users para ${chave}; exige revisão humana`,
+    );
+  }
+  const usuario = usuarios[0];
+  if (vinculado !== null && vinculado !== usuario?.id) {
+    return conflito(
+      `a conta ${conta.id} já está vinculada ao usuário ${vinculado}; o vínculo não é trocado`,
+    );
+  }
+  if (usuario) {
+    if (!usuario.isActive) {
+      return erro(`usuário ${usuario.id} está inativo; não é reativado`);
     }
-    try {
-      await banco.criarVinculo(authId, legado.id);
-    } catch (e) {
-      return { status: "erro", motivo: motivoFalhaVinculo(authId, e) };
+    if (usuario.role !== "curator") {
+      return erro(
+        `usuário ${usuario.id} tem o papel ${usuario.role}; não é promovido`,
+      );
     }
-    return {
-      status: "vinculado",
-      authUserId: authId,
-      userId: legado.id,
-      criado: false,
-    };
+    const outraConta = await banco.vinculoPorUsuario(usuario.id);
+    if (outraConta === conta.id) {
+      return { status: "replay", authUserId: conta.id, userId: usuario.id };
+    }
+    if (outraConta) {
+      return conflito(
+        `o usuário ${usuario.id} já está vinculado à conta ${outraConta}; o vínculo não é trocado`,
+      );
+    }
   }
 
+  // 3. O vínculo.
+  const entraPorSms = conta.telefoneConfirmado;
   if (opcoes.dryRun) {
     return {
       status: "previsto",
-      authUserId: null,
-      userId: legado.id,
-      criariaConta: true,
-    };
-  }
-
-  const novo = await admin.criar(alvo);
-  const donoNovo = await banco.vinculoPorAuth(novo);
-  if (donoNovo !== null && donoNovo !== legado.id) {
-    return {
-      status: "conflito",
-      motivo:
-        `conta Auth recém-criada ${novo} já vinculada ao usuário ${donoNovo}; ` +
-        "exige reconciliação humana",
+      authUserId: conta.id,
+      userId: usuario?.id ?? null,
+      criariaUsuario: !usuario,
+      entraPorSms,
     };
   }
   try {
-    await banco.criarVinculo(novo, legado.id);
+    const userId = await banco.vincular(
+      conta.id,
+      usuario ? { userId: usuario.id } : { email: chave },
+    );
+    return {
+      status: "vinculado",
+      authUserId: conta.id,
+      userId,
+      usuarioCriado: !usuario,
+      entraPorSms,
+    };
   } catch (e) {
-    return { status: "erro", motivo: motivoFalhaVinculo(novo, e) };
+    const detalhe = e instanceof Error ? e.message : String(e);
+    return erro(`o vínculo não foi gravado (${detalhe}); a conta não mudou`);
   }
-  return {
-    status: "vinculado",
-    authUserId: novo,
-    userId: legado.id,
-    criado: true,
-  };
-}
-
-function motivoFalhaVinculo(authId: string, e: unknown): string {
-  const detalhe = e instanceof Error ? e.message : String(e);
-  return (
-    `falha entre Auth e vínculo; conta ${authId} criada e preservada, ` +
-    `exige reconciliação humana (${detalhe})`
-  );
 }
 
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -181,20 +224,12 @@ export async function conectarBancoLocal(url: string): Promise<postgres.Sql> {
 
 export function bancoCuradoria(sql: postgres.Sql): BancoCuradoria {
   return {
-    async contarEmailsNormalizados(email: string): Promise<number> {
-      const [r] = await sql<{ n: number }[]>`
-        select count(*)::int as n from public.users
-        where lower(trim(email)) = ${email}`;
-      return r?.n ?? 0;
-    },
-    async buscarUsuarioPorEmail(email: string): Promise<UsuarioLegado | null> {
-      const [r] = await sql<UsuarioLegado[]>`
-        select id, email, is_active as "isActive"
+    async buscarUsuariosPorEmail(email: string): Promise<UsuarioFarol[]> {
+      return sql<UsuarioFarol[]>`
+        select id, is_active as "isActive", role
         from public.users
         where lower(trim(email)) = ${email}
-        order by id
-        limit 1`;
-      return r ?? null;
+        order by id`;
     },
     async vinculoPorUsuario(userId: number): Promise<string | null> {
       const [r] = await sql<{ auth_user_id: string }[]>`
@@ -210,16 +245,28 @@ export function bancoCuradoria(sql: postgres.Sql): BancoCuradoria {
         limit 1`;
       return r?.user_id ?? null;
     },
-    async criarVinculo(authUserId: string, userId: number): Promise<void> {
-      await sql`
-        insert into private.curator_identities (auth_user_id, user_id)
-        values (${authUserId}, ${userId})`;
+    async vincular(authUserId, usuario): Promise<number> {
+      return sql.begin(async (tx) => {
+        let userId = "userId" in usuario ? usuario.userId : undefined;
+        if ("email" in usuario) {
+          const [novo] = await tx<{ id: number }[]>`
+            insert into public.users (email, is_active, role)
+            values (${usuario.email}, true, 'curator')
+            returning id`;
+          userId = novo?.id;
+        }
+        if (userId === undefined) throw new Error("public.users não voltou id");
+        await tx`
+          insert into private.curator_identities (auth_user_id, user_id)
+          values (${authUserId}, ${userId})`;
+        return userId;
+      });
     },
   };
 }
 
-// Admin API do GoTrue via fetch nativo. Listagem por páginas e comparação de
-// e-mail no cliente: não depende de filtro proprietário do endpoint.
+// Admin API do GoTrue via fetch nativo, só leitura. Listagem por páginas e comparação no
+// cliente: não depende de filtro proprietário do endpoint.
 export function adminViaApi(
   base: string,
   serviceRoleKey: string,
@@ -237,10 +284,10 @@ export function adminViaApi(
   const cabecalhos = {
     apikey: serviceRoleKey,
     authorization: `Bearer ${serviceRoleKey}`,
-    "content-type": "application/json",
   };
   return {
-    async buscarPorEmail(email: string): Promise<string | null> {
+    async buscarContas({ telefone, email }): Promise<ContaAuth[]> {
+      const achadas: ContaAuth[] = [];
       for (let pagina = 1; pagina <= 100; pagina++) {
         const resposta = await buscar(
           `${base}/auth/v1/admin/users?page=${pagina}&per_page=1000`,
@@ -252,56 +299,32 @@ export function adminViaApi(
         const corpo = (await resposta.json()) as {
           users?: {
             id: string;
+            phone?: string;
+            phone_confirmed_at?: string | null;
             email?: string;
             email_confirmed_at?: string | null;
-            app_metadata?: { proveniencia?: unknown };
           }[];
         };
         const usuarios = corpo.users ?? [];
-        const achado = usuarios.find(
-          (u) => u.email !== undefined && normalizarEmail(u.email) === email,
-        );
-        if (achado) {
-          // Qualquer pessoa pode ter cadastrado este e-mail antes, com senha dela. E-mail
-          // confirmado não basta: com "Confirm email" desligado o Auth confirma sozinho, e
-          // com ele ligado a curadora pode abrir o link do cadastro de outra pessoa.
-          const problema = !achado.email_confirmed_at
-            ? "com e-mail não confirmado"
-            : achado.app_metadata?.proveniencia !== PROCEDENCIA
-              ? "que não foi criada por este script"
-              : null;
-          if (problema) {
-            throw new ContaPreexistenteRecusada(
-              `já existe a conta Auth ${achado.id} para ${email}, ${problema}; ` +
-                "outra pessoa pode ter a senha ou uma sessão dela. Nada foi vinculado: " +
-                "confira a conta, remova-a do Auth e rode de novo",
-            );
+        for (const u of usuarios) {
+          // O Auth guarda o telefone só com dígitos, sem o "+".
+          const conta: ContaAuth = {
+            id: u.id,
+            telefone: u.phone ? `+${u.phone.replace(/^\+/, "")}` : null,
+            telefoneConfirmado: Boolean(u.phone && u.phone_confirmed_at),
+            email: u.email ? normalizarEmail(u.email) : null,
+            emailConfirmado: Boolean(u.email && u.email_confirmed_at),
+          };
+          if (
+            (telefone && conta.telefone === telefone) ||
+            (email && conta.email === email)
+          ) {
+            achadas.push(conta);
           }
-          return achado.id;
         }
-        if (usuarios.length < 1000) return null;
+        if (usuarios.length < 1000) return achadas;
       }
       throw new Error("admin_listar_usuarios_limite_de_paginas");
-    },
-    async criar(email: string): Promise<string> {
-      // email_confirm true: conta pronta para login sem envio de convite em
-      // massa; o vínculo é operação administrativa explícita.
-      const resposta = await buscar(`${base}/auth/v1/admin/users`, {
-        method: "POST",
-        headers: cabecalhos,
-        redirect: "error",
-        body: JSON.stringify({
-          email,
-          email_confirm: true,
-          app_metadata: { proveniencia: PROCEDENCIA },
-        }),
-      });
-      if (!resposta.ok) {
-        throw new Error(`admin_criar_usuario_http_${resposta.status}`);
-      }
-      const corpo = (await resposta.json()) as { id?: string };
-      if (!corpo.id) throw new Error("admin_criar_usuario_sem_id");
-      return corpo.id;
     },
   };
 }
@@ -314,11 +337,15 @@ const executadoDiretamente =
 if (executadoDiretamente) {
   const argumentos = process.argv.slice(2);
   const dryRun = argumentos.includes("--dry-run");
-  const indiceEmail = argumentos.indexOf("--email");
-  const email = indiceEmail >= 0 ? argumentos[indiceEmail + 1] : undefined;
-  if (!email) {
+  const valorDe = (nome: string) => {
+    const indice = argumentos.indexOf(nome);
+    return indice >= 0 ? argumentos[indice + 1] : undefined;
+  };
+  const quem = { telefone: valorDe("--telefone"), email: valorDe("--email") };
+  if (!quem.telefone && !quem.email) {
     console.error(
-      "uso: node provisionar-curador.ts --email <email> [--dry-run]",
+      "uso: node provisionar-curador.ts --telefone <+55...> [--email <email>] [--dry-run]\n" +
+        "     node provisionar-curador.ts --email <email> [--dry-run]",
     );
     process.exit(2);
   }
@@ -340,7 +367,7 @@ if (executadoDiretamente) {
   const sql = await conectarBancoLocal(urlBanco);
   try {
     const resultado = await provisionarCurador(
-      email,
+      quem,
       { banco: bancoCuradoria(sql), admin: adminViaApi(base, serviceRole) },
       { dryRun },
     );

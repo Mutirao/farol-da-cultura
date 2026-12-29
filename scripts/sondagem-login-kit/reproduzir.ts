@@ -154,14 +154,23 @@ const identidades = async (authUserId: string) =>
 const contarContas = async () =>
   (await sql<{ n: number }[]>`select count(*)::int as n from auth.users`)[0]?.n;
 
-/** Curador como os de hoje: linha legada + scripts/provisionar-curador.ts. */
+/** Conta confirmada + linha legada + scripts/provisionar-curador.ts. */
 async function criarCurador(email: string) {
+  const criada = await navegador.pedir(`${API}/auth/v1/admin/users`, {
+    metodo: "POST",
+    cabecalhos: { ...json(amb.servico), apikey: amb.servico },
+    corpo: JSON.stringify({ email, email_confirm: true }),
+  });
+  assert.equal(criada.status, 200, criada.corpo);
   await sql`insert into public.users (email, is_active, role)
             values (${email}, true, 'curator')`;
-  const r = await provisionarCurador(email, {
-    banco: bancoCuradoria(sql),
-    admin: adminViaApi(API, amb.servico),
-  });
+  const r = await provisionarCurador(
+    { email },
+    {
+      banco: bancoCuradoria(sql),
+      admin: adminViaApi(API, amb.servico),
+    },
+  );
   if (r.status !== "vinculado") throw new Error(`provisionamento: ${r.status}`);
   return r;
 }

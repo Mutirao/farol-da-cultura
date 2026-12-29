@@ -1,6 +1,10 @@
 # Cliente `painel-farol` no Dex: proposta para revisão
 
-> **Status:** Vigente. Proposta de 24/12/2026, tarefa T4 do plano "Farol no kit soberano" ([ADR-0015](../adr/0015-farol-no-kit-soberano.md)). **Nada foi aplicado**: nem no gitops, nem no Dex, nem no Supabase hospedado. O caminho foi escolhido na [sondagem T4a](2026-12-24-sondagem-login-kit.md).
+> **Status:** Histórico. **O caminho OIDC foi aposentado em 29/12/2026** pela decisão D1 do [plano de migração para o base.mutirao.org.br](../plans/2026-12-29-farol-no-base-mutirao.md). O Farol passa a usar o mesmo Supabase da Conta da Rede, então o curador entra no painel com a própria conta, por código SMS, sem o salto pelo Dex. Não crie o cliente `painel-farol` nem o provedor `custom:conta-rede`.
+>
+> **Não use mais o "Provisionar uma curadora em produção" abaixo**: ele cria uma conta paralela. O `scripts/provisionar-curador.ts` agora só vincula uma Conta da Rede que já existe e está confirmada, e funciona contra o base por túnel SSH (ver o cabeçalho do script). A recusa a contas não confirmadas continua. A recusa a contas pré-cadastradas com senha saiu do script, porque no Auth compartilhado toda conta é pré-cadastrada: ela depende de o Auth recusar entrada por senha.
+>
+> O texto abaixo fica como registro. Proposta de 24/12/2026, tarefa T4 do plano "Farol no kit soberano" ([ADR-0015](../adr/0015-farol-no-kit-soberano.md)). **Nada foi aplicado**: nem no gitops, nem no Dex, nem no Supabase hospedado. O caminho foi escolhido na [sondagem T4a](2026-12-24-sondagem-login-kit.md).
 
 ## Como o login funciona
 
