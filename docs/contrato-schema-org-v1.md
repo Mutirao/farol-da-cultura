@@ -227,7 +227,7 @@ migração ou `service_role`. As organizações reais (`farol`, `rede`…) entra
 
 **`farol` é a agenda inteira.** O app trata `EXPO_PUBLIC_ORG` ausente, vazia ou `farol` como a
 agenda inteira e não lê a tabela. Para `p_org=farol` dar o mesmo resultado, a migração
-`20261228000100_organizacao_farol.sql` (rascunho da T6, ainda não aplicada no hospedado) cadastra
+`20261228000100_organizacao_farol.sql` (produção autorizada em 28/12/2026) cadastra
 `farol` com todas as instâncias oficiais do catálogo (hoje `mapa-cultural-ce`, `rede-das-artes` e
 `mapas-tec-br`) em `instancias`, sem município e sem procedência. Até ela ser aplicada,
 `p_org=farol` responde `22023`. Instância oficial nova entra também nessa linha, por migração
@@ -235,6 +235,11 @@ própria; senão o app mostra os eventos dela e o contrato não. O pgTAP 023 fal
 listas se separam. Nos eventos, `p_org=farol` é igual à agenda inteira; nos espaços, não: com
 `p_org`, um espaço só aparece se tiver ocorrência de evento do recorte, então espaço sem evento
 fica de fora, em qualquer organização.
+
+**`rede` é o que a Rede publica no subsite dela.** A migração `20261229000100_organizacao_rede.sql`
+cadastra `rede` com `instancias = {mapas-tec-br}` e `procedencias = {rede-soberania-digital}`. A
+coleta dá essa procedência a todo evento do subsite 2 do mapas.tec.br, qualquer que seja o agente
+dono (`workers/coleta/src/procedencia.ts`).
 
 | Coluna         | Tipo     | Casa com                                                  |
 | -------------- | -------- | --------------------------------------------------------- |

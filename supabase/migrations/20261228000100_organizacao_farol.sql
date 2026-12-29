@@ -8,8 +8,8 @@
 -- Instância oficial nova entra também aqui, por migração própria: senão o app mostra os eventos
 -- dela e `p_org=farol` não. O pgTAP 023 falha quando as duas listas se separam.
 --
--- RASCUNHO até o aceite da T6 (Farol como organização do piloto). Não aplicar no Supabase
--- hospedado antes disso. A linha `rede` fica de fora: o recorte da Rede ainda não foi decidido.
+-- Aplicável no Supabase hospedado: produção autorizada pelo Lucas em 28/12/2026. A linha `rede`
+-- entra por 20261229000100_organizacao_rede.sql.
 
 insert into public.organizacoes (id, nome, instancias, municipios, procedencias)
 select 'farol', 'Farol da Cultura', array_agg(i.slug order by i.slug), '{}', '{}'
