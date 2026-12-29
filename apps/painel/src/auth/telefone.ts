@@ -15,14 +15,18 @@ export function normalizarTelefone(digitado: string): string | null {
   return /^[1-9]{2}9\d{8}$/.test(nacional) ? `+55${nacional}` : null;
 }
 
-/** Pede o código por SMS. Nunca cria conta: ela nasce em rede.soberania.digital. */
+/**
+ * Pede o código por SMS. Nunca cria conta: ela nasce em rede.soberania.digital.
+ * `captchaToken` é o token do Turnstile (de uso único), que o Auth confere.
+ */
 export async function pedirCodigo(
   supabase: SupabaseClient,
   telefone: string,
+  captchaToken: string,
 ): Promise<void> {
   const { error } = await supabase.auth.signInWithOtp({
     phone: telefone,
-    options: { shouldCreateUser: false },
+    options: { shouldCreateUser: false, captchaToken },
   });
   if (error) throw error;
 }

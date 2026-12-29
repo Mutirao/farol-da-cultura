@@ -129,6 +129,8 @@ async function prepararProjeto(pasta: string): Promise<void> {
   );
   // O config.toml do Farol usa false, e isso faz o Auth tratar todo e-mail como verificado.
   trocar("enable_confirmations = false", "enable_confirmations = true");
+  // A sondagem é anterior ao captcha e não manda token: desliga-o nesta pilha.
+  trocar("[auth.captcha]\nenabled = true", "[auth.captcha]\nenabled = false");
   // Só para medir as alternativas (a) keycloak e (c) signInWithIdToken. O modelo de e-mail
   // mostra o código, que o modelo padrão da pilha local não traz.
   await mkdir(join(pasta, "supabase", "templates"));

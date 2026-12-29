@@ -62,6 +62,13 @@ pnpm --filter @farol/painel build
 pnpm --filter @farol/painel preview    # http://127.0.0.1:4173
 ```
 
+`VITE_TURNSTILE_SITEKEY` é a sitekey (pública) do widget Turnstile
+`conta-da-rede`, lida no build. Sem ela o painel usa a sitekey de teste da
+Cloudflare `1x00000000000000000000AA` (sempre passa; em dev avisa no console),
+que serve contra o Supabase local, mas o Auth de produção recusa. No deploy ela vem
+de `vars.VITE_TURNSTILE_SITEKEY` (`.github/workflows/imagem-web.yml` →
+`deploy/Dockerfile`).
+
 Sem `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY`, a SPA mostra só um
 aviso ("não configurado"), sem nenhuma chamada de rede — não há mais a prova
 de composição `ready` do U0.3.
@@ -81,9 +88,10 @@ Não aponte esse roteiro para uma base com dados reais.
 
 O curador entra com a **conta da Rede**, a mesma de `rede.soberania.digital`, por
 código no telefone. A tela pede o celular com DDD, converte para `+55…` e chama
-`signInWithOtp({ phone, options: { shouldCreateUser: false } })` ("Enviar
-código"). Só depois de um segundo clique ("Confirmar código") chama
-`verifyOtp({ phone, token, type: "sms" })`. Em produção, quem entrega o código é
+`signInWithOtp({ phone, options: { shouldCreateUser: false, captchaToken } })`
+("Enviar código" ou "Reenviar código"). Só depois de um segundo clique
+("Confirmar código") chama `verifyOtp({ phone, token, type: "sms" })`, que não
+leva captcha. Em produção, quem entrega o código é
 o gancho de envio da Rede (hoje, pelo WhatsApp).
 
 Ter conta da Rede não torna ninguém curador. `checkAuth` exige
@@ -108,9 +116,16 @@ sempre o código `123456`, sem envio de SMS; os outros dão erro no envio. O
 Supabase local já estava de pé antes dessa configuração, reinicie-o
 (`pnpm supabase stop && pnpm supabase start`).
 
-**Limite conhecido:** o Auth de produção exige CAPTCHA (Turnstile) no pedido de
-código, e esta tela ainda não envia o token. Sem isso o login contra o
-`base.mutirao.org.br` responde `400 captcha_failed`.
+O Auth exige CAPTCHA (Cloudflare Turnstile) no pedido de código; sem token
+responde `400 captcha_failed`. A tela renderiza o widget (script
+`challenges.cloudflare.com/turnstile/v0/api.js`, render explícito, sem pacote
+npm), deixa "Enviar código" desabilitado até a Cloudflare liberar e renova o
+widget depois de cada pedido, com sucesso ou erro: o token é de uso único. Se o
+widget não carrega, a tela avisa. Localmente, `[auth.captcha]` em
+`supabase/config.toml` usa o secret de teste da Cloudflare, que aceita o token da
+sitekey de teste. Se houver Content-Security-Policy no host do painel, ela tem que
+liberar `https://challenges.cloudflare.com` em `script-src` e `frame-src` (hoje
+`deploy/nginx.conf` não define CSP).
 
 O e2e `node scripts/e2e/painel-login-kit.ts` (na raiz, com Docker) sobe uma pilha
 isolada e cobre o login, o provisionamento e as recusas.

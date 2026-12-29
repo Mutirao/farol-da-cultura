@@ -19,8 +19,9 @@ O build da imagem aplica a og:image absoluta ao `index.html` (regra de
    `ghcr.io/mutirao/farol-web:<sha do commit>` a cada push em `main` que
    tocar app/painel/packages/deploy, com varredura de segredo no bundle.
    As variáveis `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
-   `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` são **variáveis de
-   repositório** (chave publishable é pública por natureza; nunca segredo).
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `VITE_TURNSTILE_SITEKEY`
+   são **variáveis de repositório** (chave publishable e sitekey do Turnstile são
+   públicas por natureza; nunca segredo).
    `EXPO_PUBLIC_WEB_URL` é fixada em `https://farol.app.br` no build. O job
    `build-rede` publica `ghcr.io/mutirao/farol-web-rede:<sha do commit>`, a
    agenda da Rede servida em `agenda.soberania.digital` (`EXPO_PUBLIC_ORG=rede`).

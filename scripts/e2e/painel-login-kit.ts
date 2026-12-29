@@ -3,9 +3,10 @@
 //   node scripts/e2e/painel-login-kit.ts
 //
 // Usa o código do painel (auth/telefone e authProvider) com o supabase-js dele. Os códigos são
-// os fixos de [auth.sms.test_otp] em supabase/config.toml: nenhum SMS é enviado.
-// Não cobre: o clique na tela (apps/painel/test/LoginPage.test.tsx), a entrega do código pelo
-// gancho da Rede e o CAPTCHA que o Auth de produção exige.
+// os fixos de [auth.sms.test_otp] em supabase/config.toml: nenhum SMS é enviado. O captcha
+// (Turnstile) está ligado com o secret de teste da Cloudflare, que aceita qualquer token.
+// Não cobre: o clique na tela e o widget (apps/painel/test/LoginPage.test.tsx), a entrega do
+// código pelo gancho da Rede e o secret de produção.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import {
@@ -19,6 +20,9 @@ import { subirPilhaIsolada } from "./pilha.ts";
 const RAIZ = new URL("../../", import.meta.url);
 const CODIGO = "123456";
 const CODIGO_ERRADO = "654321";
+// Token falso que o secret de teste da Cloudflare aceita (o widget com a sitekey de teste
+// devolve este mesmo valor).
+const CAPTCHA = "XXXX.DUMMY.TOKEN.XXXX";
 const CURADORA = "+5585900000001";
 const SEM_CURADORIA = "+5585900000002";
 const SEM_CONTA = "+5585900000003";
@@ -38,6 +42,7 @@ interface ClienteSupabase {
     }>;
     signInWithOtp(pedido: {
       phone: string;
+      options?: { shouldCreateUser?: boolean; captchaToken?: string };
     }): Promise<{ error: ErroAuth | null }>;
     verifyOtp(pedido: {
       phone: string;
@@ -62,7 +67,11 @@ const { criarAuthProvider } = (await import(
 const { pedirCodigo } = (await import(
   new URL("apps/painel/src/auth/telefone.ts", RAIZ).href
 )) as {
-  pedirCodigo(cliente: ClienteSupabase, telefone: string): Promise<void>;
+  pedirCodigo(
+    cliente: ClienteSupabase,
+    telefone: string,
+    captchaToken: string,
+  ): Promise<void>;
 };
 
 const pilha = await subirPilhaIsolada();
@@ -82,7 +91,10 @@ function abrirPainel() {
 /** Cadastro como o de rede.soberania.digital: pede o código e, se `confirma`, digita. */
 async function criarContaDaRede(phone: string, confirma: boolean) {
   const { cliente } = abrirPainel();
-  const pedido = await cliente.auth.signInWithOtp({ phone });
+  const pedido = await cliente.auth.signInWithOtp({
+    phone,
+    options: { captchaToken: CAPTCHA },
+  });
   assert.equal(pedido.error, null);
   if (!confirma) return;
   const { error } = await cliente.auth.verifyOtp({
@@ -153,6 +165,19 @@ async function rodar() {
     ok("sem Conta da Rede, o provisionamento falha e não cria conta");
   }
 
+  {
+    // O Auth confere o captcha antes de olhar o telefone: sem token, nem a conta nasce.
+    const { cliente } = abrirPainel();
+    const pedido = await cliente.auth.signInWithOtp({
+      phone: CURADORA,
+      options: { shouldCreateUser: false },
+    });
+    assert.equal(pedido.error?.status, 400, JSON.stringify(pedido.error));
+    assert.equal(pedido.error?.code, "captcha_failed");
+    assert.equal(await contar("auth.users"), 0);
+    ok("pedido de código sem captchaToken é recusado (captcha_failed)");
+  }
+
   await criarContaDaRede(CURADORA, true);
   await criarContaDaRede(SEM_CURADORIA, true);
   await criarContaDaRede(NAO_CONFIRMADA, false);
@@ -172,7 +197,7 @@ async function rodar() {
     assert.equal(r.usuarioCriado, false);
     const { cliente, painel } = abrirPainel();
     await esperarIntervalo();
-    await pedirCodigo(cliente, CURADORA);
+    await pedirCodigo(cliente, CURADORA, CAPTCHA);
 
     await assert.rejects(
       painel.login({ telefone: CURADORA, token: CODIGO_ERRADO }),
@@ -198,7 +223,7 @@ async function rodar() {
   {
     const antes = await contar("auth.users");
     const { cliente, painel } = abrirPainel();
-    await assert.rejects(pedirCodigo(cliente, SEM_CONTA), {
+    await assert.rejects(pedirCodigo(cliente, SEM_CONTA, CAPTCHA), {
       status: 422,
       code: "otp_disabled",
     });
@@ -210,7 +235,7 @@ async function rodar() {
 
   {
     const { cliente, painel } = abrirPainel();
-    await pedirCodigo(cliente, SEM_CURADORIA);
+    await pedirCodigo(cliente, SEM_CURADORIA, CAPTCHA);
     await painel.login({ telefone: SEM_CURADORIA, token: CODIGO });
     const token = await tokenDe(cliente);
 

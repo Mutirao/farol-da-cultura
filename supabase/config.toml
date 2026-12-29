@@ -213,10 +213,12 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-# [auth.captcha]
-# enabled = true
-# provider = "hcaptcha"
-# secret = ""
+# Como o base.mutirao.org.br: Turnstile no pedido de código. Aqui, o secret de TESTE da
+# Cloudflare (público, sempre passa), que aceita o token da sitekey de teste do painel.
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "1x0000000000000000000000000000000AA"
 
 [auth.email]
 # Allow/disallow the email provider. When false, users can't sign up or sign in with email.

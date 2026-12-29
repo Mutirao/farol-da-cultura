@@ -69,7 +69,10 @@ export const m = {
     codigo: "Código recebido",
     enviar: "Enviar código",
     confirmar: "Confirmar código",
+    reenviar: "Reenviar código",
     outroTelefone: "Usar outro telefone",
+    captchaFalhou:
+      "A verificação contra robôs (Cloudflare) não carregou. Confira a conexão, desative bloqueadores para esta página e recarregue; sem ela não dá para pedir o código.",
     solicitado: "Código enviado. Confira o WhatsApp ou o SMS.",
     falhaEnvio:
       "Não foi possível enviar o código. Confira se o telefone é o da sua conta em rede.soberania.digital e tente de novo.",
