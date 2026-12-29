@@ -27,7 +27,9 @@
 
 ## Julgamento do export web (2c)
 
-O plano pede "os mesmos arquivos e hashes do build atual". Isso não acontece e não pode acontecer, porque a T2 muda o código do app.
+**Atualização de 28/12/2026:** o Lucas aceitou reescrever o critério para "os mesmos arquivos do build atual, e `index.html` igual salvo os nomes dos bundles JS". Pelo critério novo, o item 2c está **APROVADO** com a evidência abaixo.
+
+O plano pedia "os mesmos arquivos e hashes do build atual". Isso não acontece e não pode acontecer, porque a T2 muda o código do app.
 
 O que sustenta a intenção ("sem a variável, é o Farol de hoje"):
 
