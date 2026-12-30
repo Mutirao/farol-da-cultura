@@ -1,6 +1,7 @@
 // As rotas de servidor do app de uma organização. Os arquivos `+api.ts` de src/app-<org> só ligam
 // o método HTTP a uma função daqui.
 import { configDaOrg } from "./config";
+import { espacosAbertos } from "./decidim";
 import {
   aleatorio,
   trocarCode,
@@ -15,6 +16,9 @@ import {
   lerLogin,
   sessaoDoPedido,
 } from "./sessao";
+
+/** Por quanto tempo a lista pública do Decidim vale sem perguntar de novo. */
+const CACHE_DOS_ESPACOS_MS = 60_000;
 
 /** Nenhuma resposta daqui pode ficar em cache: são da pessoa, ou mudam com a sessão dela. */
 function responder(
@@ -55,6 +59,22 @@ export function rotasDaOrg(org: string) {
     );
 
   const origemNaoPermitida = () => json(403, { erro: "origem não permitida" });
+
+  let espacosGuardados:
+    | { ate: number; lista: ReturnType<typeof espacosAbertos> }
+    | undefined;
+  /** Falha não fica guardada: o próximo pedido tenta de novo. */
+  const lerEspacosDoDecidim = () => {
+    if (espacosGuardados && espacosGuardados.ate > Date.now())
+      return espacosGuardados.lista;
+    const lista = espacosAbertos(config.urlDecidim());
+    const novo = { ate: Date.now() + CACHE_DOS_ESPACOS_MS, lista };
+    espacosGuardados = novo;
+    lista.catch(() => {
+      if (espacosGuardados === novo) espacosGuardados = undefined;
+    });
+    return lista;
+  };
 
   return {
     /** GET /login: começa o login com PKCE S256, state e nonce presos ao navegador por cookie. */
@@ -147,6 +167,23 @@ export function rotasDaOrg(org: string) {
         pessoa: sessao ? { nome: sessao.nome, usuario: sessao.usuario } : null,
         mapas: config.urlMapas(),
       });
+    },
+
+    /**
+     * GET /api/espacos: os espaços abertos do Decidim. É a mesma lista para qualquer pessoa: a
+     * rota não lê a sessão. Decidim fora do ar é 502, só com o endereço dele.
+     */
+    async espacos(request: Request): Promise<Response> {
+      if (config.origemRecusada(request)) return origemNaoPermitida();
+      try {
+        return json(200, await lerEspacosDoDecidim());
+      } catch (e) {
+        console.error(
+          "[app/api/espacos]",
+          e instanceof Error ? e.message : "erro",
+        );
+        return json(502, { decidim: config.urlDecidim() });
+      }
     },
   };
 }

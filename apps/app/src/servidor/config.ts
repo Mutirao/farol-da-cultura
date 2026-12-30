@@ -58,6 +58,11 @@ export function configDaOrg(org: string) {
     urlMapas: (): string =>
       semBarraFinal(limpo(process.env.APP_MAPAS_URL) ?? "https://mapas.tec.br"),
 
+    urlDecidim: (): string =>
+      semBarraFinal(
+        limpo(process.env.APP_DECIDIM_URL) ?? "https://decide.caicara.dev",
+      ),
+
     /** Tem de ser igual, letra por letra, a um redirect cadastrado no Dex. */
     redirectUri: (request: Request): string =>
       `${origemPublica(request)}${caminho("/callback")}`,
