@@ -7,15 +7,15 @@ A prova está no [relatório M9](2026-12-29-m9-migracao-base-mutirao.md).
 
 ## Estado em 30/12/2026
 
-| Peça | Onde | Observação |
-|---|---|---|
-| App web do Farol | `farol.app.br` | imagem `farol-web` |
-| Agenda da Rede (`org=rede`) | `agenda.soberania.digital` | imagem `farol-web-rede`; recorte pela procedência do subsite 2 do mapas.tec.br |
-| Painel | `painel.farol.app.br` | entra com a Conta da Rede por código SMS, com Turnstile |
-| Banco, Auth e função de borda | `base.mutirao.org.br` | Supabase próprio no Coolify da OVH, o mesmo da Conta da Rede |
-| Coleta `mapas-tec-br` | CronJob `farol-coleta-mapas-tec-br` no k3s, 08:27 UTC | o GitHub Actions recebe 403 do Cloudflare (Bot Fight Mode) |
-| Coleta das outras fontes | `.github/workflows/coleta.yml`, 08:17 UTC | a `rede-das-artes` também recebe 403 dali |
-| Supabase cloud `gdmfmgatgpabktnevhnz` | — | só leitura (`default_transaction_read_only`) desde 29/12; pausar a partir de 12/01/2027 |
+| Peça                                  | Onde                                                  | Observação                                                                              |
+| ------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| App web do Farol                      | `farol.app.br`                                        | imagem `farol-web`                                                                      |
+| Agenda da Rede (`org=rede`)           | `agenda.soberania.digital`                            | imagem `farol-web-rede`; recorte pela procedência do subsite 2 do mapas.tec.br          |
+| Painel                                | `painel.farol.app.br`                                 | entra com a Conta da Rede por código SMS, com Turnstile                                 |
+| Banco, Auth e função de borda         | `base.mutirao.org.br`                                 | Supabase próprio no Coolify da OVH, o mesmo da Conta da Rede                            |
+| Coleta `mapas-tec-br`                 | CronJob `farol-coleta-mapas-tec-br` no k3s, 08:27 UTC | o GitHub Actions recebe 403 do Cloudflare (Bot Fight Mode)                              |
+| Coleta das outras fontes              | `.github/workflows/coleta.yml`, 08:17 UTC             | a `rede-das-artes` também recebe 403 dali                                               |
+| Supabase cloud `gdmfmgatgpabktnevhnz` | —                                                     | só leitura (`default_transaction_read_only`) desde 29/12; pausar a partir de 12/01/2027 |
 
 ## Linha do tempo
 
