@@ -97,14 +97,92 @@ Sem a variável, vazia ou `farol`, o build é o do Farol. Com `rede`, a agenda �
 EXPO_PUBLIC_ORG=rede npx expo export --platform web
 ```
 
-- Cores e nome: `packages/tokens/src/org.ts`. Textos: `packages/i18n`.
+- Marca (nome e cores), abas, domínio, cliente OIDC, fuso e fontes: `packages/tokens/org/<id>.json`,
+  validado por `packages/tokens/src/org.ts`. Textos: `packages/i18n` (o que cita a marca vai em
+  `textosPorOrg`).
+- Rotas do app da organização: `src/app-<org>/` (na Rede, `src/app-rede/`). Tela comum mora em
+  `src/app/` e é reexportada ali.
 - HTML inicial, prévia de link e manifest: `public-rede/`, escolhida por `app.config.ts`. Mudança
   de estrutura em `public/index.html` vale também para `public-rede/index.html`; `org.test.ts`
-  falha se divergirem.
+  falha se divergirem. No app da organização, `public-rede-app/` (manifest servido na raiz, com
+  escopo `./`, e ícones em `pwa/`) substitui essa pasta no build, para a agenda continuar com os mesmos arquivos.
 - **Pendente de arte da Rede:** ainda são os do Farol o ícone e a splash nativos (`assets/images`)
   e, em `public-rede/`, `favicon.ico`, `apple-touch-icon.png` e `icon-*.png`. A `og-image.png` da
   Rede é provisória, só com o nome em texto.
 - `pnpm web:publicar` recusa outra organização: ele publica o site do Farol.
+- Esse build é o site `agenda.soberania.digital`. `bash apps/app/scripts/compara-agenda-rede.sh`
+  confere que ele não mudou em relação ao código de 63a2e58.
+
+### App da organização (`EXPO_PUBLIC_SUPERFICIE=app`)
+
+Com `EXPO_PUBLIC_ORG=rede` e `EXPO_PUBLIC_SUPERFICIE=app`, o build é o app da Rede (ADR-0017): as
+abas do contrato, as rotas de `src/app-rede/`, export `static` com API routes e a base `/app`. Sem
+a segunda variável, o build continua sendo a agenda acima. No Farol ela não muda nada.
+
+```sh
+EXPO_PUBLIC_ORG=rede EXPO_PUBLIC_SUPERFICIE=app npx expo export --platform web
+APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://localhost:4321/app/
+```
+
+- Servidor: `server/index.mts` (express e `expo-server`); as variáveis estão na tabela abaixo.
+- Login pela Conta da Rede (Dex, PKCE) e sessão em cookie cifrado: `src/servidor/`. A organização
+  das rotas de servidor vem de `src/servidor/rede.ts`, não do ambiente: o Expo não embute
+  `EXPO_PUBLIC_*` nas API routes.
+- "Sair" encerra a sessão no servidor (`src/servidor/revogadas.ts`): o id dela fica recusado até o
+  `exp` do cookie, e a cópia do cookie deixa de valer em `/app/api/sessao` e `/app/api/xmpp-token`.
+  O registro fica na memória do processo; com `APP_SESSAO_REVOGADAS=<arquivo>` ele é gravado em
+  disco e sobrevive ao reinício. **Limite: uma instância.** Réplicas não dividem o registro; antes
+  de escalar, ele precisa de um armazenamento comum. A sessão guarda o emissor (`iss`) que a abriu:
+  trocar `APP_OIDC_ISSUER` encerra as sessões do emissor antigo.
+- `/app/api/xmpp-token` aceita o cookie da sessão ou um id_token no `Authorization` (Bearer). Com o
+  cabeçalho presente, vale só ele: vazio, malformado ou de outro esquema (`Basic` de um proxy,
+  por exemplo) responde 401. Um proxy na frente do app não pode acrescentar `Authorization`.
+- O HTML das páginas vem de `src/app-rede/+html.tsx`; `public-rede/index.html` só vale para a agenda.
+- PWA: `/manifest.webmanifest`, `/pwa/*.png`, `/sw.js` (raiz do domínio, mesmos caminhos do PWA
+  publicado) e página estática `/app/offline` (`src/app-rede/offline.tsx`). Os estáticos vêm de
+  `public-rede-app/`; o service worker é gerado por `src/servidor/pwa.mts` e guarda só a página
+  offline, o manifest e os ícones (nunca `/app/api/*`, login, callback ou logout).
+- Conversar: o Converse.js sai do próprio app, em `/app/converse/`. `app.config.ts` copia do pacote
+  `converse.js` (versão exata) para `public-rede-app/converse/`, fora do git, só os arquivos que a
+  tela usa; ao trocar a versão, confira essa lista com o `app-chat.spec`. O servidor manda uma CSP
+  (`src/servidor/csp.mts`) que só aceita script da própria origem: script embutido novo em
+  `+html.tsx` entra sozinho, pelo hash calculado ao subir.
+- Aba Agora: `GET /app/api/agora` (`src/servidor/agora.ts`) junta as `fontes` do contrato
+  (`packages/tokens/org/<id>.json`) só em ordem de data, no `fuso` dele: 3 s de prazo e 300 s de
+  cache por fonte, e a que falha sai em `indisponiveis`. Fonte `null` não é consultada.
+  `APP_FAROL_*`, `APP_DECIDIM_URL`, `APP_LISTMONK_URL` e `APP_MUCUA_URL` trocam os endereços no
+  servidor.
+- Aba Território: `GET /app/api/territorio` (`src/servidor/territorio.ts`) lista os agentes do Mapas
+  que estão no `recorteMapas` do contrato; os espaços vêm da agenda, como no Mapa do Farol. É uma
+  lista com "Ver no mapa", sem mapa desenhado (ADR-0017).
+- Boletins (Listmonk): desligados na Rede (`fontes.listmonk: null`), porque a instância
+  `lista.mutirao.org.br` serve outras organizações e o arquivo público dela não separa por lista.
+  Para religar: `fontes.listmonk` com o endereço e `fontes.listmonkLista` com o UUID da lista
+  pública da organização; aí só o arquivo daquela lista é lido (`/archive/list/<uuid>.xml`, que
+  existe a partir do Listmonk 7; antes disso responde 404 e a fonte aparece como indisponível).
+  Sem `listmonkLista`, só aponte `fontes.listmonk` ou `APP_LISTMONK_URL` para uma instância que
+  seja só da organização.
+- Ponta a ponta: `bash apps/app/scripts/e2e-rede.sh <spec>` exporta, sobe o servidor na porta 4321,
+  roda os specs do repositório `planejamento` e derruba o servidor no fim. O resumo traz pass, fail e
+  skipped de cada spec, com o motivo de cada teste pulado.
+
+Variáveis do servidor, lidas ao subir ou a cada pedido, nunca no build:
+
+| Variável                                               | Padrão                                     | Para quê                                                                   |
+| ------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------- |
+| `APP_SESSION_KEY`                                      | obrigatória                                | **Segredo.** 32 bytes em base64; cifra o cookie da sessão                  |
+| `XMPP_JWT_KEY`                                         | sem ela, o token do chat dá 503            | **Segredo.** Chave do ejabberd (campo `k` do JWK)                          |
+| `APP_PUBLIC_URL`                                       | a origem do pedido                         | Origem pública; necessária atrás de proxy, senão o cookie sai sem `Secure` |
+| `APP_SESSAO_REVOGADAS`                                 | só em memória                              | Arquivo das sessões encerradas; em produção, num volume persistente        |
+| `APP_DIST`, `APP_BASE`                                 | `dist`, `/app`                             | Pasta do export e caminho em que o app está montado                        |
+| `PORT`, `HOST`                                         | `4321`, `127.0.0.1`                        | Onde o servidor escuta                                                     |
+| `APP_OIDC_ISSUER`, `APP_OIDC_CLIENT_ID`                | o contrato                                 | Cliente público no Dex                                                     |
+| `OIDC_CONNECTOR_ID`                                    | `decidim`                                  | Conector do Dex; vazia mostra a tela de escolha                            |
+| `APP_FAROL_SUPABASE_URL`, `APP_FAROL_SUPABASE_CHAVE`   | sem elas, "Agenda indisponível"            | Supabase do Farol e a chave **publicável** dele                            |
+| `APP_FAROL_ORG`, `APP_FAROL_URL`, `APP_AGENDA_LIMITE`  | a do contrato, `https://farol.app.br`, `5` | Recorte, base dos links e número de eventos do Início                      |
+| `APP_DECIDIM_URL`, `APP_LISTMONK_URL`, `APP_MUCUA_URL` | o contrato                                 | Endereço de cada fonte                                                     |
+| `APP_MAPAS_URL`                                        | `https://mapas.tec.br`                     | Mapas do Território e dos links de Minha Rede                              |
+| `XMPP_DOMAIN`                                          | `xmpp.caicara.dev`                         | Domínio do JID no token; a tela usa o endereço fixo de `src/org/xmpp.ts`   |
 
 ## Variantes e EAS
 

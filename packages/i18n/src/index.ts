@@ -39,6 +39,7 @@ export const resources = {
         mapa: "Mapa",
         favoritos: "Favoritos",
         conta: "Perfil",
+        emBreve: "Em breve.",
       },
       agenda: {
         titulo: "Agenda cultural",
@@ -265,6 +266,109 @@ export const resources = {
           "A programação vem de instâncias oficiais do Mapas Culturais, como o Mapa Cultural do Ceará, da Secretaria da Cultura do Estado, e a Rede das Artes, da Funarte.",
         licenca: "É software livre, sob a licença AGPL-3.0.",
       },
+      // Daqui em diante, as telas do app da organização (apps/app/src/app-<org>, ADR-0017). O
+      // rótulo das abas vem do contrato em packages/tokens/org/<id>.json.
+      sessao: {
+        entrar: "Entrar",
+        sair: "Sair",
+        naoSaiu:
+          "Não foi possível sair agora: você continua com a conta aberta neste aparelho. Confira a conexão e tente de novo.",
+      },
+      entrada: {
+        titulo: "Uma conta para a rede toda",
+        texto:
+          "Entre com a sua conta da rede (a mesma do Decide) para se mapear no Mapas, participar das discussões e conversar.",
+        minhaRede: "Abrir Minha Rede",
+        participar: "Ver os espaços para participar",
+        agenda: "Próximos eventos",
+        agendaIndisponivel: "Agenda indisponível no momento.",
+        agendaVazia: "Nenhum evento próximo.",
+        // O crédito da fonte: "Agenda cultural do" e, em seguida, o link com o nome dela.
+        agendaFonte: "Agenda cultural do",
+        agendaFonteLink: "Farol.",
+      },
+      agora: {
+        sobre:
+          "O que está acontecendo e o que vem nos próximos 60 dias, só em ordem de data.",
+        carregando: "Lendo a linha do tempo…",
+        erro: "Não foi possível ler a linha do tempo agora. Tente de novo em instantes.",
+        vazia: "Nada marcado por enquanto.",
+        agora: "Acontecendo agora",
+        tipo_evento: "Evento",
+        tipo_reuniao: "Reunião",
+        tipo_processo: "Processo participativo aberto",
+        tipo_boletim: "Boletim",
+        "tipo_ao-vivo": "No ar",
+        indisponivel_agenda: "Agenda indisponível no momento.",
+        indisponivel_decidim: "Decide indisponível no momento.",
+        indisponivel_listmonk: "Boletins indisponíveis no momento.",
+        indisponivel_mucua: "Canais ao vivo indisponíveis no momento.",
+        hoje: "Hoje, {{dia}}",
+        noArDesde: "No ar desde {{hora}}",
+        ateDia: "Até {{dia}}",
+        mesmoDia: "{{inicio}} às {{fim}}",
+        outroDia: "{{inicio}} até {{dia}}, {{fim}}",
+      },
+      territorio: {
+        organizacoes: "Organizações e núcleos",
+        carregando: "Lendo o Mapas…",
+        erro: "Organizações indisponíveis no momento.",
+        vazia: "Nenhuma organização ou núcleo no mapa por enquanto.",
+        espacos: "Espaços com programação",
+        noMapa: "Ver no mapa",
+      },
+      conversar: {
+        carregando: "Abrindo a conversa…",
+        escolha: "Escolha um espaço em Participar para conversar.",
+        naoAberto: "Esta sala não é de um espaço público aberto.",
+        decidimFora:
+          "Não foi possível ler o Decide agora. Tente de novo em instantes.",
+        verEspacos: "Ver espaços",
+        salaDe: "Sala de {{titulo}}",
+        fora: "Entre com a sua conta da rede para conversar.",
+      },
+      participar: {
+        sobre:
+          "Propostas, debates e reuniões acontecem no Decide. Os botões abrem o formulário lá, já com a sua conta da rede.",
+        abrirDecide: "Abrir o Decide",
+        fora: "Você ainda não entrou no app. Entrar antes evita pedir a senha no Decide.",
+        carregando: "Lendo o Decide…",
+        erro: "Não foi possível ler o Decide agora. Tente de novo em instantes.",
+        conversar: "Conversar",
+        debates: "Debates abertos",
+        reunioes: "Próximas reuniões",
+        novo_proposals: "Nova proposta",
+        novo_debates: "Novo debate",
+        novo_meetings: "Nova reunião",
+        processos: "Processos participativos",
+        semProcessos: "Nenhum processo aberto agora.",
+        assembleias: "Assembleias",
+        semAssembleias: "Nenhuma assembleia aberta agora.",
+      },
+      minhaRede: {
+        entrouComo: "Você entrou como",
+        mapas: "Seu agente no Mapas",
+        primeiroAcesso:
+          "No primeiro acesso ao Mapas pela conta da rede, o Mapas cria o seu agente (perfil) com o seu nome. Depois disso você sempre entra no mesmo agente.",
+        contaAntiga:
+          "Se você já tinha conta com senha no Mapas, entre nela uma vez com a senha e clique em “Vincular conta do Decide” no painel. Depois disso os botões abaixo entram direto.",
+        semSenha:
+          "Os botões abrem o Mapas já com a sua conta da rede, sem senha nova.",
+        conta: "Avisos, termos e privacidade",
+        perfil: "Completar perfil",
+        perfilDica: "No painel, abra “Meu perfil” e edite.",
+        organizacao: "Criar organização",
+        organizacaoDica: "Organizações são agentes coletivos.",
+        evento: "Criar evento",
+      },
+      offline: {
+        titulo: "Sem conexão",
+        cabecalho: "Você está sem conexão",
+        texto:
+          "Este app precisa de internet para mostrar o seu perfil, os espaços de participação e as conversas. Nada disso fica guardado no aparelho.",
+        tentar: "Tentar de novo",
+        nota: "Quando a conexão voltar, toque em “Tentar de novo”.",
+      },
     },
   },
 } as const;
@@ -294,6 +398,10 @@ export const textosPorOrg: Record<
       descricao:
         "Este app reúne os eventos e espaços culturais da Rede pela Soberania Digital, publicados em instâncias do Mapas Culturais.",
       fonte: "A programação vem de instâncias oficiais do Mapas Culturais.",
+    },
+    offline: {
+      texto:
+        "O app da Rede precisa de internet para mostrar o seu perfil, os espaços de participação e as conversas. Nada disso fica guardado no aparelho.",
     },
   },
 };

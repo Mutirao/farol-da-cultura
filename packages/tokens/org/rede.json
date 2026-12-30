@@ -1,0 +1,62 @@
+{
+  "id": "rede",
+  "marca": {
+    "nome": "Rede pela Soberania Digital",
+    "sujeito": "O app da Rede",
+    "cores": {
+      "cor": "#1F6F4A",
+      "corClara": "#E3EFE7",
+      "destaque": "#D99A1E"
+    }
+  },
+  "abas": [
+    {
+      "rota": "agora",
+      "rotulo": "Agora"
+    },
+    {
+      "rota": "territorio",
+      "rotulo": "Território"
+    },
+    {
+      "rota": "conversar",
+      "rotulo": "Conversar"
+    },
+    {
+      "rota": "participar",
+      "rotulo": "Participar"
+    },
+    {
+      "rota": "minha-rede",
+      "rotulo": "Minha Rede"
+    }
+  ],
+  "pecas": [
+    "agenda",
+    "mapas",
+    "decidim",
+    "xmpp",
+    "baobaxia",
+    "publicador",
+    "nextcloud"
+  ],
+  "dominio": {
+    "host": "rede.soberania.digital",
+    "base": "/app"
+  },
+  "oidc": {
+    "issuer": "https://auth.caicara.dev",
+    "clientId": "app-rede"
+  },
+  "fuso": "America/Sao_Paulo",
+  "fontes": {
+    "agenda": "https://farol.app.br",
+    "decidim": "https://decide.caicara.dev",
+    "listmonk": null,
+    "mucua": null
+  },
+  "recorteMapas": {
+    "subsite": 2,
+    "tipos": [2]
+  }
+}

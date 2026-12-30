@@ -1,39 +1,92 @@
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import type { ContratoOrg } from "@farol/tokens/org";
 import type { ExpoConfig } from "expo/config";
+
+// Organização do app (ADR-0017), fixada no build. Sem a variável (ou `farol`) é o Farol. Este
+// arquivo roda no carregador de config do Expo/EAS, que não importa TypeScript do workspace: por
+// isso o contrato é lido do JSON, a mesma fonte de packages/tokens/src/org.ts (que o valida).
+const tokens = join(__dirname, "../../packages/tokens");
+const slugOrg = process.env.EXPO_PUBLIC_ORG || "farol";
+if (!readdirSync(join(tokens, "org")).includes(`${slugOrg}.json`))
+  throw new Error(`EXPO_PUBLIC_ORG sem marca cadastrada: ${slugOrg}`);
+const lerJson = (arquivo: string) =>
+  JSON.parse(readFileSync(join(tokens, arquivo), "utf8"));
+const { marca, dominio }: ContratoOrg = lerJson(`org/${slugOrg}.json`);
+const outraOrg = slugOrg !== "farol";
+// Superfície do build de outra organização. Sem a variável é a agenda com a marca dela, igual à
+// publicada desde 63a2e58 (mesmas rotas e abas do Farol, SPA). `app` é o app da organização: rotas
+// próprias em src/app-<org>, API routes num servidor Node e a base do contrato (`/app`). No Farol a
+// variável não muda nada.
+const superficie = process.env.EXPO_PUBLIC_SUPERFICIE || "agenda";
+if (superficie !== "agenda" && superficie !== "app")
+  throw new Error(`EXPO_PUBLIC_SUPERFICIE inválida: ${superficie}`);
+const appDaOrg = outraOrg && superficie === "app";
 
 const variants = {
   development: { id: "br.com.farol.cultura.dev", name: "Farol Dev" },
   preview: { id: "br.com.farol.cultura.preview", name: "Farol Preview" },
-  production: { id: "br.com.farol.cultura", name: "Farol da Cultura" },
+  production: { id: "br.com.farol.cultura", name: marca.nome },
 } as const;
 const variant = process.env.APP_VARIANT ?? "development";
 if (!(variant in variants)) throw new Error(`APP_VARIANT inválida: ${variant}`);
 const farol = variants[variant as keyof typeof variants];
 
-// Organização do kit soberano (ADR-0015), fixada no build. Sem a variável (ou `farol`) é o Farol.
-// Nome e fundo repetem packages/tokens/src/org.ts pelo mesmo motivo de CREME, abaixo.
-const organizacoes: Record<
-  string,
-  { nome: string; sujeito: string; fundo: string }
-> = {
-  rede: {
-    nome: "Rede pela Soberania Digital",
-    sujeito: "O app da Rede",
-    // biome-ignore lint/plugin: cor de marca duplicada de packages/tokens por limitação do carregador de config.
-    fundo: "#E3EFE7",
-  },
-};
-const slugOrg = process.env.EXPO_PUBLIC_ORG || "farol";
-if (slugOrg !== "farol" && !Object.hasOwn(organizacoes, slugOrg))
-  throw new Error(`EXPO_PUBLIC_ORG sem marca cadastrada: ${slugOrg}`);
-const org = organizacoes[slugOrg];
 // HTML inicial, prévia de link e manifest não passam pelo Metro: o Expo os copia desta pasta.
 // O config é lido antes da cópia, então qualquer `expo export`/`expo start` pega a pasta certa.
-if (org) process.env.EXPO_PUBLIC_FOLDER = `public-${slugOrg}`;
+// `public-<org>` é a pasta pública da agenda (site publicado, congelada); o app da organização
+// usa `public-<org>-app`, com o manifest e os ícones do PWA, para o export da agenda continuar
+// com exatamente os mesmos arquivos de antes (scripts/compara-agenda-rede.sh).
+if (outraOrg)
+  process.env.EXPO_PUBLIC_FOLDER = appDaOrg
+    ? `public-${slugOrg}-app`
+    : `public-${slugOrg}`;
+
+// Conversar: o Converse.js sai do próprio app, em `<base>/converse/`, e não de um CDN (ADR-0017).
+// Vem do pacote fixado no lockfile para a pasta pública do app (fora do git), só com o que a tela
+// carrega: idioma pt_BR, sem mapas nem as versões não minificadas. Só escreve o que mudou, porque
+// o Expo lê este config várias vezes por export.
+if (appDaOrg) {
+  const pacote = join(__dirname, "node_modules/converse.js");
+  const destino = join(__dirname, `public-${slugOrg}-app/converse`);
+  for (const arquivo of [
+    "LICENSE",
+    "dist/converse.min.js",
+    "dist/converse.min.css",
+    "dist/emoji.json",
+    "dist/libomemo.esm.min.js",
+    "dist/curve25519_compiled.wasm",
+    "dist/chunkjs/locales/pt_BR-LC_MESSAGES-converse-po.js",
+    "dist/chunkjs/locales/dayjs/pt-br-js.js",
+    "dist/images/logo/conversejs-filled.svg",
+    "dist/images/custom_emojis/converse.png",
+    "dist/images/custom_emojis/xmpp.png",
+    "dist/sounds/msg_received.mp3",
+    "dist/sounds/msg_received.ogg",
+    "dist/webfonts/baumans.ttf",
+    "dist/webfonts/muli.ttf",
+  ]) {
+    const de = join(pacote, arquivo);
+    const para = join(destino, arquivo.replace(/^dist\//, ""));
+    if (existsSync(para) && readFileSync(de).equals(readFileSync(para)))
+      continue;
+    mkdirSync(dirname(para), { recursive: true });
+    copyFileSync(de, para);
+  }
+}
+
 // Identificador próprio: o app de outra organização nunca se instala por cima do Farol.
-const selected = org
+const selected = outraOrg
   ? {
       id: `${farol.id}.${slugOrg}`,
-      name: variant === "production" ? org.nome : `${org.nome} (${variant})`,
+      name:
+        variant === "production" ? marca.nome : `${marca.nome} (${variant})`,
     }
   : farol;
 // Build de loja: sem as ferramentas de desenvolvimento e só com as permissões que o app usa.
@@ -52,11 +105,9 @@ function hostWebPublico(bruto: string | undefined): string | null {
 }
 const webHost = hostWebPublico(process.env.EXPO_PUBLIC_WEB_URL);
 
-// Creme da marca (`farol.cream` em packages/tokens). Este arquivo roda no carregador de config
-// do Expo/EAS, que não importa TypeScript do workspace; por isso o valor é repetido aqui.
-// biome-ignore lint/plugin: cor de marca duplicada de packages/tokens por limitação do carregador de config.
-const CREME = "#FDF3F1";
-const FUNDO = org?.fundo ?? CREME;
+// Fundo do ícone e da splash: a cor clara da organização ou o creme do Farol.
+const FUNDO: string =
+  marca.cores?.corClara ?? lerJson("tokens.json").palette.farol.cream;
 
 const config: ExpoConfig = {
   name: selected.name,
@@ -69,7 +120,12 @@ const config: ExpoConfig = {
   // no cliente e /evento/[id] é dinâmico; pré-renderizar (static) não traria dados.
   // O HTML (título, idioma, descrição, ícones e tags de compartilhamento) vem de public/index.html
   // (public-<org>/index.html no build de outra organização).
-  web: { output: "single", favicon: "./assets/images/favicon.png" },
+  // O app da organização é `static`: uma página por rota mais as API routes (login, sessão), servidas
+  // por apps/app/server; o HTML dele vem de src/app-<org>/+html.tsx.
+  web: {
+    output: appDaOrg ? "static" : "single",
+    favicon: "./assets/images/favicon.png",
+  },
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: selected.id,
@@ -116,7 +172,11 @@ const config: ExpoConfig = {
       : {}),
   },
   plugins: [
-    "expo-router",
+    // Cada rota vira um arquivo no build web: as do app da organização ficam em pasta própria
+    // (src/app-<org>), senão entrariam no build do Farol, que usa a raiz padrão (src/app).
+    appDaOrg
+      ? ["expo-router", { root: `src/app-${slugOrg}`, apiRoutes: true }]
+      : "expo-router",
     "expo-localization",
     // Cliente de desenvolvimento só nas variantes de desenvolvimento: no build de loja ele deixaria
     // no Info.plist as frases de rede local e movimento, sem uso no app.
@@ -126,7 +186,7 @@ const config: ExpoConfig = {
       // Só "enquanto em uso": as chaves "sempre" (com texto genérico) ficam de fora.
       "expo-location",
       {
-        locationWhenInUsePermission: `${org?.sujeito ?? "O Farol"} usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada.`,
+        locationWhenInUsePermission: `${marca.sujeito} usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada.`,
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         // Sem localização em segundo plano, não há uso de atividade de movimento.
@@ -143,6 +203,10 @@ const config: ExpoConfig = {
       },
     ],
   ],
-  experiments: { typedRoutes: true, reactCompiler: true },
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+    ...(appDaOrg && dominio.base ? { baseUrl: dominio.base } : {}),
+  },
 };
 export default config;

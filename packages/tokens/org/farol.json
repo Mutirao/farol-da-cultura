@@ -1,0 +1,44 @@
+{
+  "id": "farol",
+  "marca": {
+    "nome": "Farol da Cultura",
+    "sujeito": "O Farol",
+    "cores": null
+  },
+  "abas": [
+    {
+      "rota": "index",
+      "rotulo": "Início"
+    },
+    {
+      "rota": "agenda",
+      "rotulo": "Agenda"
+    },
+    {
+      "rota": "mapa",
+      "rotulo": "Mapa"
+    },
+    {
+      "rota": "favoritos",
+      "rotulo": "Favoritos"
+    },
+    {
+      "rota": "conta",
+      "rotulo": "Perfil"
+    }
+  ],
+  "pecas": ["agenda", "mapas"],
+  "dominio": {
+    "host": "farol.app.br",
+    "base": ""
+  },
+  "oidc": null,
+  "fuso": "America/Sao_Paulo",
+  "fontes": {
+    "agenda": null,
+    "decidim": null,
+    "listmonk": null,
+    "mucua": null
+  },
+  "recorteMapas": null
+}

@@ -1,7 +1,121 @@
+import { readdirSync } from "node:fs";
 import { wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 import { colors } from "../dist/native.ts";
-import { type Cores, marcaDaOrg, marcas } from "../src/org.ts";
+import redeJson from "../org/rede.json";
+import {
+  type Cores,
+  contratoDaOrg,
+  contratos,
+  lerContrato,
+  marcaDaOrg,
+  marcas,
+} from "../src/org.ts";
+
+describe("contrato por organização", () => {
+  it("cada org/<id>.json está cadastrado com o próprio id", () => {
+    const arquivos = readdirSync(new URL("../org/", import.meta.url));
+    expect(arquivos.sort()).toEqual(
+      Object.values(contratos).map((c) => `${c.id}.json`),
+    );
+    expect(Object.keys(contratos)).toEqual(
+      Object.values(contratos).map((c) => c.id),
+    );
+  });
+
+  it("as abas, o domínio e o cliente OIDC são os do contrato", () => {
+    const rotas = (org: string | null) =>
+      contratoDaOrg(org).abas.map((a) => a.rota);
+    expect(rotas(null)).toEqual([
+      "index",
+      "agenda",
+      "mapa",
+      "favoritos",
+      "conta",
+    ]);
+    expect(contratoDaOrg(null).oidc).toBeNull();
+    expect(rotas("rede")).toEqual([
+      "agora",
+      "territorio",
+      "conversar",
+      "participar",
+      "minha-rede",
+    ]);
+    expect(contratoDaOrg(null).recorteMapas).toBeNull();
+    expect(contratoDaOrg("rede").recorteMapas).toEqual({
+      subsite: 2,
+      tipos: [2],
+    });
+    expect(contratoDaOrg("rede").dominio).toEqual({
+      host: "rede.soberania.digital",
+      base: "/app",
+    });
+    expect(contratoDaOrg("rede").oidc?.clientId).toBe("app-rede");
+  });
+
+  it.each([
+    "marca",
+    "abas",
+    "pecas",
+    "dominio",
+    "oidc",
+    "fuso",
+    "fontes",
+    "recorteMapas",
+  ])("contrato sem `%s` é recusado", (campo) => {
+    const { [campo]: _, ...sem } = redeJson as Record<string, unknown>;
+    expect(() => lerContrato(sem)).toThrow(campo);
+  });
+
+  it("recorte do Mapas pela metade é recusado: nunca vira todos os agentes", () => {
+    for (const recorteMapas of [{}, { subsite: 2 }, { tipos: [2] }])
+      expect(() => lerContrato({ ...redeJson, recorteMapas })).toThrow(
+        "recorteMapas",
+      );
+    const semTipo = { subsite: 2, tipos: [] };
+    expect(() => lerContrato({ ...redeJson, recorteMapas: semTipo })).toThrow(
+      "recorteMapas",
+    );
+  });
+
+  it("fuso desconhecido, fonte ausente e fonte que não é endereço são recusados", () => {
+    expect(() => lerContrato({ ...redeJson, fuso: "Brasil/Lugar" })).toThrow(
+      "fuso",
+    );
+    const { mucua: _, ...sem } = redeJson.fontes;
+    expect(() => lerContrato({ ...redeJson, fontes: sem })).toThrow("mucua");
+    const fontes = { ...redeJson.fontes, listmonk: "lista" };
+    expect(() => lerContrato({ ...redeJson, fontes })).toThrow("listmonk");
+  });
+
+  it("o Listmonk compartilhado fica desligado na Rede; a lista da organização é um UUID opcional", () => {
+    // A instância serve várias organizações e o arquivo público não separa por lista.
+    expect(contratoDaOrg("rede").fontes.listmonk).toBeNull();
+    expect(contratoDaOrg("rede").fontes.listmonkLista).toBeUndefined();
+    const fontes = {
+      ...redeJson.fontes,
+      listmonk: "https://lista.exemplo.org",
+      listmonkLista: "8f4c3b1e-6f0a-4d2b-9a57-2c1d3e4f5a6b",
+    };
+    expect(lerContrato({ ...redeJson, fontes }).fontes.listmonkLista).toBe(
+      fontes.listmonkLista,
+    );
+    for (const listmonkLista of ["boletim-da-rede", "", 7, null])
+      expect(() =>
+        lerContrato({ ...redeJson, fontes: { ...fontes, listmonkLista } }),
+      ).toThrow("listmonkLista");
+  });
+
+  it("aba desconhecida e lista de abas vazia são recusadas", () => {
+    const aba = { rota: "fantasma", rotulo: "Fantasma" };
+    expect(() => lerContrato({ ...redeJson, abas: [aba] })).toThrow("abas");
+    expect(() => lerContrato({ ...redeJson, abas: [] })).toThrow("abas");
+  });
+
+  it("organização sem contrato é erro", () => {
+    expect(() => contratoDaOrg("fantasma")).toThrow(/sem marca/);
+  });
+});
 
 describe("marca por organização", () => {
   it("farol são os próprios tokens gerados", () => {
@@ -14,7 +128,6 @@ describe("marca por organização", () => {
     expect(() => marcaDaOrg("fantasma")).toThrow(/sem marca/);
   });
 
-  // `cor`, `cor_clara` e `destaque` de org/rede.json, no protótipo do app do kit.
   it("rede usa as cores da configuração do kit", () => {
     const { light } = marcaDaOrg("rede").cores;
     expect([light.hero, light.splashBackground, light.sun]).toEqual([

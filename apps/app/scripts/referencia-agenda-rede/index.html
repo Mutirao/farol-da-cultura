@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>Rede pela Soberania Digital — agenda cultural</title>
+    <meta name="description" content="Eventos e espaços culturais da Rede pela Soberania Digital, publicados em instâncias do Mapas Culturais." />
+    <!-- Mesmas cores de packages/tokens (src/org.ts, marca `rede`); HTML estático não importa tokens. -->
+    <meta name="theme-color" content="#1F6F4A" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rede" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Rede pela Soberania Digital" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Rede pela Soberania Digital — agenda cultural" />
+    <meta property="og:description" content="Eventos e espaços culturais da Rede pela Soberania Digital, publicados em instâncias do Mapas Culturais." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        background-color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background-color: #0a0a0a;
+        }
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* As abas nativas viram uma pílula fixa no topo (CSS da biblioteca): em telas estreitas as
+         cinco abas não cabem com o espaçamento padrão e "Perfil" (termos, privacidade) sumiria. */
+      @media (max-width: 480px) {
+        /* biome-ignore lint/complexity/noImportantStyles: o CSS da biblioteca carrega depois deste e vence por ordem */
+        [class*="navigationMenuRoot"] { max-width: 98vw !important; }
+        /* biome-ignore lint/complexity/noImportantStyles: o CSS da biblioteca carrega depois deste e vence por ordem */
+        [class*="navigationMenuTrigger"] { padding: 0 11px !important; }
+        /* biome-ignore lint/complexity/noImportantStyles: o CSS da biblioteca carrega depois deste e vence por ordem */
+        [class*="tabText"] { font-size: 14px !important; }
+      }
+    </style>
+  <link rel="preload" href="/_expo/static/css/native-tabs.module-HASH.css" as="style">
+<link rel="stylesheet" href="/_expo/static/css/native-tabs.module-HASH.css"></head>
+
+  <body>
+    <noscript>Ative o JavaScript para usar o app da Rede pela Soberania Digital.</noscript>
+    <div id="root"></div>
+  <script src="/_expo/static/js/web/__expo-metro-runtime-HASH.js" defer></script><script src="/_expo/static/js/web/__common-HASH.js" defer></script><script src="/_expo/static/js/web/entry-HASH.js" defer></script>
+</body>
+</html>
