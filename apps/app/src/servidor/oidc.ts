@@ -18,6 +18,8 @@ type Descoberta = z.infer<typeof Descoberta>;
 
 /** O que o app guarda de um id_token conferido. */
 export type Identidade = {
+  /** O `iss` do id_token, já conferido com o emissor configurado. */
+  emissor: string;
   sub: string;
   /** Segundos desde 1970, o `exp` do id_token. */
   exp: number;
@@ -158,9 +160,10 @@ export async function verificarIdToken(
     throw new Error("azp não confere");
   if (opcoes.nonce !== undefined && payload.nonce !== opcoes.nonce)
     throw new Error("nonce não confere");
-  if (!payload.sub || typeof payload.exp !== "number")
-    throw new Error("id_token sem sub ou exp");
+  if (!payload.iss || !payload.sub || typeof payload.exp !== "number")
+    throw new Error("id_token sem iss, sub ou exp");
   return {
+    emissor: payload.iss,
     sub: payload.sub,
     exp: payload.exp,
     nome: texto(payload.name),

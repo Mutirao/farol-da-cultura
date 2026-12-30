@@ -77,6 +77,12 @@ const ContratoOrgSchema = z.strictObject({
     decidim: z.url().nullable(),
     /** Listmonk: o arquivo público de boletins (`/api/public/archive`). */
     listmonk: z.url().nullable(),
+    /**
+     * UUID da lista pública que é desta organização no Listmonk. Obrigatório na prática quando a
+     * instância serve outras organizações: sem ele o arquivo público traz os boletins de todas.
+     * Com ele, só o arquivo daquela lista é lido (`/archive/list/<uuid>.xml`, Listmonk 7).
+     */
+    listmonkLista: z.uuid().optional(),
     /** Mucua da Baobáxia: quem está no ar (`/api/v3/canais/no-ar`). */
     mucua: z.url().nullable(),
   }),

@@ -124,6 +124,15 @@ APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://lo
 - Login pela Conta da Rede (Dex, PKCE) e sessão em cookie cifrado: `src/servidor/`. A organização
   das rotas de servidor vem de `src/servidor/rede.ts`, não do ambiente: o Expo não embute
   `EXPO_PUBLIC_*` nas API routes.
+- "Sair" encerra a sessão no servidor (`src/servidor/revogadas.ts`): o id dela fica recusado até o
+  `exp` do cookie, e a cópia do cookie deixa de valer em `/app/api/sessao` e `/app/api/xmpp-token`.
+  O registro fica na memória do processo; com `APP_SESSAO_REVOGADAS=<arquivo>` ele é gravado em
+  disco e sobrevive ao reinício. **Limite: uma instância.** Réplicas não dividem o registro; antes
+  de escalar, ele precisa de um armazenamento comum. A sessão guarda o emissor (`iss`) que a abriu:
+  trocar `APP_OIDC_ISSUER` encerra as sessões do emissor antigo.
+- `/app/api/xmpp-token` aceita o cookie da sessão ou um id_token no `Authorization` (Bearer). Com o
+  cabeçalho presente, vale só ele: vazio, malformado ou de outro esquema (`Basic` de um proxy,
+  por exemplo) responde 401. Um proxy na frente do app não pode acrescentar `Authorization`.
 - O HTML das páginas vem de `src/app-rede/+html.tsx`; `public-rede/index.html` só vale para a agenda.
 - PWA: `/manifest.webmanifest`, `/pwa/*.png`, `/sw.js` (raiz do domínio, mesmos caminhos do PWA
   publicado) e página estática `/app/offline` (`src/app-rede/offline.tsx`). Os estáticos vêm de
@@ -134,6 +143,13 @@ APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://lo
   cache por fonte, e a que falha sai em `indisponiveis`. Fonte `null` não é consultada.
   `APP_FAROL_*`, `APP_DECIDIM_URL`, `APP_LISTMONK_URL` e `APP_MUCUA_URL` trocam os endereços no
   servidor.
+- Boletins (Listmonk): desligados na Rede (`fontes.listmonk: null`), porque a instância
+  `lista.mutirao.org.br` serve outras organizações e o arquivo público dela não separa por lista.
+  Para religar: `fontes.listmonk` com o endereço e `fontes.listmonkLista` com o UUID da lista
+  pública da organização; aí só o arquivo daquela lista é lido (`/archive/list/<uuid>.xml`, que
+  existe a partir do Listmonk 7; antes disso responde 404 e a fonte aparece como indisponível).
+  Sem `listmonkLista`, só aponte `fontes.listmonk` ou `APP_LISTMONK_URL` para uma instância que
+  seja só da organização.
 - Ponta a ponta: `bash apps/app/scripts/e2e-rede.sh <spec>` exporta, sobe o servidor na porta 4321,
   roda os specs do repositório `planejamento` e derruba o servidor no fim.
 

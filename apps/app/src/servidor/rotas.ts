@@ -14,6 +14,7 @@ import {
   abrirSessao,
   apagarCookie,
   destinoSeguro,
+  encerrarSessao,
   guardarLogin,
   lerLogin,
   sessaoDoPedido,
@@ -212,12 +213,21 @@ export function rotasDaOrg(org: string) {
       return redirecionar(pendente.destino, 302, [...usado, sessao]);
     },
 
-    /** POST /logout: sai do app (sessão local). POST, para um link de outro site não deslogar ninguém. */
+    /**
+     * POST /logout: sai do app. A sessão é encerrada no servidor (o id dela fica recusado até o
+     * `exp`, ver revogadas.ts) e o cookie é apagado. POST, para um link de outro site não deslogar
+     * ninguém. Sem conseguir registrar o encerramento, 500 e o cookie fica: a pessoa não saiu.
+     */
     async logout(request: Request): Promise<Response> {
       if (config.origemRecusada(request)) return origemNaoPermitida();
-      return redirecionar(config.caminho("/"), 303, [
-        apagarCookie(config, request, "sessao"),
-      ]);
+      let apagado: string;
+      try {
+        apagado = await encerrarSessao(config, request);
+      } catch (e) {
+        console.error("[app/logout]", e instanceof Error ? e.message : "erro");
+        return json(500, { erro: "não foi possível encerrar a sessão" });
+      }
+      return redirecionar(config.caminho("/"), 303, [apagado]);
     },
 
     /**
@@ -303,20 +313,25 @@ export function rotasDaOrg(org: string) {
     },
 
     /**
-     * GET/POST /api/xmpp-token: credenciais do ejabberd para o Converse.js. Sem cookie, vale um
-     * id_token no Authorization: Bearer (clientes sem a sessão do app); os dois são conferidos de
-     * novo aqui (assinatura no JWKS do Dex, iss, aud/azp, exp, sub). O navegador recebe só um JWT
-     * HS256 de 10 minutos com o JID derivado do sub; a chave XMPP_JWT_KEY não sai do servidor.
+     * GET/POST /api/xmpp-token: credenciais do ejabberd para o Converse.js. Vale a sessão do cookie
+     * ou, para clientes sem ela, um id_token do Dex no cabeçalho Authorization (esquema Bearer),
+     * conferido de novo aqui (assinatura no JWKS, iss, aud/azp, exp, sub). Authorization presente
+     * decide sozinho: vazio, malformado ou de outro esquema é 401, e o cookie nem é lido. O
+     * navegador recebe só um JWT HS256 de 10 minutos com o JID derivado do emissor e do sub de quem
+     * provou a identidade; a chave XMPP_JWT_KEY não sai do servidor.
      */
     async xmppToken(request: Request): Promise<Response> {
       if (config.origemRecusada(request)) return origemNaoPermitida();
       const auth = request.headers.get("authorization");
-      const bearer = auth?.match(/^Bearer\s+(\S+)$/i)?.[1];
+      let emissor: string;
       let sub: string;
       let nickname: string;
-      if (bearer) {
+      if (auth !== null) {
         try {
-          const identidade = await verificarIdToken(config.cliente(), bearer);
+          const idToken = /^Bearer +(\S+)$/i.exec(auth)?.[1];
+          if (!idToken) throw new Error("Authorization malformado");
+          const identidade = await verificarIdToken(config.cliente(), idToken);
+          emissor = identidade.emissor;
           sub = identidade.sub;
           nickname = identidade.usuario ?? identidade.nome ?? "";
         } catch {
@@ -325,16 +340,14 @@ export function rotasDaOrg(org: string) {
       } else {
         const sessao = await sessaoDoPedido(config, request);
         if (!sessao) return json(401, { erro: "sem sessão" });
+        emissor = sessao.emissor;
         sub = sessao.sub;
         nickname = sessao.usuario ?? sessao.nome;
       }
       if (!xmppConfigurado())
         return json(503, { erro: "XMPP não configurado no servidor" });
       try {
-        const { jid, token, exp } = await tokenXmpp(
-          config.cliente().issuer,
-          sub,
-        );
+        const { jid, token, exp } = await tokenXmpp(emissor, sub);
         return json(200, { jid, password: token, exp, nickname });
       } catch (e) {
         console.error(

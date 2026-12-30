@@ -73,7 +73,8 @@ export function configDaOrg(org: string) {
 
     /**
      * Endereço de cada fonte da aba Agora: o do contrato, ou o da variável. null é fonte que a
-     * organização não usa: não é consultada nem aparece como indisponível.
+     * organização não usa: não é consultada nem aparece como indisponível. `listaDoListmonk` é o
+     * filtro do contrato: com ele, só os boletins daquela lista são lidos.
      */
     fontesDoAgora() {
       const { fontes } = contrato;
@@ -85,6 +86,7 @@ export function configDaOrg(org: string) {
         agenda: url(process.env.APP_FAROL_URL, fontes.agenda),
         decidim: url(process.env.APP_DECIDIM_URL, fontes.decidim),
         listmonk: url(process.env.APP_LISTMONK_URL, fontes.listmonk),
+        listaDoListmonk: fontes.listmonkLista,
         mucua: url(process.env.APP_MUCUA_URL, fontes.mucua),
       };
     },

@@ -12,6 +12,9 @@
 # de teste de ~/.config/decide-test-accounts. Variáveis EXPO_PUBLIC_* e APP_* de quem chama seguem
 # para o export e para o servidor; o .env.local não entra.
 #
+# Antes dos specs roda scripts/sonda-sair.mjs: no servidor exportado, "Sair" tem de encerrar a
+# sessão em todas as rotas (a cópia do cookie deixa de valer) e gravar o encerramento no arquivo.
+#
 # Segredos só em memória, nunca em arquivo nem na saída: APP_SESSION_KEY é gerada a cada execução;
 # XMPP_JWT_KEY é lida do cluster (só leitura) quando o export tem a rota que a usa.
 #
@@ -104,7 +107,10 @@ if [[ -z "$chave_xmpp" && -f "$tmp/dist/server/_expo/functions/api/xmpp-token+ap
     exit 2
   fi
 fi
-APP_SESSION_KEY=$(openssl rand -base64 32) XMPP_JWT_KEY=$chave_xmpp \
+chave_sessao=$(openssl rand -base64 32)
+revogadas="$tmp/sessoes-revogadas"
+APP_SESSION_KEY=$chave_sessao XMPP_JWT_KEY=$chave_xmpp \
+  APP_SESSAO_REVOGADAS=$revogadas \
   APP_OIDC_ISSUER=${APP_OIDC_ISSUER:-https://auth.caicara.dev} \
   APP_OIDC_CLIENT_ID=${APP_OIDC_CLIENT_ID:-app-rede} \
   OIDC_CONNECTOR_ID=${OIDC_CONNECTOR_ID-decidim} \
@@ -123,6 +129,16 @@ if ! curl -fsS -o /dev/null "http://localhost:$porta/app/"; then
   exit 2
 fi
 echo "e2e-rede: servidor em http://localhost:$porta/app/"
+
+# "Sair" no servidor exportado, antes dos specs: a cópia de um cookie de sessão para de valer em
+# todas as rotas, e o encerramento fica gravado em APP_SESSAO_REVOGADAS.
+if ! APP_SESSION_KEY=$chave_sessao APP_SESSAO_REVOGADAS=$revogadas \
+  APP_OIDC_ISSUER=${APP_OIDC_ISSUER:-https://auth.caicara.dev} \
+  node scripts/sonda-sair.mjs "http://localhost:$porta/app"; then
+  echo "e2e-rede: a sonda do Sair FALHOU" >&2
+  exit 1
+fi
+unset chave_sessao
 
 falhas=0
 for spec in "$@"; do

@@ -411,19 +411,19 @@ describe("fontes isoladas, prazo e cache", () => {
     expect(contar("https://supabase.exemplo.org")).toBe(2);
   });
 
-  test("sem variáveis valem as fontes do contrato, e a mucua desligada nem é consultada", async () => {
+  test("sem variáveis valem as fontes do contrato; o Listmonk e a mucua, desligados, nem são consultados", async () => {
     for (const v of ["APP_DECIDIM_URL", "APP_LISTMONK_URL", "APP_MUCUA_URL"])
       vi.stubEnv(v, "");
     const { rotas, chamadas } = comFontes();
     const agora = await ler(rotas);
     const hosts = new Set(chamadas.map((c) => new URL(c.url).host));
+    // O Listmonk da rede é compartilhado com outras organizações: fica fora até filtrar por lista.
     expect([...hosts].sort()).toEqual([
       "decide.caicara.dev",
-      "lista.mutirao.org.br",
       "supabase.exemplo.org",
     ]);
-    // O fetch falso recusa os endereços reais: as duas ficam indisponíveis, a mucua não é citada.
-    expect(agora.indisponiveis).toEqual(["decidim", "listmonk"]);
+    // O fetch falso recusa o endereço real do Decidim; as fontes desligadas não são citadas.
+    expect(agora.indisponiveis).toEqual(["decidim"]);
   });
 
   test("nada da pessoa vai às fontes nem volta; outro site é recusado", async () => {
@@ -443,6 +443,89 @@ describe("fontes isoladas, prazo e cache", () => {
     expect(outro.status).toBe(403);
     expect(chamadas).toHaveLength(5);
   });
+});
+
+describe("boletins só da lista da organização (listmonkLista no contrato)", () => {
+  const LISTA = "8f4c3b1e-6f0a-4d2b-9a57-2c1d3e4f5a6b";
+  const item = (campos: string) => `<item>${campos}</item>`;
+  // O RSS do arquivo de uma lista, como o Listmonk 7 escreve (gorilla/feeds, encoding/xml do Go).
+  const FEED = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Listas</title>
+    <link>${LISTMONK}</link>
+    <description>Arquivo</description>
+    ${item(`
+      <title>Boletim &amp; &#34;aspas&#34; &lt;da Rede&gt; &#xE9;</title>
+      <link>${LISTMONK}/archive/boletim-de-dezembro</link>
+      <description></description>
+      <pubDate>Mon, 28 Dec 2026 09:00:00 -0300</pubDate>`)}
+    ${item(`<title>Sem data</title><link>${LISTMONK}/archive/sem-data</link>`)}
+    ${item(`<title>Sem link</title><pubDate>Tue, 29 Dec 2026 09:00:00 -0300</pubDate>`)}
+    ${item(`<title>Link que não é http</title><link>javascript:alert(1)</link><pubDate>Tue, 29 Dec 2026 09:00:00 -0300</pubDate>`)}
+  </channel>
+</rss>`;
+  const feed = (corpo = FEED, status = 200) =>
+    new Response(corpo, {
+      status,
+      headers: { "content-type": "application/rss+xml" },
+    });
+
+  /** As rotas de uma organização cujo contrato liga o Listmonk e diz qual lista é a dela. */
+  async function rotasComLista() {
+    vi.resetModules();
+    vi.doMock("@farol/tokens/org", async (original) => {
+      const real = await original<typeof import("@farol/tokens/org")>();
+      return {
+        ...real,
+        contratoDaOrg: (org: string | null) => {
+          const contrato = real.contratoDaOrg(org);
+          const fontes = { ...contrato.fontes, listmonkLista: LISTA };
+          return { ...contrato, fontes };
+        },
+      };
+    });
+    const { rotasDaOrg: comLista } = await import("../src/servidor/rotas");
+    return comLista("rede");
+  }
+  afterEach(() => {
+    vi.doUnmock("@farol/tokens/org");
+    vi.resetModules();
+  });
+
+  test("lê só o arquivo daquela lista, nunca o arquivo geral da instância", async () => {
+    const { chamadas } = comFontes({ listmonk: () => feed() });
+    const agora = await ler(await rotasComLista());
+    expect(agora.indisponiveis).toEqual([]);
+    expect(agora.itens).toEqual([
+      {
+        id: "boletim/boletim-de-dezembro",
+        tipo: "boletim",
+        titulo: 'Boletim & "aspas" <da Rede> é',
+        inicio: "2026-12-28T12:00:00.000Z",
+        url: `${LISTMONK}/archive/boletim-de-dezembro`,
+      },
+    ]);
+    expect(
+      chamadas.map((c) => c.url).filter((u) => u.startsWith(LISTMONK)),
+    ).toEqual([`${LISTMONK}/archive/list/${LISTA}.xml?page=1&per_page=50`]);
+  });
+
+  test.each([
+    // O Listmonk 6.2 não tem o arquivo por lista: a rota não existe.
+    ["404", () => feed("Not Found", 404)],
+    ["uma página que não é o RSS", () => feed("<html>arquivo</html>")],
+  ] satisfies [string, Resposta][])(
+    "lista com %s: boletins indisponíveis, sem cair no arquivo geral",
+    async (_, resposta) => {
+      const { chamadas } = comFontes({ listmonk: resposta });
+      const agora = await ler(await rotasComLista());
+      expect(agora.indisponiveis).toEqual(["listmonk"]);
+      expect(agora.itens).toEqual([]);
+      expect(chamadas.filter((c) => c.url.includes("/api/public/"))).toEqual(
+        [],
+      );
+    },
+  );
 });
 
 describe("fuso da instância", () => {

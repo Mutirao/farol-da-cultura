@@ -1,5 +1,6 @@
 import { spacing } from "@farol/tokens/native";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { ScrollView } from "react-native";
 import { Botao, Cartao, Texto } from "../../agenda/componentes";
 import { Paragrafo, Tela } from "../../agenda/ui";
@@ -20,6 +21,8 @@ const T = {
     "Os botões abrem o Mapas já com a sua conta da rede, sem senha nova.",
   conta: "Avisos, termos e privacidade",
   sair: "Sair",
+  naoSaiu:
+    "Não foi possível sair agora: você continua com a conta aberta neste aparelho. Confira a conexão e tente de novo.",
 };
 
 // O agente do Mapas não é achado por aqui: a API pública do Mapas não liga a conta da rede (sub do
@@ -41,6 +44,12 @@ const ACOES = [
 export default function MinhaRede() {
   const sessao = useSessao();
   const router = useRouter();
+  // Sair que o servidor não confirmou: a tela diz, em vez de recarregar como se tivesse saído.
+  const [naoSaiu, setNaoSaiu] = useState(false);
+  const aoSair = () => {
+    setNaoSaiu(false);
+    sair().catch(() => setNaoSaiu(true));
+  };
   const titulo =
     CONTRATO.abas.find((a) => a.rota === "minha-rede")?.rotulo ?? "";
   // `dataSet` vira `data-nome` na web; os tipos do React Native não o conhecem.
@@ -105,11 +114,18 @@ export default function MinhaRede() {
           aoPressionar={() => router.push("/conta")}
         />
         {sessao.estado === "dentro" ? (
-          <Botao
-            variante="secundario"
-            rotulo={T.sair}
-            aoPressionar={() => void sair()}
-          />
+          <>
+            <Botao
+              variante="secundario"
+              rotulo={T.sair}
+              aoPressionar={aoSair}
+            />
+            {naoSaiu ? (
+              <Texto tom="erro" accessibilityRole="alert">
+                {T.naoSaiu}
+              </Texto>
+            ) : null}
+          </>
         ) : null}
       </ScrollView>
     </Tela>

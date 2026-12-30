@@ -1,6 +1,15 @@
 // Login e sessão do app da organização, pelas mesmas funções que as API routes chamam. O Dex é de
 // mentira (discovery, JWKS e /token respondidos aqui); a criptografia é a de verdade.
 import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmdirSync,
+  unlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
   base64url,
   EncryptJWT,
   exportJWK,
@@ -48,15 +57,27 @@ beforeEach(() => {
     "OIDC_CONNECTOR_ID",
     "APP_PUBLIC_URL",
     "APP_MAPAS_URL",
+    "APP_SESSAO_REVOGADAS",
   ])
     vi.stubEnv(nome, undefined);
-  vi.resetModules();
+  reiniciarOProcesso();
 });
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+/**
+ * O que um reinício do servidor faz: a memória do processo some e o código é carregado de novo. O
+ * registro das sessões encerradas mora no processo (globalThis), não no módulo.
+ */
+function reiniciarOProcesso() {
+  delete (globalThis as Record<symbol, unknown>)[
+    Symbol.for("farol.app.sessoes-revogadas")
+  ];
+  vi.resetModules();
+}
 
 const agora = () => Math.floor(Date.now() / 1000);
 const b64 = (objeto: object) =>
@@ -473,10 +494,17 @@ describe("sessão", () => {
       });
   });
 
-  it("cookie adulterado, de outra chave, de outra organização ou de login não é sessão", async () => {
+  it("cookie adulterado, de outra chave, de outra organização, de login ou sem id não é sessão", async () => {
     const { rotas, sessao, cookieLogin } = await logado();
-    const selar = (emissor: string, chave: Uint8Array, uso = "sessao") =>
-      new EncryptJWT({ sub: "x", nome: "Intrusa", usuario: null })
+    const pessoa = { sub: "x", nome: "Intrusa", usuario: null };
+    const completa = { sid: "s".repeat(43), emissor: ISSUER, ...pessoa };
+    const selar = (
+      emissor: string,
+      chave: Uint8Array,
+      uso = "sessao",
+      dados: Record<string, unknown> = completa,
+    ) =>
+      new EncryptJWT(dados)
         .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
         .setIssuer(emissor)
         .setAudience(uso)
@@ -491,6 +519,10 @@ describe("sessão", () => {
       `rede_sessao=${par(cookieLogin).replace("rede_login=", "")}`,
       "rede_sessao=",
       `rede_sessao=${b64({ alg: "none" })}.${b64({ sub: "x", nome: "Intrusa" })}.`,
+      // Sem o id (não daria para encerrá-la) ou sem o emissor (não se sabe de quem é o sub).
+      `rede_sessao=${await selar("rede", daCasa, "sessao", pessoa)}`,
+      `rede_sessao=${await selar("rede", daCasa, "sessao", { ...completa, sid: undefined })}`,
+      `rede_sessao=${await selar("rede", daCasa, "sessao", { ...completa, emissor: undefined })}`,
     ];
     for (const cookie of falsos)
       expect((await pessoaDe(rotas, cookie)).corpo.pessoa).toBeNull();
@@ -511,18 +543,147 @@ describe("sessão", () => {
     }
   });
 
-  it("sair apaga o cookie e volta ao início", async () => {
-    const { rotas } = await logado();
-    const saida = await rotas.logout(
+  const sair = (
+    rotas: Awaited<ReturnType<typeof navegador>>["rotas"],
+    cookie: string,
+  ) =>
+    rotas.logout(
       new Request(`${ORIGEM}/logout`, {
         method: "POST",
-        headers: { "sec-fetch-site": "same-origin", origin: ORIGEM },
+        headers: { cookie, "sec-fetch-site": "same-origin", origin: ORIGEM },
       }),
     );
+
+  it("sair apaga o cookie e volta ao início", async () => {
+    const { rotas, sessao } = await logado();
+    const saida = await sair(rotas, sessao);
     expect(saida.status).toBe(303);
     expect(saida.headers.get("location")).toBe("/app/");
     expect(saida.headers.getSetCookie()).toEqual([
       "rede_sessao=; Path=/app; Max-Age=0; HttpOnly; SameSite=Lax",
     ]);
+  });
+
+  it("sair encerra a sessão no servidor: a cópia do cookie não vale mais", async () => {
+    const { rotas, sessao } = await logado();
+    const outroLogin = (await logado()).sessao;
+    expect((await pessoaDe(rotas, sessao)).corpo.pessoa).not.toBeNull();
+
+    expect((await sair(rotas, sessao)).status).toBe(303);
+    expect((await pessoaDe(rotas, sessao)).corpo.pessoa).toBeNull();
+    // Encerra aquela sessão, não a pessoa: o outro login dela segue de pé.
+    expect((await pessoaDe(rotas, outroLogin)).corpo.pessoa).not.toBeNull();
+    // Sair de novo com o cookie já encerrado, ou sem cookie, só apaga o cookie.
+    for (const cookie of [sessao, ""])
+      expect((await sair(rotas, cookie)).status).toBe(303);
+  });
+
+  it("o encerramento vale em todas as rotas do processo, não só no módulo que o registrou", async () => {
+    // Cada API route do export é um pacote à parte: a rota que encerra e a que confere podem não
+    // dividir a mesma instância dos módulos. Aqui são duas cargas do código no mesmo processo.
+    const { rotas: pacoteDoLogout, sessao } = await logado();
+    vi.resetModules();
+    const { rotasDaOrg } = await import("../src/servidor/rotas");
+    const pacoteDaSessao = rotasDaOrg("rede");
+    expect(
+      (await pessoaDe(pacoteDaSessao, sessao)).corpo.pessoa,
+    ).not.toBeNull();
+    await sair(pacoteDoLogout, sessao);
+    expect((await pessoaDe(pacoteDaSessao, sessao)).corpo.pessoa).toBeNull();
+  });
+
+  describe("depois de reiniciar o servidor", () => {
+    let pasta: string;
+    let arquivo: string;
+    beforeEach(() => {
+      pasta = mkdtempSync(join(tmpdir(), "revogadas-"));
+      arquivo = join(pasta, "revogadas.jsonl");
+    });
+    afterEach(() => {
+      for (const nome of [arquivo, `${arquivo}.novo`])
+        if (existsSync(nome)) unlinkSync(nome);
+      rmdirSync(pasta);
+    });
+    const rotasNovas = async () =>
+      (await import("../src/servidor/rotas")).rotasDaOrg("rede");
+
+    it("sem APP_SESSAO_REVOGADAS a sessão encerrada volta; com o arquivo, não", async () => {
+      const semArquivo = await logado();
+      await sair(semArquivo.rotas, semArquivo.sessao);
+      reiniciarOProcesso();
+      // O limite documentado: só em memória, o registro não passa do reinício.
+      expect(
+        (await pessoaDe(await rotasNovas(), semArquivo.sessao)).corpo.pessoa,
+      ).not.toBeNull();
+
+      vi.stubEnv("APP_SESSAO_REVOGADAS", arquivo);
+      reiniciarOProcesso();
+      const { rotas, sessao } = await logado();
+      const outroLogin = (await logado()).sessao;
+      expect((await sair(rotas, sessao)).status).toBe(303);
+      reiniciarOProcesso();
+      const depois = await rotasNovas();
+      expect((await pessoaDe(depois, sessao)).corpo.pessoa).toBeNull();
+      expect((await pessoaDe(depois, outroLogin)).corpo.pessoa).not.toBeNull();
+      // No arquivo vai o prazo e o id da sessão; nada da pessoa.
+      const gravado = readFileSync(arquivo, "utf8");
+      expect(gravado).toMatch(/^\d+ [\w-]{43}\n$/);
+      expect(gravado).not.toMatch(/Teste rede|teste_rede|CgEyEgdkZWNpZGlt/);
+    });
+
+    it("o registro dura até o exp da sessão: linha vencida sai do arquivo na carga", async () => {
+      vi.stubEnv("APP_SESSAO_REVOGADAS", arquivo);
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        const curta = await logado();
+        await sair(curta.rotas, curta.sessao);
+        vi.setSystemTime(Date.now() + 1800_000);
+        const longa = await logado();
+        await sair(longa.rotas, longa.sessao);
+        expect(readFileSync(arquivo, "utf8").trim().split("\n")).toHaveLength(
+          2,
+        );
+
+        // Passa o exp da primeira (1 h), não o da segunda.
+        vi.setSystemTime(Date.now() + 1801_000);
+        reiniciarOProcesso();
+        const depois = await rotasNovas();
+        expect((await pessoaDe(depois, longa.sessao)).corpo.pessoa).toBeNull();
+        expect(readFileSync(arquivo, "utf8").trim().split("\n")).toHaveLength(
+          1,
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("sem conseguir gravar, sair responde 500 e a sessão continua: não finge que saiu", async () => {
+      vi.stubEnv(
+        "APP_SESSAO_REVOGADAS",
+        join(pasta, "nao-existe", "revogadas"),
+      );
+      const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { rotas, sessao } = await logado();
+      const saida = await sair(rotas, sessao);
+      expect(saida.status).toBe(500);
+      expect(saida.headers.getSetCookie()).toEqual([]);
+      expect(registro).toHaveBeenCalled();
+      expect((await pessoaDe(rotas, sessao)).corpo.pessoa).not.toBeNull();
+    });
+
+    it("arquivo que não dá para ler: ninguém é dado como logado", async () => {
+      // Uma pasta no lugar do arquivo: a leitura falha, e o servidor não sabe quem saiu.
+      vi.stubEnv("APP_SESSAO_REVOGADAS", pasta);
+      const { rotas, sessao } = await logado();
+      await expect(pessoaDe(rotas, sessao)).rejects.toThrow();
+    });
+  });
+
+  it("sessão aberta por outro emissor deixa de valer quando APP_OIDC_ISSUER muda", async () => {
+    const { rotas, sessao } = await logado();
+    vi.stubEnv("APP_OIDC_ISSUER", "https://id.soberania.digital");
+    expect((await pessoaDe(rotas, sessao)).corpo.pessoa).toBeNull();
+    vi.stubEnv("APP_OIDC_ISSUER", `${ISSUER}/`);
+    expect((await pessoaDe(rotas, sessao)).corpo.pessoa).not.toBeNull();
   });
 });

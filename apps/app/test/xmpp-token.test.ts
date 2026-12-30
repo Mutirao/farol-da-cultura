@@ -60,6 +60,7 @@ beforeEach(() => {
     "XMPP_DOMAIN",
     "XMPP_MUC_DOMAIN",
     "XMPP_WS_URL",
+    "APP_SESSAO_REVOGADAS",
   ])
     vi.stubEnv(nome, undefined);
   vi.stubEnv("XMPP_JWT_KEY", CHAVE_XMPP);
@@ -114,13 +115,18 @@ function dex() {
   return { buscar };
 }
 
+/** O que o callback do app põe na sessão: o id dela, o emissor do id_token e a pessoa. */
+const SESSAO = {
+  sid: "sessao-de-teste-".repeat(3),
+  emissor: ISSUER,
+  sub: SUB,
+  nome: NOME,
+  usuario: APELIDO,
+};
+
 /** Cookie de sessão de verdade (JWE A256GCM), como o callback do app abre. */
 async function cookieDeSessao(
-  dados: Record<string, unknown> = {
-    sub: SUB,
-    nome: NOME,
-    usuario: APELIDO,
-  },
+  dados: Record<string, unknown> = SESSAO,
   opcoes: {
     chave?: Uint8Array;
     issuer?: string;
@@ -162,10 +168,13 @@ describe("xmpp-token: quem não provou a identidade não recebe token", () => {
     const falsos = [
       "rede_sessao=",
       "rede_sessao=nao-e-jwe",
-      `${await cookieDeSessao({ sub: SUB, nome: NOME, usuario: APELIDO }, { chave: new Uint8Array(32).fill(9) })}`,
+      `${await cookieDeSessao(undefined, { chave: new Uint8Array(32).fill(9) })}`,
       await cookieDeSessao(undefined, { issuer: "outra-org" }),
       await cookieDeSessao(undefined, { uso: "login" }),
       await cookieDeSessao(undefined, { exp: agora() - 60 }),
+      // Sem o id da sessão ou sem o emissor não há de onde tirar o JID.
+      await cookieDeSessao({ sub: SUB, nome: NOME, usuario: APELIDO }),
+      await cookieDeSessao({ ...SESSAO, emissor: undefined }),
     ];
     for (const cookie of falsos) {
       const resposta = await rotas.xmppToken(pedido({ cookie }));
@@ -228,6 +237,48 @@ describe("xmpp-token: quem não provou a identidade não recebe token", () => {
     );
     expect(resposta.status).toBe(401);
     expect(await resposta.text()).not.toContain("password");
+  });
+
+  it.each([
+    ["vazio", ""],
+    ["só o esquema", "Bearer"],
+    ["esquema e espaço", "Bearer "],
+    ["dois tokens", "Bearer a b"],
+    ["esquema em minúsculas, sem token", "bearer"],
+    ["outro esquema", "Basic eDp5"],
+    ["token sem esquema", "nao-e-um-jwt"],
+  ])(
+    "Authorization malformado (%s) é 401 e não cai para a sessão do cookie",
+    async (_, authorization) => {
+      const { buscar } = dex();
+      const rotas = await rotasDaLoja();
+      const cookie = await cookieDeSessao();
+      // O cookie sozinho vale: o 401 abaixo é do Authorization, não de uma sessão ruim.
+      expect((await rotas.xmppToken(pedido({ cookie }))).status).toBe(200);
+      const resposta = await rotas.xmppToken(pedido({ cookie, authorization }));
+      expect(resposta.status).toBe(401);
+      expect(await resposta.text()).not.toContain("password");
+      expect(buscar).not.toHaveBeenCalled();
+    },
+  );
+
+  it("sessão encerrada por Sair não recebe token: 401", async () => {
+    const rotas = await rotasDaLoja();
+    const cookie = await cookieDeSessao({ ...SESSAO, sid: "s".repeat(43) });
+    expect((await rotas.xmppToken(pedido({ cookie }))).status).toBe(200);
+    const saida = await rotas.logout(
+      new Request(`${ORIGEM}/logout`, {
+        method: "POST",
+        headers: { cookie, "sec-fetch-site": "same-origin" },
+      }),
+    );
+    expect(saida.status).toBe(303);
+    const resposta = await rotas.xmppToken(pedido({ cookie }));
+    expect(resposta.status).toBe(401);
+    expect(await resposta.text()).not.toContain("password");
+    // As outras sessões seguem valendo.
+    const outra = await cookieDeSessao();
+    expect((await rotas.xmppToken(pedido({ cookie: outra }))).status).toBe(200);
   });
 
   it.each([
@@ -341,16 +392,22 @@ describe("xmpp-token: sessão válida recebe um JWT curto do ejabberd", () => {
     expect((await resposta.json()).nickname).toBe("Só Nome");
   });
 
-  it("o mesmo sub em outro issuer vira outro JID; XMPP_DOMAIN troca o domínio", async () => {
+  it("sessão de outro emissor é recusada; o mesmo sub lá vira outro JID; XMPP_DOMAIN troca o domínio", async () => {
     const rotas = await rotasDaLoja();
     const cookie = await cookieDeSessao();
-    vi.stubEnv("APP_OIDC_ISSUER", "https://outro-dex.example/");
-    const doOutroDex = await rotas.xmppToken(pedido({ cookie }));
+    const OUTRO = "https://outro-dex.example";
+    vi.stubEnv("APP_OIDC_ISSUER", `${OUTRO}/`);
+    // A sessão foi aberta pelo emissor antigo: o sub dela pode ser de outra pessoa no novo.
+    const daqui = await rotas.xmppToken(pedido({ cookie }));
+    expect(daqui.status).toBe(401);
+    expect(await daqui.text()).not.toContain("password");
+    // Aberta pelo emissor novo, a sessão vale, e o JID leva o emissor dela.
+    const doOutroDex = await rotas.xmppToken(
+      pedido({ cookie: await cookieDeSessao({ ...SESSAO, emissor: OUTRO }) }),
+    );
     expect(doOutroDex.status).toBe(200);
     const corpoOutro = (await doOutroDex.json()) as { jid: string };
-    expect(corpoOutro.jid).toBe(
-      `${localpartEsperada("https://outro-dex.example", SUB)}@${DOMINIO}`,
-    );
+    expect(corpoOutro.jid).toBe(`${localpartEsperada(OUTRO, SUB)}@${DOMINIO}`);
 
     vi.stubEnv("APP_OIDC_ISSUER", undefined);
     vi.stubEnv("XMPP_DOMAIN", "xmpp.exemplo.org");

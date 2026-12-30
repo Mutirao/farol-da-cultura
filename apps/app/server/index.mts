@@ -7,6 +7,10 @@
 // Variáveis:
 //   APP_SESSION_KEY  obrigatória: 32 bytes em base64, cifra o cookie da sessão. Trocar a chave
 //                    encerra todas as sessões.
+//   APP_SESSAO_REVOGADAS  arquivo onde "Sair" grava as sessões encerradas (uma linha `<exp> <sid>`
+//                    cada), para o reinício não devolver nenhuma. Sem ela o registro fica só na
+//                    memória e se perde ao reiniciar. Em qualquer caso vale para UMA instância:
+//                    réplicas não dividem o registro (src/servidor/revogadas.ts).
 //   APP_PUBLIC_URL   origem pública (https://rede.soberania.digital). Obrigatória atrás de proxy:
 //                    sem ela o pedido chega como http e o cookie sai sem `Secure`.
 //   APP_BASE         caminho em que o app está montado; o mesmo `dominio.base` do contrato (/app).

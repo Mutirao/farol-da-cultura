@@ -1,18 +1,26 @@
-// Sessão do app: um cookie httpOnly cifrado (JWE, A256GCM) com APP_SESSION_KEY. O servidor não
-// guarda nada: qualquer réplica abre o cookie, e reiniciar não derruba ninguém. Dentro vão só o
-// sub, o nome e o apelido; o id_token é conferido no callback e descartado, nunca chega ao HTML.
+// Sessão do app: um cookie httpOnly cifrado (JWE, A256GCM) com APP_SESSION_KEY, que qualquer
+// processo com a chave abre. Dentro vão só o id da sessão (`sid`), o emissor do id_token, o sub, o
+// nome e o apelido; o id_token é conferido no callback e descartado, nunca chega ao HTML. "Sair"
+// encerra a sessão no servidor: o `sid` entra no registro de `revogadas.ts` até o `exp` do cookie.
 // O login pendente (state, nonce, code_verifier) viaja do mesmo jeito, num cookie de 10 minutos.
 import { EncryptJWT, jwtDecrypt } from "jose";
 import { z } from "zod";
 import type { ConfigDaOrg } from "./config";
-import type { Identidade } from "./oidc";
+import { aleatorio, type Identidade } from "./oidc";
+import { revogarSessao, sessaoRevogada } from "./revogadas";
 
 const LOGIN_DURA_S = 10 * 60;
 
 const Sessao = z.object({
+  /** Id desta sessão; é o que "Sair" revoga. Sem espaço: vira uma linha de arquivo. */
+  sid: z.string().regex(/^[\w-]{32,}$/),
+  /** O `iss` do id_token que abriu a sessão: o `sub` só identifica alguém junto com ele. */
+  emissor: z.string().min(1),
   sub: z.string().min(1),
   nome: z.string().min(1),
   usuario: z.string().nullable(),
+  /** Até quando o cookie vale, em segundos desde 1970. */
+  exp: z.number(),
 });
 export type Sessao = z.infer<typeof Sessao>;
 
@@ -150,7 +158,9 @@ export async function abrirSessao(
   request: Request,
   identidade: Identidade,
 ): Promise<string> {
-  const sessao: Sessao = {
+  const sessao: Omit<Sessao, "exp"> = {
+    sid: aleatorio(),
+    emissor: identidade.emissor,
     sub: identidade.sub,
     nome: identidade.nome ?? identidade.usuario ?? "Pessoa da rede",
     usuario: identidade.usuario,
@@ -159,12 +169,33 @@ export async function abrirSessao(
   return cookie(config, request, "sessao", valor, identidade.exp - agora());
 }
 
+/**
+ * A sessão do pedido. undefined para cookie que não abre, para sessão encerrada por "Sair" e para
+ * sessão aberta por outro emissor que não o configurado agora (APP_OIDC_ISSUER trocado): o `sub`
+ * dela é de lá, e aqui pode ser de outra pessoa.
+ */
 export async function sessaoDoPedido(
   config: ConfigDaOrg,
   request: Request,
 ): Promise<Sessao | undefined> {
   const sessao = Sessao.safeParse(await abrir(config, request, "sessao"));
-  return sessao.success ? sessao.data : undefined;
+  if (!sessao.success) return undefined;
+  if (sessao.data.emissor !== config.cliente().issuer) return undefined;
+  if (await sessaoRevogada(sessao.data.sid)) return undefined;
+  return sessao.data;
+}
+
+/**
+ * "Sair": encerra no servidor a sessão do pedido, até o `exp` dela, e devolve o cookie apagado.
+ * Lança se o encerramento não pôde ser registrado. Cookie que não abre não tem o que encerrar.
+ */
+export async function encerrarSessao(
+  config: ConfigDaOrg,
+  request: Request,
+): Promise<string> {
+  const sessao = Sessao.safeParse(await abrir(config, request, "sessao"));
+  if (sessao.success) await revogarSessao(sessao.data.sid, sessao.data.exp);
+  return apagarCookie(config, request, "sessao");
 }
 
 /** Destino depois do login: só caminhos do próprio app; o resto cai em Minha Rede. */

@@ -74,8 +74,23 @@ export const urlLogin = (destino?: `/${string}`): string =>
 export const mapasViaSso = (mapas: string, destino: `/${string}`): string =>
   `${mapas}/oidc/login/?redirectTo=${encodeURIComponent(destino)}`;
 
-/** Encerra a sessão no servidor e recarrega o app, já sem o nome de ninguém na tela. */
+/**
+ * Sai do app: o servidor encerra a sessão (o cookie é apagado e o id dela fica recusado lá), o que
+ * o app guardou nesta aba é apagado (a conversa do Converse fica no sessionStorage) e a pessoa
+ * volta ao Início, numa carga nova, já sem o nome de ninguém na tela.
+ *
+ * Lança se o servidor não confirmou a saída (sem rede, 403, 500): a pessoa continua dentro, e quem
+ * chama mostra o erro. A confirmação é o 303 do /logout, que com `redirect: "manual"` o navegador
+ * entrega como resposta `opaqueredirect`.
+ */
 export async function sair(): Promise<void> {
-  await fetch(`${BASE}/logout`, { method: "POST", redirect: "manual" });
+  const resposta = await fetch(`${BASE}/logout`, {
+    method: "POST",
+    credentials: "same-origin",
+    redirect: "manual",
+  });
+  if (resposta.type !== "opaqueredirect" && resposta.status !== 303)
+    throw new Error(`logout HTTP ${resposta.status}`);
+  globalThis.sessionStorage?.clear();
   globalThis.location?.assign(`${BASE}/`);
 }

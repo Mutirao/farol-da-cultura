@@ -52,7 +52,7 @@
   "fontes": {
     "agenda": "https://farol.app.br",
     "decidim": "https://decide.caicara.dev",
-    "listmonk": "https://lista.mutirao.org.br",
+    "listmonk": null,
     "mucua": null
   },
   "recorteMapas": {

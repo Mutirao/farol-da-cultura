@@ -147,6 +147,7 @@ const Arquivo = z.object({
   }),
 });
 
+/** O arquivo geral da instância: os boletins de todas as listas dela. */
 async function doListmonk(
   url: string,
   fuso: string,
@@ -169,6 +170,62 @@ async function doListmonk(
           },
         ]
       : [];
+  });
+}
+
+const ENTIDADES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+/** O texto de um elemento simples do RSS, com as entidades que o encoding/xml do Go escreve. */
+const textoDoXml = (xml: string, elemento: string): string | undefined =>
+  new RegExp(`<${elemento}>([^<]*)</${elemento}>`)
+    .exec(xml)?.[1]
+    ?.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (tudo, dec, hex, nome) =>
+      dec || hex
+        ? String.fromCodePoint(dec ? Number(dec) : Number.parseInt(hex, 16))
+        : (ENTIDADES[nome] ?? tudo),
+    )
+    .trim();
+
+/**
+ * Só os boletins de uma lista pública: GET /archive/list/<uuid>.xml, o RSS que o Listmonk 7 dá por
+ * lista (cmd/archive.go, ListArchivePage); a API JSON do arquivo não filtra por lista. No Listmonk
+ * 6.2 esse endereço não existe: a fonte fica indisponível, nunca cai no arquivo geral.
+ */
+async function daListaDoListmonk(
+  url: string,
+  lista: string,
+  signal: AbortSignal,
+): Promise<Item[]> {
+  const r = await buscar(
+    `${url}/archive/list/${encodeURIComponent(lista)}.xml?page=1&per_page=50`,
+    { headers: { accept: "application/rss+xml" }, signal },
+  );
+  if (!r.ok) throw new Error(`respondeu ${r.status}`);
+  const xml = await r.text();
+  if (!/<rss[\s>]/.test(xml)) throw new Error("resposta que não é RSS");
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].flatMap((achado) => {
+    const campo = (nome: string) => textoDoXml(achado[1] ?? "", nome);
+    const endereco = link(campo("link"), `${url}/`);
+    // A data vem com o deslocamento (RFC 1123): o instante já está dito.
+    const data = Date.parse(campo("pubDate") ?? "");
+    // O RSS não traz o uuid do boletim: o id é o fim do endereço dele no arquivo.
+    const id = endereco && new URL(endereco).pathname.split("/").pop();
+    if (!endereco || !id || Number.isNaN(data)) return [];
+    return [
+      {
+        id: `boletim/${id}`,
+        tipo: "boletim",
+        titulo: campo("title") ?? "",
+        inicio: new Date(data).toISOString(),
+        url: endereco,
+      },
+    ];
   });
 }
 
@@ -266,7 +323,8 @@ export function linhaDoTempo(config: ConfigDaOrg): () => Promise<Agora> {
 
   return async () => {
     const { fuso } = config;
-    const { agenda, decidim, listmonk, mucua } = config.fontesDoAgora();
+    const { agenda, decidim, listmonk, listaDoListmonk, mucua } =
+      config.fontesDoAgora();
     const leituras: [Fonte, Promise<Item[]>][] = [];
     if (agenda) {
       const opcoes = config.agendaFarol();
@@ -285,7 +343,11 @@ export function linhaDoTempo(config: ConfigDaOrg): () => Promise<Agora> {
     if (listmonk)
       leituras.push([
         "listmonk",
-        comCache("listmonk", listmonk, (s) => doListmonk(listmonk, fuso, s)),
+        comCache("listmonk", `${listmonk} ${listaDoListmonk ?? ""}`, (s) =>
+          listaDoListmonk
+            ? daListaDoListmonk(listmonk, listaDoListmonk, s)
+            : doListmonk(listmonk, fuso, s),
+        ),
       ]);
     if (mucua)
       leituras.push([

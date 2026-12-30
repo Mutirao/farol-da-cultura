@@ -88,6 +88,24 @@ describe("contrato por organização", () => {
     expect(() => lerContrato({ ...redeJson, fontes })).toThrow("listmonk");
   });
 
+  it("o Listmonk compartilhado fica desligado na Rede; a lista da organização é um UUID opcional", () => {
+    // A instância serve várias organizações e o arquivo público não separa por lista.
+    expect(contratoDaOrg("rede").fontes.listmonk).toBeNull();
+    expect(contratoDaOrg("rede").fontes.listmonkLista).toBeUndefined();
+    const fontes = {
+      ...redeJson.fontes,
+      listmonk: "https://lista.exemplo.org",
+      listmonkLista: "8f4c3b1e-6f0a-4d2b-9a57-2c1d3e4f5a6b",
+    };
+    expect(lerContrato({ ...redeJson, fontes }).fontes.listmonkLista).toBe(
+      fontes.listmonkLista,
+    );
+    for (const listmonkLista of ["boletim-da-rede", "", 7, null])
+      expect(() =>
+        lerContrato({ ...redeJson, fontes: { ...fontes, listmonkLista } }),
+      ).toThrow("listmonkLista");
+  });
+
   it("aba desconhecida e lista de abas vazia são recusadas", () => {
     const aba = { rota: "fantasma", rotulo: "Fantasma" };
     expect(() => lerContrato({ ...redeJson, abas: [aba] })).toThrow("abas");
