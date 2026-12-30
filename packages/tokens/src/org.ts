@@ -23,6 +23,43 @@ const RotaDeAba = z.enum([
 ]);
 export type RotaDeAba = z.infer<typeof RotaDeAba>;
 
+/**
+ * Peças do kit, pelas seis direções do mapa de 30/12/2026. `xmpp`, `baobaxia`, `decidim` e `mapas`
+ * guardam o nome do software com que entraram no contrato (são as Salas, o Acervo, o Participar e o
+ * Cadastro). As que entraram depois levam o nome da peça, para a lista não mudar quando o software
+ * for trocado: foi o que tirou `nextcloud` daqui.
+ */
+const Peca = z.enum([
+  // Conversar e colaborar
+  "xmpp",
+  "reuniao",
+  "arquivos",
+  "senhas",
+  "codigo",
+  "projetos",
+  // Publicar
+  "site",
+  "publicador",
+  "redes-abertas",
+  // Transmitir e lembrar
+  "tv",
+  "baobaxia",
+  // Decidir e mapear
+  "decidim",
+  "mapas",
+  "agenda",
+  "formularios",
+  // Sustentar
+  "apoie",
+  "campanhas",
+  "loja",
+  // Formação
+  "cursos",
+  // Em todas as direções
+  "boletins",
+  "crm",
+]);
+
 function fusoConhecido(fuso: string): boolean {
   try {
     new Intl.DateTimeFormat("pt-BR", { timeZone: fuso });
@@ -47,18 +84,8 @@ const ContratoOrgSchema = z.strictObject({
   abas: z
     .array(z.strictObject({ rota: RotaDeAba, rotulo: z.string().min(1) }))
     .min(1),
-  /** Peças do kit que a organização usa. */
-  pecas: z.array(
-    z.enum([
-      "agenda",
-      "mapas",
-      "decidim",
-      "xmpp",
-      "baobaxia",
-      "publicador",
-      "nextcloud",
-    ]),
-  ),
+  /** Peças do kit que são da organização. O estado de cada uma (no ar, a construir) não mora aqui. */
+  pecas: z.array(Peca),
   /** Endereço web: `https://<host><base>/`. `base` vazia é a raiz do domínio. */
   dominio: z.strictObject({
     host: z.string().min(1),
