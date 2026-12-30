@@ -13,7 +13,8 @@ Todo nó lê este arquivo inteiro antes de começar.
 ## Regras do repositório
 
 - Ler `AGENTS.md` da raiz e o `CLAUDE.md` de cada pasta antes de editá-la. Nunca editar `AGENTS.md` nem `CLAUDE.md` (vai para aprovação humana e trava o nó): se precisar, escreva o texto no handoff.
-- Lint único: `pnpm biome ci .`. Tipos e testes: `pnpm turbo run typecheck test` (sem `--affected`). Testes em vitest.
+- Lint único: `pnpm biome ci .`. Tipos e testes: `pnpm turbo run typecheck test` (sem `--affected`). Testes em vitest. O Biome também formata Markdown: depois de escrever um `.md`, rode `pnpm biome format --write <arquivo>`.
+- **Nunca** `git stash` (o stash é compartilhado com o checkout principal de Lucas).
 - Commits em português, um por nó (ou poucos), **só dos caminhos do escopo**: `git commit -F <arquivo-de-mensagem> -- <caminhos>`; mensagem em `~/.hermes/cache/scratch/app-unico/msg-<nó>.txt` (`mkdir -p` antes). Tentar de novo se der `index.lock`.
 - **Nunca** `git push`, abrir PR, criar repositório ou mexer em produção. O pai faz o push de `bot/app-unico`.
 - Nenhum segredo em arquivo versionado, log, handoff ou saída de comando.
