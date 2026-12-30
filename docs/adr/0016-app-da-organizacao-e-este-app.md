@@ -51,7 +51,9 @@ A agenda não muda porque já está publicada, é servida como arquivo estático
 A barra da Rede tem Agora, Território, Conversar, Participar e Minha Rede. São cinco porque o Android aceita no máximo cinco abas nativas. O Início (`/app/`, com a entrada pela conta e a agenda) continua sendo uma rota do grupo de abas, mas fora da barra:
 
 - na web, o navegador de abas do Expo Router só abre rota que tem gatilho. O gatilho do Início existe, e o CSS de `src/app-rede/+html.tsx` o esconde;
-- no celular não há esse gatilho: o app abre no Agora, e o Início fica fora de alcance. Onde fica o "Entrar" é decisão da fase 2.
+- no celular não há esse gatilho: o app abre no Agora, e o Início fica fora de alcance. O "Entrar" fica em Minha Rede: sem sessão, ela mostra o mesmo cartão de entrada do Início, com os próximos eventos (`src/org/Entrada.tsx`, usado pelas duas telas). Com sessão, Minha Rede não muda. Falta conferir no aparelho, na fase 2.
+
+Na web as abas ficam montadas juntas, então só a que está em foco põe o "Entrar" na página.
 
 ### Sessão e saída
 

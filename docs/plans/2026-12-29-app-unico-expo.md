@@ -92,7 +92,7 @@ Lojas das outras organizações; transmitir pelo celular; o Publicador; o app Fl
 
 Levantadas na execução da fase 1 e nas duas revisões (30/12/2026). Entre parênteses, o nó de origem.
 
-1. **Entrar no celular:** o Início fica fora da barra de cinco abas e, no Android (máximo de cinco abas), a tela de entrada fica inalcançável. Decidir onde fica o "Entrar" na fase 2 (t10).
+1. ~~**Entrar no celular:** o Início fica fora da barra de cinco abas e, no Android (máximo de cinco abas), a tela de entrada fica inalcançável. Decidir onde fica o "Entrar" na fase 2 (t10).~~ Resolvido em 30/12/2026 pela aba Minha Rede: sem sessão, ela mostra o cartão de entrada do Início (ADR-0016). Falta conferir no aparelho na fase 2; o login em si depende dos itens 2 e 3.
 2. **Login nativo:** precisa do redirect do app no Dex de produção `id.soberania.digital`, que hoje não aceita nenhum redirect local para `app-rede`. É PR no gitops, gate de Lucas (T7). O Mapas já usa esse emissor: por isso o `app-perfil.spec` fica em 3 pass e 1 skipped, e não 4/4 como pede a T1.
 3. **`origin` no `app.config.ts`:** sem ele, o app nativo não sabe a que servidor chamar as rotas (rv-wide).
 4. **Trocar o emissor do Dex** (de `auth.caicara.dev` para `id.soberania.digital`) muda o JID de todas as pessoas no chat, porque ele deriva de `iss|sub`. Planejar a migração das salas antes da troca (rv-wide, rv-deep). A troca também encerra as sessões abertas (fx-seg).

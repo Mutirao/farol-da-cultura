@@ -346,7 +346,6 @@ export const resources = {
         semAssembleias: "Nenhuma assembleia aberta agora.",
       },
       minhaRede: {
-        fora: "Entre com a sua conta da rede para ver o seu perfil e abrir o Mapas já com ela.",
         entrouComo: "Você entrou como",
         mapas: "Seu agente no Mapas",
         primeiroAcesso:

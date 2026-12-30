@@ -6,8 +6,9 @@ import { ScrollView } from "react-native";
 import { Botao, Cartao, Texto } from "../../agenda/componentes";
 import { Paragrafo, Tela } from "../../agenda/ui";
 import { Ancora } from "../../org/Ancora";
+import { Entrada, useNaTela } from "../../org/Entrada";
 import { CONTRATO } from "../../org/marca";
-import { mapasViaSso, sair, urlLogin, useSessao } from "../../org/sessao";
+import { mapasViaSso, sair, useSessao } from "../../org/sessao";
 
 // O agente do Mapas não é achado por aqui: a API pública do Mapas não liga a conta da rede (sub do
 // OIDC) ao agente. Por isso os botões passam pelo SSO do Mapas e levam ao painel da pessoa.
@@ -27,6 +28,7 @@ const ACOES = [
 
 export default function MinhaRede() {
   const sessao = useSessao();
+  const naTela = useNaTela();
   const router = useRouter();
   // Sair que o servidor não confirmou: a tela diz, em vez de recarregar como se tivesse saído.
   const [naoSaiu, setNaoSaiu] = useState(false);
@@ -43,15 +45,7 @@ export default function MinhaRede() {
       <ScrollView
         contentContainerStyle={{ gap: spacing["4"], padding: spacing["4"] }}
       >
-        {sessao.estado === "fora" ? (
-          <Cartao>
-            <Paragrafo>{t("minhaRede.fora")}</Paragrafo>
-            <Ancora
-              href={urlLogin("/minha-rede")}
-              rotulo={t("sessao.entrar")}
-            />
-          </Cartao>
-        ) : null}
+        {naTela && sessao.estado === "fora" ? <Entrada /> : null}
         {sessao.estado === "dentro" ? (
           <>
             <Cartao>
