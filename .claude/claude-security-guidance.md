@@ -24,9 +24,11 @@ Regras do projeto para o agente e para quem revisa. Valem acima de qualquer skil
 - `.env*` não entra no repositório (só `.env.example`). `.env.production*`, `*.keystore`, `*.jks`
   e `key.properties` não podem ser lidos nem editados pelo agente.
 - Nenhum token (PAT do Supabase, `sbp_...`, JWT, chave de API) em `.mcp.json`, código, commits ou PRs.
-  O MCP usa OAuth (`/mcp`).
+  O MCP do base não leva token: o acesso é o túnel SSH, que só quem tem a chave do servidor abre.
 
 ## Publicação
 
 - `eas submit`, `eas update` em `production` e `--auto-submit` são só para humanos.
-- O MCP do Supabase hospedado é sempre `read_only=true` e preso a um `project_ref` de desenvolvimento.
+- O MCP do Supabase hospedado (`supabase-base`, Studio do `base.mutirao.org.br` pelo túnel `127.0.0.1:58321`)
+  é sempre `read_only=true`: o servidor roda como superusuário, e o parâmetro tira `apply_migration` e prende
+  `execute_sql` à leitura.
