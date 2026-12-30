@@ -7,8 +7,8 @@
 #   bash apps/app/scripts/e2e-rede.sh app-perfil.spec.mjs [outro.spec.mjs ...]
 #
 # Os specs ficam em E2E_DIR (padrão: integracao/e2e do repositório planejamento) e usam o Playwright
-# de PLAYWRIGHT_MODULE. Recebem BASE_URL e APP_DIST (o export desta execução, para subir instâncias
-# próprias com outra configuração). Eles entram pelo Dex e pelo Decidim de produção com as contas
+# de PLAYWRIGHT_MODULE. Recebem BASE_URL, APP_DIST e APP_DIR (o export desta execução e a pasta
+# apps/app desta árvore, para subir instâncias próprias com outra configuração). Eles entram pelo Dex e pelo Decidim de produção com as contas
 # de teste de ~/.config/decide-test-accounts. Variáveis EXPO_PUBLIC_* e APP_* de quem chama seguem
 # para o export e para o servidor; o .env.local não entra.
 #
@@ -18,7 +18,10 @@
 # Segredos só em memória, nunca em arquivo nem na saída: APP_SESSION_KEY é gerada a cada execução;
 # XMPP_JWT_KEY é lida do cluster (só leitura) quando o export tem a rota que a usa.
 #
-# Sai 0 se todos os specs passam, 1 se algum falha, 2 se o export ou o servidor não sobem e
+# No fim, o resumo traz pass, fail e skipped de cada spec, com o motivo de cada teste pulado.
+# Também antes dos specs, a fonte dos ícones do export tem de responder 200 no servidor.
+#
+# Sai 0 se nenhum spec falha (pulado não é falha, mas aparece no resumo), 1 se algum falha, 2 se o export ou o servidor não sobem e
 # 3 (PARKED) se a guarda de memória não deixa rodar: a máquina de desenvolvimento é nó de produção.
 # O servidor e os temporários caem no fim, com sucesso ou com falha (trap).
 set -euo pipefail
@@ -140,19 +143,47 @@ if ! APP_SESSION_KEY=$chave_sessao APP_SESSAO_REVOGADAS=$revogadas \
 fi
 unset chave_sessao
 
+# Os ícones: a fonte sai do export numa pasta com ponto (.pnpm), que o express não entrega por padrão.
+fonte=$(cd "$tmp/dist/client" && find assets -name 'MaterialSymbols*.ttf' | sort | sed -n 1p)
+if [[ -z "$fonte" ]] || ! curl -fsS -o /dev/null "http://localhost:$porta/app/$fonte"; then
+  echo "e2e-rede: a fonte dos ícones não é entregue: ${fonte:-ausente do export}" >&2
+  exit 1
+fi
+
+# Um número do rodapé TAP do node ("# pass 3"); vazio se o spec morreu antes de escrevê-lo.
+total() { sed -n "s/^# $1 \([0-9][0-9]*\)$/\1/p" "$tmp/spec.tap" | tail -n 1; }
+
 falhas=0
+pulados=0
+resumo=""
 for spec in "$@"; do
   echo "e2e-rede: $spec"
-  BASE_URL="http://localhost:$porta" APP_DIST="$tmp/dist" setsid node --test "$e2e/$spec" &
+  : >"$tmp/spec.tap"
+  BASE_URL="http://localhost:$porta" APP_DIST="$tmp/dist" APP_DIR="$app" setsid node --test \
+    --test-reporter=spec --test-reporter-destination=stdout \
+    --test-reporter=tap --test-reporter-destination="$tmp/spec.tap" "$e2e/$spec" &
   pesado=$!
-  if ! esperar "$spec"; then
+  estado=0
+  esperar "$spec" || estado=$?
+  pass=$(total pass)
+  fail=$(total fail)
+  skipped=$(total skipped)
+  marca=""
+  if ((estado != 0)) || [[ "$fail" != 0 ]]; then
     falhas=$((falhas + 1))
-    echo "e2e-rede: $spec FALHOU" >&2
+    marca="  FALHOU (saída $estado)"
   fi
+  pulados=$((pulados + ${skipped:-0}))
+  resumo+="  $spec: ${pass:-?} pass, ${fail:-?} fail, ${skipped:-?} skipped$marca"$'\n'
+  motivos=$(sed -n 's/^ *ok [0-9]* - \(.*\) # SKIP *\(.*\)$/    pulado: \1: \2/p' "$tmp/spec.tap" |
+    sed 's/: $/: (sem motivo)/')
+  if [[ -n "$motivos" ]]; then resumo+="$motivos"$'\n'; fi
 done
+echo "e2e-rede: resumo"
+printf '%s' "$resumo"
 if ((falhas > 0)); then
   echo "e2e-rede: $falhas de $# spec(s) falharam; fim do registro do servidor:" >&2
   tail -n 20 "$tmp/servidor.log" >&2
   exit 1
 fi
-echo "e2e-rede: $# spec(s) passaram"
+echo "e2e-rede: $# spec(s) passaram, com $pulados teste(s) pulado(s)"

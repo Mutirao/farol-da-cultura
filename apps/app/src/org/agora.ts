@@ -1,5 +1,6 @@
 // A linha do tempo da aba Agora como a tela a recebe de /api/agora. O esquema é o contrato entre a
 // rota (src/servidor/agora.ts) e a tela; a lista é pública, sem nada da sessão.
+import { t } from "@farol/i18n";
 import { z } from "zod";
 import { diaNoFuso } from "./fuso";
 import { CONTRATO } from "./marca";
@@ -78,7 +79,7 @@ export function rotuloDoDia(dia: string, agora: number, fuso: string): string {
     year: dia.slice(0, 4) === hoje.slice(0, 4) ? undefined : "numeric",
     timeZone: "UTC",
   });
-  return dia === hoje ? `Hoje, ${texto}` : texto;
+  return dia === hoje ? t("agora.hoje", { dia: texto }) : texto;
 }
 
 /** A hora do item no fuso da instância, com o fim quando a fonte o diz. */
@@ -92,17 +93,24 @@ export function rotuloDaHora(item: Item, fuso: string): string {
     });
   const data = (ms: number) =>
     new Date(ms).toLocaleDateString("pt-BR", { timeZone: fuso });
-  if (item.tipo === "ao-vivo") return `No ar desde ${hora(inicio)}`;
+  if (item.tipo === "ao-vivo")
+    return t("agora.noArDesde", { hora: hora(inicio) });
   const fim = item.fim ? Date.parse(item.fim) : null;
   if (item.diaInteiro) {
     // O fim é o primeiro instante depois do último dia.
     const ultimo = fim === null ? null : data(fim - 1);
-    return ultimo && ultimo !== data(inicio) ? `Até ${ultimo}` : "";
+    return ultimo && ultimo !== data(inicio)
+      ? t("agora.ateDia", { dia: ultimo })
+      : "";
   }
   if (fim === null) return hora(inicio);
   return diaNoFuso(inicio, fuso) === diaNoFuso(fim, fuso)
-    ? `${hora(inicio)} às ${hora(fim)}`
-    : `${hora(inicio)} até ${data(fim)}, ${hora(fim)}`;
+    ? t("agora.mesmoDia", { inicio: hora(inicio), fim: hora(fim) })
+    : t("agora.outroDia", {
+        inicio: hora(inicio),
+        dia: data(fim),
+        fim: hora(fim),
+      });
 }
 
 /** Já começou e ainda não terminou. Só muda a marca na tela, nunca a posição. */

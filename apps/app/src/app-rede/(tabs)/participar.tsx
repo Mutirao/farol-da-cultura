@@ -1,3 +1,4 @@
+import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -11,23 +12,6 @@ import { type Espaco, type Leitura, lerEspacos } from "../../org/participar";
 import { salaDe } from "../../org/salas";
 import { urlLogin, useSessao } from "../../org/sessao";
 
-const T = {
-  sobre:
-    "Propostas, debates e reuniões acontecem no Decide. Os botões abrem o formulário lá, já com a sua conta da rede.",
-  abrirDecide: "Abrir o Decide",
-  fora: "Você ainda não entrou no app. Entrar antes evita pedir a senha no Decide.",
-  entrar: "Entrar",
-  carregando: "Lendo o Decide…",
-  erro: "Não foi possível ler o Decide agora. Tente de novo em instantes.",
-  conversar: "Conversar",
-  debates: "Debates abertos",
-  reunioes: "Próximas reuniões",
-};
-const NOVO: Record<Espaco["criar"][number]["tipo"], string> = {
-  proposals: "Nova proposta",
-  debates: "Novo debate",
-  meetings: "Nova reunião",
-};
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
     dateStyle: "short",
@@ -67,7 +51,7 @@ function CartaoDoEspaco({ espaco }: { espaco: Espaco }) {
         <Ligacao href={espaco.url} rotulo={espaco.titulo} />
         <Ancora
           href={`${CONTRATO.dominio.base}/conversar?sala=${sala}`}
-          rotulo={T.conversar}
+          rotulo={t("participar.conversar")}
           marcador={{ conversar: sala }}
           variante="secundario"
         />
@@ -75,7 +59,7 @@ function CartaoDoEspaco({ espaco }: { espaco: Espaco }) {
           <Ancora
             key={c.url}
             href={c.url}
-            rotulo={NOVO[c.tipo]}
+            rotulo={t(`participar.novo_${c.tipo}`)}
             marcador={{ novo: c.tipo }}
             novaAba
           />
@@ -83,7 +67,7 @@ function CartaoDoEspaco({ espaco }: { espaco: Espaco }) {
         {espaco.debates.length > 0 ? (
           <>
             <Texto papel="apoio" tom="apoio">
-              {T.debates}
+              {t("participar.debates")}
             </Texto>
             {espaco.debates.map((d) => (
               <Ligacao key={d.id} href={d.url} rotulo={d.titulo} />
@@ -93,7 +77,7 @@ function CartaoDoEspaco({ espaco }: { espaco: Espaco }) {
         {espaco.reunioes.length > 0 ? (
           <>
             <Texto papel="apoio" tom="apoio">
-              {T.reunioes}
+              {t("participar.reunioes")}
             </Texto>
             {espaco.reunioes.map((m) => (
               <View key={m.id}>
@@ -132,14 +116,14 @@ export default function Participar() {
     leitura?.estado === "pronto"
       ? [
           {
-            titulo: "Processos participativos",
+            titulo: t("participar.processos"),
             itens: leitura.processos,
-            vazio: "Nenhum processo aberto agora.",
+            vazio: t("participar.semProcessos"),
           },
           {
-            titulo: "Assembleias",
+            titulo: t("participar.assembleias"),
             itens: leitura.assembleias,
-            vazio: "Nenhuma assembleia aberta agora.",
+            vazio: t("participar.semAssembleias"),
           },
         ]
       : [];
@@ -149,26 +133,31 @@ export default function Participar() {
         contentContainerStyle={{ gap: spacing["4"], padding: spacing["4"] }}
       >
         <Cartao>
-          <Paragrafo>{T.sobre}</Paragrafo>
+          <Paragrafo>{t("participar.sobre")}</Paragrafo>
           {leitura?.decidim ? (
-            <Ligacao href={leitura.decidim} rotulo={T.abrirDecide} />
+            <Ligacao
+              href={leitura.decidim}
+              rotulo={t("participar.abrirDecide")}
+            />
           ) : null}
           {sessao.estado === "fora" ? (
             <>
               <Texto papel="apoio" tom="apoio">
-                {T.fora}
+                {t("participar.fora")}
               </Texto>
               <Ancora
                 href={urlLogin("/participar")}
-                rotulo={T.entrar}
+                rotulo={t("sessao.entrar")}
                 variante="secundario"
               />
             </>
           ) : null}
-          {leitura === null ? <Paragrafo>{T.carregando}</Paragrafo> : null}
+          {leitura === null ? (
+            <Paragrafo>{t("participar.carregando")}</Paragrafo>
+          ) : null}
           {leitura?.estado === "erro" ? (
             <View {...erro}>
-              <Paragrafo>{T.erro}</Paragrafo>
+              <Paragrafo>{t("participar.erro")}</Paragrafo>
             </View>
           ) : null}
         </Cartao>

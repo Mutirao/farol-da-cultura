@@ -285,7 +285,10 @@ describe("org=rede", () => {
   it("nenhum texto da Rede cita o Farol", async () => {
     const { i18n } = await comOrg("rede");
     const textos = i18n.default.getResourceBundle("pt-BR", "translation");
-    expect(JSON.stringify(textos)).not.toMatch(/Farol/);
+    // Só o crédito da fonte da agenda, no Início do app, leva o nome do Farol (é o texto do link).
+    const { agendaFonteLink, ...entrada } = textos.entrada;
+    expect(agendaFonteLink).toBe("Farol.");
+    expect(JSON.stringify({ ...textos, entrada })).not.toMatch(/Farol/);
   });
 
   it.each(["light", "dark"] as const)(

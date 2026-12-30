@@ -18,15 +18,6 @@ import {
   type Organizacao,
 } from "../../org/territorio";
 
-const T = {
-  organizacoes: "Organizações e núcleos",
-  carregando: "Lendo o Mapas…",
-  erro: "Organizações indisponíveis no momento.",
-  vazia: "Nenhuma organização ou núcleo no mapa por enquanto.",
-  espacos: "Espaços com programação",
-  noMapa: "Ver no mapa",
-};
-
 // `dataSet` vira `data-*` na web; os tipos do React Native não o conhecem.
 const marcador = (dados: Record<string, string | number>): object => ({
   dataSet: dados,
@@ -52,7 +43,7 @@ function CartaoDaOrganizacao({ org }: { org: Organizacao }) {
         {org.descricao ? <Texto papel="apoio">{org.descricao}</Texto> : null}
         {latitude !== undefined && longitude !== undefined ? (
           <Botao
-            rotulo={T.noMapa}
+            rotulo={t("territorio.noMapa")}
             variante="secundario"
             aoPressionar={() =>
               void Linking.openURL(
@@ -152,17 +143,19 @@ export default function Territorio() {
         }}
       >
         <Texto papel="secao" accessibilityRole="header">
-          {T.organizacoes}
+          {t("territorio.organizacoes")}
         </Texto>
-        {leitura === null ? <Paragrafo>{T.carregando}</Paragrafo> : null}
+        {leitura === null ? (
+          <Paragrafo>{t("territorio.carregando")}</Paragrafo>
+        ) : null}
         {leitura?.estado === "erro" ? (
           <View {...marcador({ "agentes-erro": "" })}>
-            <Paragrafo>{T.erro}</Paragrafo>
+            <Paragrafo>{t("territorio.erro")}</Paragrafo>
           </View>
         ) : null}
         {leitura?.estado === "pronto" && !leitura.organizacoes.length ? (
           <View {...marcador({ "agentes-vazio": "" })}>
-            <Paragrafo>{T.vazia}</Paragrafo>
+            <Paragrafo>{t("territorio.vazia")}</Paragrafo>
           </View>
         ) : null}
         {leitura?.estado === "pronto"
@@ -171,7 +164,7 @@ export default function Territorio() {
             ))
           : null}
         <Texto papel="secao" accessibilityRole="header">
-          {T.espacos}
+          {t("territorio.espacos")}
         </Texto>
         <AlternarOrdem
           contagem={

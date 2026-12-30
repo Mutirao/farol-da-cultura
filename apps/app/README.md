@@ -97,11 +97,15 @@ Sem a variável, vazia ou `farol`, o build é o do Farol. Com `rede`, a agenda �
 EXPO_PUBLIC_ORG=rede npx expo export --platform web
 ```
 
-- Cores e nome: `packages/tokens/org/<id>.json`. Textos: `packages/i18n`.
+- Marca (nome e cores), abas, domínio, cliente OIDC, fuso e fontes: `packages/tokens/org/<id>.json`,
+  validado por `packages/tokens/src/org.ts`. Textos: `packages/i18n` (o que cita a marca vai em
+  `textosPorOrg`).
+- Rotas do app da organização: `src/app-<org>/` (na Rede, `src/app-rede/`). Tela comum mora em
+  `src/app/` e é reexportada ali.
 - HTML inicial, prévia de link e manifest: `public-rede/`, escolhida por `app.config.ts`. Mudança
   de estrutura em `public/index.html` vale também para `public-rede/index.html`; `org.test.ts`
-  falha se divergirem. No app da organização, `public-rede-app/` (manifest com escopo `/app/` e
-  ícones em `pwa/`) substitui essa pasta no build, para a agenda continuar com os mesmos arquivos.
+  falha se divergirem. No app da organização, `public-rede-app/` (manifest servido na raiz, com
+  escopo `./`, e ícones em `pwa/`) substitui essa pasta no build, para a agenda continuar com os mesmos arquivos.
 - **Pendente de arte da Rede:** ainda são os do Farol o ícone e a splash nativos (`assets/images`)
   e, em `public-rede/`, `favicon.ico`, `apple-touch-icon.png` e `icon-*.png`. A `og-image.png` da
   Rede é provisória, só com o nome em texto.
@@ -120,7 +124,7 @@ EXPO_PUBLIC_ORG=rede EXPO_PUBLIC_SUPERFICIE=app npx expo export --platform web
 APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://localhost:4321/app/
 ```
 
-- Servidor: `server/index.mts` (express e `expo-server`); as variáveis estão no cabeçalho dele.
+- Servidor: `server/index.mts` (express e `expo-server`); as variáveis estão na tabela abaixo.
 - Login pela Conta da Rede (Dex, PKCE) e sessão em cookie cifrado: `src/servidor/`. A organização
   das rotas de servidor vem de `src/servidor/rede.ts`, não do ambiente: o Expo não embute
   `EXPO_PUBLIC_*` nas API routes.
@@ -136,13 +140,16 @@ APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://lo
 - O HTML das páginas vem de `src/app-rede/+html.tsx`; `public-rede/index.html` só vale para a agenda.
 - PWA: `/manifest.webmanifest`, `/pwa/*.png`, `/sw.js` (raiz do domínio, mesmos caminhos do PWA
   publicado) e página estática `/app/offline` (`src/app-rede/offline.tsx`). Os estáticos vêm de
-  `public-rede-app/`; o service worker é gerado por `src/servidor/pwa.ts` e guarda só a página
+  `public-rede-app/`; o service worker é gerado por `src/servidor/pwa.mts` e guarda só a página
   offline, o manifest e os ícones (nunca `/app/api/*`, login, callback ou logout).
 - Aba Agora: `GET /app/api/agora` (`src/servidor/agora.ts`) junta as `fontes` do contrato
   (`packages/tokens/org/<id>.json`) só em ordem de data, no `fuso` dele: 3 s de prazo e 300 s de
   cache por fonte, e a que falha sai em `indisponiveis`. Fonte `null` não é consultada.
   `APP_FAROL_*`, `APP_DECIDIM_URL`, `APP_LISTMONK_URL` e `APP_MUCUA_URL` trocam os endereços no
   servidor.
+- Aba Território: `GET /app/api/territorio` (`src/servidor/territorio.ts`) lista os agentes do Mapas
+  que estão no `recorteMapas` do contrato; os espaços vêm da agenda, como no Mapa do Farol. É uma
+  lista com "Ver no mapa", sem mapa desenhado (ADR-0016).
 - Boletins (Listmonk): desligados na Rede (`fontes.listmonk: null`), porque a instância
   `lista.mutirao.org.br` serve outras organizações e o arquivo público dela não separa por lista.
   Para religar: `fontes.listmonk` com o endereço e `fontes.listmonkLista` com o UUID da lista
@@ -151,7 +158,26 @@ APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://lo
   Sem `listmonkLista`, só aponte `fontes.listmonk` ou `APP_LISTMONK_URL` para uma instância que
   seja só da organização.
 - Ponta a ponta: `bash apps/app/scripts/e2e-rede.sh <spec>` exporta, sobe o servidor na porta 4321,
-  roda os specs do repositório `planejamento` e derruba o servidor no fim.
+  roda os specs do repositório `planejamento` e derruba o servidor no fim. O resumo traz pass, fail e
+  skipped de cada spec, com o motivo de cada teste pulado.
+
+Variáveis do servidor, lidas ao subir ou a cada pedido, nunca no build:
+
+| Variável                                               | Padrão                                     | Para quê                                                                   |
+| ------------------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------- |
+| `APP_SESSION_KEY`                                      | obrigatória                                | **Segredo.** 32 bytes em base64; cifra o cookie da sessão                  |
+| `XMPP_JWT_KEY`                                         | sem ela, o token do chat dá 503            | **Segredo.** Chave do ejabberd (campo `k` do JWK)                          |
+| `APP_PUBLIC_URL`                                       | a origem do pedido                         | Origem pública; necessária atrás de proxy, senão o cookie sai sem `Secure` |
+| `APP_SESSAO_REVOGADAS`                                 | só em memória                              | Arquivo das sessões encerradas; em produção, num volume persistente        |
+| `APP_DIST`, `APP_BASE`                                 | `dist`, `/app`                             | Pasta do export e caminho em que o app está montado                        |
+| `PORT`, `HOST`                                         | `4321`, `127.0.0.1`                        | Onde o servidor escuta                                                     |
+| `APP_OIDC_ISSUER`, `APP_OIDC_CLIENT_ID`                | o contrato                                 | Cliente público no Dex                                                     |
+| `OIDC_CONNECTOR_ID`                                    | `decidim`                                  | Conector do Dex; vazia mostra a tela de escolha                            |
+| `APP_FAROL_SUPABASE_URL`, `APP_FAROL_SUPABASE_CHAVE`   | sem elas, "Agenda indisponível"            | Supabase do Farol e a chave **publicável** dele                            |
+| `APP_FAROL_ORG`, `APP_FAROL_URL`, `APP_AGENDA_LIMITE`  | a do contrato, `https://farol.app.br`, `5` | Recorte, base dos links e número de eventos do Início                      |
+| `APP_DECIDIM_URL`, `APP_LISTMONK_URL`, `APP_MUCUA_URL` | o contrato                                 | Endereço de cada fonte                                                     |
+| `APP_MAPAS_URL`                                        | `https://mapas.tec.br`                     | Mapas do Território e dos links de Minha Rede                              |
+| `XMPP_DOMAIN`                                          | `xmpp.caicara.dev`                         | Domínio do JID no token; a tela usa o endereço fixo de `src/org/xmpp.ts`   |
 
 ## Variantes e EAS
 

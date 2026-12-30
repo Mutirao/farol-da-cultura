@@ -11,6 +11,10 @@ import {
 import { diaNoFuso, fimDoDia, instante } from "../src/org/fuso";
 import { rotasDaOrg } from "../src/servidor/rotas";
 
+vi.mock("expo-localization", () => ({
+  getLocales: () => [{ languageTag: "pt-BR" }],
+}));
+
 const FUSO = "America/Sao_Paulo";
 const FAROL = "https://farol.exemplo.org";
 const DECIDIM = "https://decide.exemplo.org";

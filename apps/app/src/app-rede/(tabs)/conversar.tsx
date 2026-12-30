@@ -1,3 +1,4 @@
+import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -11,18 +12,6 @@ import { type Leitura, lerEspacos } from "../../org/participar";
 import { salaValida, tituloDaSala } from "../../org/salas";
 import { urlLogin, useSessao } from "../../org/sessao";
 import { jidDaSala, XMPP_WS_URL } from "../../org/xmpp";
-
-const T = {
-  carregando: "Abrindo a conversa…",
-  escolha: "Escolha um espaço em Participar para conversar.",
-  naoAberto: "Esta sala não é de um espaço público aberto.",
-  decidimFora:
-    "Não foi possível ler o Decide agora. Tente de novo em instantes.",
-  verEspacos: "Ver espaços",
-  salaDe: "Sala de",
-  fora: "Entre com a sua conta da rede para conversar.",
-  entrar: "Entrar",
-};
 
 /** Endereço do token no mesmo servidor do app; no aparelho, o servidor público da organização. */
 const urlDoToken = (): string =>
@@ -75,12 +64,12 @@ export default function Conversar() {
   let erro: string | null = null;
   let aguardando = false;
   if (ativa && sessao.estado !== "carregando") {
-    if (!sala) erro = T.escolha;
+    if (!sala) erro = t("conversar.escolha");
     else if (sessao.estado === "fora")
-      erro = Platform.OS === "web" ? null : T.fora;
+      erro = Platform.OS === "web" ? null : t("conversar.fora");
     else if (leitura === null) aguardando = true;
-    else if (leitura.estado === "erro") erro = T.decidimFora;
-    else if (!titulo) erro = T.naoAberto;
+    else if (leitura.estado === "erro") erro = t("conversar.decidimFora");
+    else if (!titulo) erro = t("conversar.naoAberto");
   }
 
   const tituloPagina =
@@ -98,13 +87,13 @@ export default function Conversar() {
         {titulo && sala ? (
           <Cartao>
             <View {...marcadorSala}>
-              <Texto papel="corpo">{`${T.salaDe} ${titulo}`}</Texto>
+              <Texto papel="corpo">{t("conversar.salaDe", { titulo })}</Texto>
             </View>
           </Cartao>
         ) : null}
         {aguardando ? (
           <Cartao>
-            <Paragrafo>{T.carregando}</Paragrafo>
+            <Paragrafo>{t("conversar.carregando")}</Paragrafo>
           </Cartao>
         ) : null}
         {erro ? (
@@ -112,11 +101,14 @@ export default function Conversar() {
             <View {...marcadorErro}>
               <Paragrafo>{erro}</Paragrafo>
               {sessao.estado === "fora" ? (
-                <Ancora href={urlLogin("/conversar")} rotulo={T.entrar} />
+                <Ancora
+                  href={urlLogin("/conversar")}
+                  rotulo={t("sessao.entrar")}
+                />
               ) : (
                 <Ancora
                   href={`${CONTRATO.dominio.base}/participar`}
-                  rotulo={T.verEspacos}
+                  rotulo={t("conversar.verEspacos")}
                   variante="secundario"
                 />
               )}

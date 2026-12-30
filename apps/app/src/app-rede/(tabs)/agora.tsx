@@ -1,3 +1,4 @@
+import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -6,7 +7,6 @@ import { Cartao, Texto } from "../../agenda/componentes";
 import { Paragrafo, Tela } from "../../agenda/ui";
 import {
   acontecendo,
-  type Fonte,
   type Item,
   type Leitura,
   lerAgora,
@@ -17,28 +17,6 @@ import {
 import { Ligacao } from "../../org/Ligacao";
 import { CONTRATO } from "../../org/marca";
 import { Tempo } from "../../org/Tempo";
-
-const T = {
-  sobre:
-    "O que está acontecendo e o que vem nos próximos 60 dias, só em ordem de data.",
-  carregando: "Lendo a linha do tempo…",
-  erro: "Não foi possível ler a linha do tempo agora. Tente de novo em instantes.",
-  vazia: "Nada marcado por enquanto.",
-  agora: "Acontecendo agora",
-};
-const TIPOS: Record<Item["tipo"], string> = {
-  evento: "Evento",
-  reuniao: "Reunião",
-  processo: "Processo participativo aberto",
-  boletim: "Boletim",
-  "ao-vivo": "No ar",
-};
-const INDISPONIVEL: Record<Fonte, string> = {
-  agenda: "Agenda indisponível no momento.",
-  decidim: "Decide indisponível no momento.",
-  listmonk: "Boletins indisponíveis no momento.",
-  mucua: "Canais ao vivo indisponíveis no momento.",
-};
 
 function CartaoDoItem({
   item,
@@ -53,8 +31,8 @@ function CartaoDoItem({
   const marcador: object = { dataSet: { "agora-item": item.id } };
   const hora = rotuloDaHora(item, fuso);
   const tipo = [
-    TIPOS[item.tipo],
-    acontecendo(item, agora) && item.tipo !== "ao-vivo" ? T.agora : "",
+    t(`agora.tipo_${item.tipo}`),
+    acontecendo(item, agora) && item.tipo !== "ao-vivo" ? t("agora.agora") : "",
   ];
   return (
     <View {...marcador}>
@@ -94,13 +72,13 @@ function LinhaDoTempo({
         const aviso: object = { dataSet: { "agora-indisponivel": fonte } };
         return (
           <View key={fonte} {...aviso}>
-            <Paragrafo>{INDISPONIVEL[fonte]}</Paragrafo>
+            <Paragrafo>{t(`agora.indisponivel_${fonte}`)}</Paragrafo>
           </View>
         );
       })}
       {itens.length === 0 ? (
         <View {...vazia}>
-          <Paragrafo>{T.vazia}</Paragrafo>
+          <Paragrafo>{t("agora.vazia")}</Paragrafo>
         </View>
       ) : null}
       {porDia(itens, fuso).map(({ dia, itens: doDia }) => {
@@ -146,12 +124,14 @@ export default function Agora() {
       <ScrollView
         contentContainerStyle={{ gap: spacing["4"], padding: spacing["4"] }}
       >
-        <Paragrafo>{T.sobre}</Paragrafo>
+        <Paragrafo>{t("agora.sobre")}</Paragrafo>
         <View {...secao} style={{ gap: spacing["4"] }}>
-          {leitura === null ? <Paragrafo>{T.carregando}</Paragrafo> : null}
+          {leitura === null ? (
+            <Paragrafo>{t("agora.carregando")}</Paragrafo>
+          ) : null}
           {leitura?.estado === "erro" ? (
             <View {...erro}>
-              <Paragrafo>{T.erro}</Paragrafo>
+              <Paragrafo>{t("agora.erro")}</Paragrafo>
             </View>
           ) : null}
           {leitura?.estado === "pronto" ? (

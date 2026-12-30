@@ -1,3 +1,4 @@
+import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { Link, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -9,20 +10,6 @@ import { type Leitura, lerAgenda } from "../../org/agenda";
 import { Ligacao } from "../../org/Ligacao";
 import { urlLogin, useSessao } from "../../org/sessao";
 import { Tempo } from "../../org/Tempo";
-
-const T = {
-  titulo: "Uma conta para a rede toda",
-  texto:
-    "Entre com a sua conta da rede (a mesma do Decide) para se mapear no Mapas, participar das discussões e conversar.",
-  entrar: "Entrar",
-  minhaRede: "Abrir Minha Rede",
-  participar: "Ver os espaços para participar",
-  agenda: "Próximos eventos",
-  agendaIndisponivel: "Agenda indisponível no momento.",
-  agendaVazia: "Nenhum evento próximo.",
-  agendaFonte: "Agenda cultural do",
-  farol: "Farol.",
-};
 
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
@@ -60,16 +47,16 @@ function CartaoDaAgenda({ leitura }: { leitura: Leitura | null }) {
     <View {...secao}>
       <Cartao>
         <Texto papel="secao" accessibilityRole="header">
-          {T.agenda}
+          {t("entrada.agenda")}
         </Texto>
         {leitura?.estado === "erro" ? (
           <View {...indisponivel}>
-            <Paragrafo>{T.agendaIndisponivel}</Paragrafo>
+            <Paragrafo>{t("entrada.agendaIndisponivel")}</Paragrafo>
           </View>
         ) : null}
         {leitura?.estado === "pronto" && eventos.length === 0 ? (
           <View {...vazia}>
-            <Paragrafo>{T.agendaVazia}</Paragrafo>
+            <Paragrafo>{t("entrada.agendaVazia")}</Paragrafo>
           </View>
         ) : null}
         {eventos.length > 0 ? (
@@ -108,9 +95,9 @@ function CartaoDaAgenda({ leitura }: { leitura: Leitura | null }) {
             }}
           >
             <Texto papel="legenda" tom="apoio">
-              {T.agendaFonte}
+              {t("entrada.agendaFonte")}
             </Texto>
-            <Ligacao href={farol} rotulo={T.farol} />
+            <Ligacao href={farol} rotulo={t("entrada.agendaFonteLink")} />
           </View>
         ) : null}
       </Cartao>
@@ -123,7 +110,7 @@ export default function Inicio() {
   const sessao = useSessao();
   const leitura = useAgendaDaOrg();
   const router = useRouter();
-  const titulo = "Início";
+  const titulo = t("tabs.inicio");
   // `dataSet` vira `data-nav` na web; os tipos do expo-router não o conhecem.
   const navParticipar: object = { dataSet: { nav: "participar" } };
   return (
@@ -133,25 +120,25 @@ export default function Inicio() {
       >
         <Cartao>
           <Texto papel="secao" accessibilityRole="header">
-            {T.titulo}
+            {t("entrada.titulo")}
           </Texto>
-          <Paragrafo>{T.texto}</Paragrafo>
+          <Paragrafo>{t("entrada.texto")}</Paragrafo>
           {sessao.estado === "fora" ? (
             <Ancora
               href={urlLogin()}
-              rotulo={T.entrar}
+              rotulo={t("sessao.entrar")}
               marcador={{ entrar: "" }}
             />
           ) : null}
           {sessao.estado === "dentro" ? (
             <Botao
-              rotulo={T.minhaRede}
+              rotulo={t("entrada.minhaRede")}
               aoPressionar={() => router.push("/minha-rede")}
             />
           ) : null}
           <Link href="/participar" {...navParticipar}>
             <Texto papel="corpo" style={{ textDecorationLine: "underline" }}>
-              {T.participar}
+              {t("entrada.participar")}
             </Texto>
           </Link>
         </Cartao>

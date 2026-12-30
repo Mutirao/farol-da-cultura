@@ -1,25 +1,14 @@
-import { typography } from "@farol/tokens/native";
-import { useCores } from "../agenda/cores";
+import { Texto } from "../agenda/componentes";
 
 /**
  * Título da página offline como `<h1>` de verdade na web (o juiz procura `h1` no HTML estático,
- * que é o que o service worker guarda). No aparelho fica TituloOffline.tsx.
+ * que é o que o service worker guarda). No aparelho fica TituloOffline.tsx. O estilo fica no
+ * `Texto`, como em Tempo.web.tsx: num elemento do DOM, `lineHeight` sem unidade é multiplicador.
  */
 export function TituloOffline({ texto }: { texto: string }) {
-  const cores = useCores();
-  const tipo = typography.display;
   return (
-    <h1
-      style={{
-        color: cores.foreground,
-        fontSize: tipo.size,
-        lineHeight: tipo.lineHeight,
-        fontWeight: tipo.weight,
-        letterSpacing: tipo.tracking,
-        margin: 0,
-      }}
-    >
-      {texto}
+    <h1 style={{ margin: 0 }}>
+      <Texto papel="display">{texto}</Texto>
     </h1>
   );
 }

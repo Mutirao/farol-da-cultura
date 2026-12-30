@@ -15,7 +15,7 @@
 //                    sem ela o pedido chega como http e o cookie sai sem `Secure`.
 //   APP_BASE         caminho em que o app está montado; o mesmo `dominio.base` do contrato (/app).
 //   APP_DIST         pasta do export (dist). PORT (4321) e HOST (127.0.0.1).
-//   APP_OIDC_ISSUER, APP_OIDC_CLIENT_ID, OIDC_CONNECTOR_ID, APP_MAPAS_URL: ver src/servidor/config.ts.
+//   As outras (OIDC, XMPP, Farol, Decidim, Mapas, Listmonk, mucua): tabela em apps/app/README.md.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createRequestHandler } from "expo-server/adapter/express";
@@ -75,6 +75,14 @@ app.use("/pwa", express.static(join(cliente, "pwa"), { index: false }));
 // `index: false`: a página inicial é a que o Expo renderizou (dist/server), não o index.html da
 // pasta pública, que é o molde da agenda (SPA).
 app.use(base, express.static(cliente, { index: false, redirect: false }));
+// O export guarda os assets das dependências (a fonte dos ícones) em `assets/__node_modules/.pnpm`,
+// e o express.static não entrega caminho com pasta que começa por ponto. Montar essa pasta como
+// raiz libera só ela: dentro dela, e no resto do export, arquivo com ponto continua recusado.
+const DO_PNPM = "/assets/__node_modules/.pnpm";
+app.use(
+  `${base}${DO_PNPM}`,
+  express.static(join(cliente, DO_PNPM), { index: false, redirect: false }),
+);
 app.use(base, createRequestHandler({ build: join(dist, "server") }));
 // Erro de rota: o registro fica no servidor; a resposta não leva pilha nem mensagem.
 app.use(
