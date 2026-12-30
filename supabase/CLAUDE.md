@@ -4,9 +4,9 @@
 
 - CLI fixado em `3.1.0`, instalado como devDependency do workspace (`pnpm supabase <comando>`).
 - `config.toml`: Postgres 17, `auto_expose_new_tables = false` (GRANT explícito obrigatório em toda migração com RLS — padrão da skill `farol-rls`).
-- Hospedado: plano Free, projeto único `farol-dev` em `sa-east-1`. Sem `farol-hml`. Projeto Free pausa após ~7 dias de inatividade.
+- Hospedado: desde 29/12/2026, o base.mutirao.org.br (Supabase próprio no Coolify da OVH, mesmo banco e mesma base de contas da Conta da Rede; ADR-0016). Migração por `db push --db-url` num túnel até o Postgres; função de borda por `scripts/funcoes/publicar-base.sh`.
 - Nenhum `supabase db push` nesta fase — permissão negada explicitamente em `.claude/settings.json`, inclusive via `npx`/`pnpm exec`/`pnpm dlx`.
-- `service_role` nunca no cliente; MCP `supabase-dev` é `read_only=true` com `project_ref` vindo de variável de ambiente, nunca hardcoded.
+- `service_role` nunca no cliente; MCP `supabase-base` é o do Studio do base, pelo túnel `127.0.0.1:58321`, sempre com `?read_only=true`.
 
 - Leitura pública em JSON-LD (ADR-0013, `docs/contrato-schema-org-v1.md`): `agenda_{eventos,espacos,categorias}_jsonld` são `security invoker` (a RLS decide); os normalizadores moram em `jsonld.*`, schema que o PostgREST não expõe e o `anon` só usa por `grant` explícito. O pin do vocabulário schema.org está em `tests/020_contrato_jsonld.test.sql` e se confere com `node scripts/contrato/verificar-vocabulario.ts`.
 
