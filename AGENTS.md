@@ -72,7 +72,7 @@ Guia operacional do monorepo. Fonte de verdade para convenções; `CLAUDE.md` im
 
 - Observabilidade (H9/ADR-0004): **Expo Observe**, não Sentry.
 - Princípio geral: **manter o máximo nativo no Expo** — preferir a camada universal do Expo (`@expo/ui`, Expo Router, Expo Observe) a alternativas de terceiros sempre que uma opção nativa existir, inclusive na variante web (ADR-0005).
-- Supabase hospedado: plano Free, projeto único `farol-dev` em `sa-east-1` (sem `farol-hml`).
+- Supabase hospedado: desde 29/12/2026, o próprio base.mutirao.org.br, compartilhado com a Conta da Rede (ADR-0016). O cloud `farol-dev` fica só de leitura até 12/01/2027 e depois é pausado.
 - Sistemas legados (`farol-cultural`, `importador-idm`, API Node antiga): serão **arquivados**, não remediados item a item — ver nota em `docs/checklists/fase-0-contencao.md`.
 
 ## Decisões vigentes (ecossistema institucional, aceitas 17/11/2026 — ADR-0009)
