@@ -79,6 +79,10 @@ esperar() {
 
 cd "$app"
 echo "e2e-rede: exportando a web do app da Rede"
+# A agenda que o navegador lê (aba Território): sem as variáveis de quem chama, um endereço que não
+# existe (.invalid), para o spec responder por interceptação. Nenhuma chave de verdade.
+export EXPO_PUBLIC_SUPABASE_URL=${EXPO_PUBLIC_SUPABASE_URL:-http://supabase.invalid}
+export EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-chave-publica-e2e}
 EXPO_PUBLIC_ORG=rede EXPO_PUBLIC_SUPERFICIE=app EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1 CI=1 \
   APP_VARIANT=production NODE_OPTIONS=--max-old-space-size=2048 \
   setsid npx expo export --platform web --max-workers 2 --output-dir "$tmp/dist" \

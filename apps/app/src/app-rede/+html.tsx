@@ -24,11 +24,12 @@ const { light, dark } = MARCA.cores;
 // ordem; por isso o `!important`.
 const ESTILO = `
 body{background-color:${light.background}}
+[role=tab][id$="-trigger-index"]{display:none!important}
 @media (prefers-color-scheme:dark){body{background-color:${dark.background}}}
 @media (max-width:480px){
 [class*=navigationMenuRoot]{max-width:98vw!important}
-[class*=navigationMenuTrigger]{padding:0 11px!important}
-[class*=tabText]{font-size:14px!important}
+[class*=navigationMenuTrigger]{padding:0 6px!important}
+[class*=tabText]{font-size:13px!important}
 }`;
 
 export default function Html({ children }: PropsWithChildren) {

@@ -58,6 +58,9 @@ export function configDaOrg(org: string) {
     urlMapas: (): string =>
       semBarraFinal(limpo(process.env.APP_MAPAS_URL) ?? "https://mapas.tec.br"),
 
+    /** O filtro dos agentes do Mapas na aba Território; null não lista nenhum. */
+    recorteMapas: contrato.recorteMapas,
+
     /** O Decidim do contrato, ou o de `APP_DECIDIM_URL`. Organização sem Decidim é erro. */
     urlDecidim(): string {
       const url = limpo(process.env.APP_DECIDIM_URL) ?? contrato.fontes.decidim;

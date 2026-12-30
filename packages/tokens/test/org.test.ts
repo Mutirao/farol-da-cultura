@@ -35,12 +35,17 @@ describe("contrato por organização", () => {
     ]);
     expect(contratoDaOrg(null).oidc).toBeNull();
     expect(rotas("rede")).toEqual([
-      "index",
       "agora",
-      "participar",
+      "territorio",
       "conversar",
+      "participar",
       "minha-rede",
     ]);
+    expect(contratoDaOrg(null).recorteMapas).toBeNull();
+    expect(contratoDaOrg("rede").recorteMapas).toEqual({
+      subsite: 2,
+      tipos: [2],
+    });
     expect(contratoDaOrg("rede").dominio).toEqual({
       host: "rede.soberania.digital",
       base: "/app",
@@ -48,13 +53,30 @@ describe("contrato por organização", () => {
     expect(contratoDaOrg("rede").oidc?.clientId).toBe("app-rede");
   });
 
-  it.each(["marca", "abas", "pecas", "dominio", "oidc", "fuso", "fontes"])(
-    "contrato sem `%s` é recusado",
-    (campo) => {
-      const { [campo]: _, ...sem } = redeJson as Record<string, unknown>;
-      expect(() => lerContrato(sem)).toThrow(campo);
-    },
-  );
+  it.each([
+    "marca",
+    "abas",
+    "pecas",
+    "dominio",
+    "oidc",
+    "fuso",
+    "fontes",
+    "recorteMapas",
+  ])("contrato sem `%s` é recusado", (campo) => {
+    const { [campo]: _, ...sem } = redeJson as Record<string, unknown>;
+    expect(() => lerContrato(sem)).toThrow(campo);
+  });
+
+  it("recorte do Mapas pela metade é recusado: nunca vira todos os agentes", () => {
+    for (const recorteMapas of [{}, { subsite: 2 }, { tipos: [2] }])
+      expect(() => lerContrato({ ...redeJson, recorteMapas })).toThrow(
+        "recorteMapas",
+      );
+    const semTipo = { subsite: 2, tipos: [] };
+    expect(() => lerContrato({ ...redeJson, recorteMapas: semTipo })).toThrow(
+      "recorteMapas",
+    );
+  });
 
   it("fuso desconhecido, fonte ausente e fonte que não é endereço são recusados", () => {
     expect(() => lerContrato({ ...redeJson, fuso: "Brasil/Lugar" })).toThrow(

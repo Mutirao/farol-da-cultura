@@ -18,6 +18,7 @@ import {
   lerLogin,
   sessaoDoPedido,
 } from "./sessao";
+import { organizacoesDoRecorte } from "./territorio";
 import { tokenXmpp, xmppConfigurado } from "./xmpp";
 
 /** Por quanto tempo a lista pública do Decidim vale sem perguntar de novo. */
@@ -25,6 +26,9 @@ const CACHE_DOS_ESPACOS_MS = 60_000;
 
 /** Por quanto tempo a agenda pública do Farol vale sem perguntar de novo (300 s, como no Astro). */
 const CACHE_DA_AGENDA_MS = 300_000;
+
+/** Por quanto tempo os agentes públicos do Mapas valem sem perguntar de novo. */
+const CACHE_DO_TERRITORIO_MS = 300_000;
 
 /** Nenhuma resposta daqui pode ficar em cache: são da pessoa, ou mudam com a sessão dela. */
 function responder(
@@ -104,6 +108,33 @@ export function rotasDaOrg(org: string) {
     agendaGuardada = novo;
     lista.catch(() => {
       if (agendaGuardada === novo) agendaGuardada = undefined;
+    });
+    return lista;
+  };
+
+  let territorioGuardado:
+    | {
+        ate: number;
+        url: string;
+        lista: ReturnType<typeof organizacoesDoRecorte>;
+      }
+    | undefined;
+  /** Como os outros: só resposta boa fica; a chave é o endereço do Mapas lido no pedido. */
+  const lerOrganizacoes = () => {
+    const { recorteMapas } = config;
+    if (!recorteMapas) return Promise.resolve([]);
+    const url = config.urlMapas();
+    if (
+      territorioGuardado &&
+      territorioGuardado.ate > Date.now() &&
+      territorioGuardado.url === url
+    )
+      return territorioGuardado.lista;
+    const lista = organizacoesDoRecorte(url, recorteMapas);
+    const novo = { ate: Date.now() + CACHE_DO_TERRITORIO_MS, url, lista };
+    territorioGuardado = novo;
+    lista.catch(() => {
+      if (territorioGuardado === novo) territorioGuardado = undefined;
     });
     return lista;
   };
@@ -249,6 +280,26 @@ export function rotasDaOrg(org: string) {
     async agora(request: Request): Promise<Response> {
       if (config.origemRecusada(request)) return origemNaoPermitida();
       return json(200, await lerLinhaDoTempo());
+    },
+
+    /**
+     * GET /api/territorio: as organizações e núcleos do recorte, da API pública do Mapas. É a
+     * mesma lista para qualquer pessoa: a rota não lê a sessão. Mapas fora do ar é 502.
+     */
+    async territorio(request: Request): Promise<Response> {
+      if (config.origemRecusada(request)) return origemNaoPermitida();
+      try {
+        return json(200, { organizacoes: await lerOrganizacoes() });
+      } catch (e) {
+        // O erro do zod descreve o corpo da fonte: no registro vai só que o formato não serve.
+        console.error(
+          "[app/api/territorio]",
+          e instanceof Error && e.name !== "ZodError"
+            ? e.message
+            : "resposta fora do formato",
+        );
+        return json(502, { erro: "Mapas indisponível" });
+      }
     },
 
     /**

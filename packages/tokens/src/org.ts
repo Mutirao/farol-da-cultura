@@ -12,6 +12,7 @@ const Hex = z.string().regex(/^#[0-9A-F]{6}$/);
 const RotaDeAba = z.enum([
   "index",
   "agora",
+  "territorio",
   "agenda",
   "mapa",
   "favoritos",
@@ -79,6 +80,19 @@ const ContratoOrgSchema = z.strictObject({
     /** Mucua da Baobáxia: quem está no ar (`/api/v3/canais/no-ar`). */
     mucua: z.url().nullable(),
   }),
+  /**
+   * Quais agentes do Mapas (API pública) são as organizações e núcleos desta organização. As duas
+   * dimensões se combinam por E e são obrigatórias, para o filtro nunca virar "todos os agentes".
+   * null: a organização não lista agentes.
+   */
+  recorteMapas: z
+    .strictObject({
+      /** Id do subsite dela no Mapas. */
+      subsite: z.number().int().positive(),
+      /** Tipos de agente: 1 é individual, 2 é coletivo. */
+      tipos: z.array(z.number().int().positive()).min(1),
+    })
+    .nullable(),
 });
 export type ContratoOrg = z.infer<typeof ContratoOrgSchema>;
 

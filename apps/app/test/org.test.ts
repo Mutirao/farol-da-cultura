@@ -230,10 +230,10 @@ describe("org=rede", () => {
   it("o app da Rede tem as abas do contrato, rotas em pasta própria e servidor", async () => {
     const { config } = await comOrg("rede", "app");
     expect(await abasNaTela()).toEqual([
-      ["index", "Início"],
       ["agora", "Agora"],
-      ["participar", "Participar"],
+      ["territorio", "Território"],
       ["conversar", "Conversar"],
+      ["participar", "Participar"],
       ["minha-rede", "Minha Rede"],
     ]);
     const cfg = await config();

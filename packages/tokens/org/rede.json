@@ -11,20 +11,20 @@
   },
   "abas": [
     {
-      "rota": "index",
-      "rotulo": "Início"
-    },
-    {
       "rota": "agora",
       "rotulo": "Agora"
     },
     {
-      "rota": "participar",
-      "rotulo": "Participar"
+      "rota": "territorio",
+      "rotulo": "Território"
     },
     {
       "rota": "conversar",
       "rotulo": "Conversar"
+    },
+    {
+      "rota": "participar",
+      "rotulo": "Participar"
     },
     {
       "rota": "minha-rede",
@@ -54,5 +54,9 @@
     "decidim": "https://decide.caicara.dev",
     "listmonk": "https://lista.mutirao.org.br",
     "mucua": null
+  },
+  "recorteMapas": {
+    "subsite": 2,
+    "tipos": [2]
   }
 }

@@ -7,7 +7,6 @@ import { Paragrafo, Tela } from "../../agenda/ui";
 import { Ancora } from "../../org/Ancora";
 import { type Leitura, lerAgenda } from "../../org/agenda";
 import { Ligacao } from "../../org/Ligacao";
-import { CONTRATO } from "../../org/marca";
 import { urlLogin, useSessao } from "../../org/sessao";
 import { Tempo } from "../../org/Tempo";
 
@@ -124,7 +123,7 @@ export default function Inicio() {
   const sessao = useSessao();
   const leitura = useAgendaDaOrg();
   const router = useRouter();
-  const titulo = CONTRATO.abas.find((a) => a.rota === "index")?.rotulo ?? "";
+  const titulo = "Início";
   // `dataSet` vira `data-nav` na web; os tipos do expo-router não o conhecem.
   const navParticipar: object = { dataSet: { nav: "participar" } };
   return (
