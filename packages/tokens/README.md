@@ -36,6 +36,17 @@ O app não lê `primary`, `brand.*` nem `chart-*`: a ação é `brand-link` (azu
 marca é `hero`, e `sun` marca só "agora/aqui" (um por tela). Ver
 [plano de identidade](../../docs/plans/2026-12-13-plano-identidade-visual.md).
 
+## Contrato de organização (`org/<id>.json`)
+
+Um JSON por organização ([ADR-0016](../../docs/adr/0016-app-da-organizacao-e-este-app.md)): marca,
+abas, peças, domínio e cliente OIDC público. É a única fonte da marca; nenhum segredo entra aqui.
+`src/org.ts` valida com zod e exporta `contratoDaOrg` e `marcaDaOrg`; `apps/app/app.config.ts` lê o
+mesmo arquivo com `fs`. Com `marca.cores: null` (o Farol) valem as cores de `tokens.json`.
+
+Organização nova: o JSON, a linha em `contratos` (`src/org.ts`), a pasta de rotas e a pasta web em
+`apps/app`, e o recorte em `public.organizacoes`. Aba nova: o valor em `RotaDeAba`, o ícone em
+`apps/app/src/org/abas.ts` e o arquivo da rota.
+
 ## Uso
 
 ```css

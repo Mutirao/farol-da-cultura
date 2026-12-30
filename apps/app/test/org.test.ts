@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { colors, palette } from "@farol/tokens/native";
-import { marcas } from "@farol/tokens/org";
+import { contratos, marcas } from "@farol/tokens/org";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buscarAgenda,
@@ -16,7 +16,14 @@ vi.mock("expo-localization", () => ({
 
 // Telas e provider reais; só a ponte nativa e a navegação são falsas.
 const esquema = vi.hoisted(() => ({ atual: "light" }));
-vi.mock("react-native", () => ({ useColorScheme: () => esquema.atual }));
+vi.mock("react-native", () => ({
+  Platform: { OS: "web" },
+  useColorScheme: () => esquema.atual,
+}));
+vi.mock("expo-router/native-tabs", () => {
+  const Trigger = Object.assign(() => null, { Icon: "Icon", Label: "Label" });
+  return { NativeTabs: Object.assign(() => null, { Trigger }) };
+});
 vi.mock("../../../packages/ui-native/node_modules/@expo/ui", () => ({
   Host: "Host",
 }));
@@ -152,6 +159,22 @@ async function coresNaTela(modo: "light" | "dark") {
   };
 }
 
+/** Abas que o layout real monta: rota e rótulo, na ordem da barra. */
+async function abasNaTela() {
+  const { default: Layout } = await import("../src/app/(tabs)/_layout");
+  type Aba = { props: { name: string; children: [unknown, Rotulo] } };
+  type Rotulo = { props: { children: string } };
+  const abas = Layout().props.children as Aba[];
+  return abas.map(({ props }) => [
+    props.name,
+    props.children[1].props.children,
+  ]);
+}
+const rotas = (pasta: string) =>
+  readdirSync(new URL(`../src/${pasta}/`, import.meta.url), {
+    recursive: true,
+  }).map(String);
+
 const pastaWeb = (pasta: string) => new URL(`../${pasta}/`, import.meta.url);
 const lerWeb = (pasta: string, arquivo: string) =>
   readFileSync(new URL(arquivo, pastaWeb(pasta)), "utf8");
@@ -200,6 +223,30 @@ describe("org=rede", () => {
     );
     expect(cfg.ios?.bundleIdentifier).toBe("br.com.farol.cultura.rede");
     expect(JSON.stringify(cfg.plugins)).toContain("O app da Rede usa");
+  });
+
+  it("as abas são as do contrato, com as rotas em pasta própria", async () => {
+    const { config } = await comOrg("rede");
+    expect(await abasNaTela()).toEqual([
+      ["index", "Início"],
+      ["participar", "Participar"],
+      ["conversar", "Conversar"],
+      ["minha-rede", "Minha Rede"],
+    ]);
+    expect((await config()).plugins).toContainEqual([
+      "expo-router",
+      { root: "src/app-rede" },
+    ]);
+  });
+
+  it("todo endereço do Farol continua abrindo no app da Rede", () => {
+    const enderecos = (pasta: string) =>
+      rotas(pasta)
+        .filter((f) => f.endsWith(".tsx") && !f.startsWith("(dev)"))
+        .map((f) => f.replace("(tabs)/", ""));
+    expect(enderecos("app-rede")).toEqual(
+      expect.arrayContaining(enderecos("app")),
+    );
   });
 
   it("nenhum texto da Rede cita o Farol", async () => {
@@ -263,6 +310,18 @@ describe("org=rede", () => {
 });
 
 describe("sem EXPO_PUBLIC_ORG", () => {
+  it("as abas são as cinco de sempre, com os mesmos rótulos", async () => {
+    const { i18n, config } = await comOrg(undefined);
+    expect(await abasNaTela()).toEqual([
+      ["index", i18n.t("tabs.inicio")],
+      ["agenda", i18n.t("tabs.agenda")],
+      ["mapa", i18n.t("tabs.mapa")],
+      ["favoritos", i18n.t("tabs.favoritos")],
+      ["conta", i18n.t("tabs.conta")],
+    ]);
+    expect((await config()).plugins).toContain("expo-router");
+  });
+
   it.each([undefined, "", "farol"])("%j é o Farol, sem recorte", (valor) => {
     expect(orgDoAmbiente(valor)).toBeNull();
   });
@@ -332,6 +391,19 @@ describe("sem EXPO_PUBLIC_ORG", () => {
       '"O Farol usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada."',
     );
     expect(await (await comOrg("farol")).config()).toEqual(semVariavel);
+  });
+});
+
+describe("contrato", () => {
+  it.each(Object.values(contratos))("toda aba de $id tem rota", (contrato) => {
+    const pasta = contrato.id === "farol" ? "app" : `app-${contrato.id}`;
+    for (const { rota } of contrato.abas)
+      expect(
+        existsSync(
+          new URL(`../src/${pasta}/(tabs)/${rota}.tsx`, import.meta.url),
+        ),
+        rota,
+      ).toBe(true);
   });
 });
 

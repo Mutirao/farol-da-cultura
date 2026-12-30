@@ -1,0 +1,47 @@
+{
+  "id": "rede",
+  "marca": {
+    "nome": "Rede pela Soberania Digital",
+    "sujeito": "O app da Rede",
+    "cores": {
+      "cor": "#1F6F4A",
+      "corClara": "#E3EFE7",
+      "destaque": "#D99A1E"
+    }
+  },
+  "abas": [
+    {
+      "rota": "index",
+      "rotulo": "Início"
+    },
+    {
+      "rota": "participar",
+      "rotulo": "Participar"
+    },
+    {
+      "rota": "conversar",
+      "rotulo": "Conversar"
+    },
+    {
+      "rota": "minha-rede",
+      "rotulo": "Minha Rede"
+    }
+  ],
+  "pecas": [
+    "agenda",
+    "mapas",
+    "decidim",
+    "xmpp",
+    "baobaxia",
+    "publicador",
+    "nextcloud"
+  ],
+  "dominio": {
+    "host": "rede.soberania.digital",
+    "base": "/app"
+  },
+  "oidc": {
+    "issuer": "https://auth.caicara.dev",
+    "clientId": "app-rede"
+  }
+}

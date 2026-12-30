@@ -1,39 +1,38 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { ContratoOrg } from "@farol/tokens/org";
 import type { ExpoConfig } from "expo/config";
+
+// Organização do app (ADR-0016), fixada no build. Sem a variável (ou `farol`) é o Farol. Este
+// arquivo roda no carregador de config do Expo/EAS, que não importa TypeScript do workspace: por
+// isso o contrato é lido do JSON, a mesma fonte de packages/tokens/src/org.ts (que o valida).
+const tokens = join(__dirname, "../../packages/tokens");
+const slugOrg = process.env.EXPO_PUBLIC_ORG || "farol";
+if (!readdirSync(join(tokens, "org")).includes(`${slugOrg}.json`))
+  throw new Error(`EXPO_PUBLIC_ORG sem marca cadastrada: ${slugOrg}`);
+const lerJson = (arquivo: string) =>
+  JSON.parse(readFileSync(join(tokens, arquivo), "utf8"));
+const { marca }: ContratoOrg = lerJson(`org/${slugOrg}.json`);
+const outraOrg = slugOrg !== "farol";
 
 const variants = {
   development: { id: "br.com.farol.cultura.dev", name: "Farol Dev" },
   preview: { id: "br.com.farol.cultura.preview", name: "Farol Preview" },
-  production: { id: "br.com.farol.cultura", name: "Farol da Cultura" },
+  production: { id: "br.com.farol.cultura", name: marca.nome },
 } as const;
 const variant = process.env.APP_VARIANT ?? "development";
 if (!(variant in variants)) throw new Error(`APP_VARIANT inválida: ${variant}`);
 const farol = variants[variant as keyof typeof variants];
 
-// Organização do kit soberano (ADR-0015), fixada no build. Sem a variável (ou `farol`) é o Farol.
-// Nome e fundo repetem packages/tokens/src/org.ts pelo mesmo motivo de CREME, abaixo.
-const organizacoes: Record<
-  string,
-  { nome: string; sujeito: string; fundo: string }
-> = {
-  rede: {
-    nome: "Rede pela Soberania Digital",
-    sujeito: "O app da Rede",
-    // biome-ignore lint/plugin: cor de marca duplicada de packages/tokens por limitação do carregador de config.
-    fundo: "#E3EFE7",
-  },
-};
-const slugOrg = process.env.EXPO_PUBLIC_ORG || "farol";
-if (slugOrg !== "farol" && !Object.hasOwn(organizacoes, slugOrg))
-  throw new Error(`EXPO_PUBLIC_ORG sem marca cadastrada: ${slugOrg}`);
-const org = organizacoes[slugOrg];
 // HTML inicial, prévia de link e manifest não passam pelo Metro: o Expo os copia desta pasta.
 // O config é lido antes da cópia, então qualquer `expo export`/`expo start` pega a pasta certa.
-if (org) process.env.EXPO_PUBLIC_FOLDER = `public-${slugOrg}`;
+if (outraOrg) process.env.EXPO_PUBLIC_FOLDER = `public-${slugOrg}`;
 // Identificador próprio: o app de outra organização nunca se instala por cima do Farol.
-const selected = org
+const selected = outraOrg
   ? {
       id: `${farol.id}.${slugOrg}`,
-      name: variant === "production" ? org.nome : `${org.nome} (${variant})`,
+      name:
+        variant === "production" ? marca.nome : `${marca.nome} (${variant})`,
     }
   : farol;
 // Build de loja: sem as ferramentas de desenvolvimento e só com as permissões que o app usa.
@@ -52,11 +51,9 @@ function hostWebPublico(bruto: string | undefined): string | null {
 }
 const webHost = hostWebPublico(process.env.EXPO_PUBLIC_WEB_URL);
 
-// Creme da marca (`farol.cream` em packages/tokens). Este arquivo roda no carregador de config
-// do Expo/EAS, que não importa TypeScript do workspace; por isso o valor é repetido aqui.
-// biome-ignore lint/plugin: cor de marca duplicada de packages/tokens por limitação do carregador de config.
-const CREME = "#FDF3F1";
-const FUNDO = org?.fundo ?? CREME;
+// Fundo do ícone e da splash: a cor clara da organização ou o creme do Farol.
+const FUNDO: string =
+  marca.cores?.corClara ?? lerJson("tokens.json").palette.farol.cream;
 
 const config: ExpoConfig = {
   name: selected.name,
@@ -116,7 +113,9 @@ const config: ExpoConfig = {
       : {}),
   },
   plugins: [
-    "expo-router",
+    // Cada rota vira um arquivo no build web: as da outra organização ficam em pasta própria
+    // (src/app-<org>), senão entrariam no build do Farol, que usa a raiz padrão (src/app).
+    outraOrg ? ["expo-router", { root: `src/app-${slugOrg}` }] : "expo-router",
     "expo-localization",
     // Cliente de desenvolvimento só nas variantes de desenvolvimento: no build de loja ele deixaria
     // no Info.plist as frases de rede local e movimento, sem uso no app.
@@ -126,7 +125,7 @@ const config: ExpoConfig = {
       // Só "enquanto em uso": as chaves "sempre" (com texto genérico) ficam de fora.
       "expo-location",
       {
-        locationWhenInUsePermission: `${org?.sujeito ?? "O Farol"} usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada.`,
+        locationWhenInUsePermission: `${marca.sujeito} usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada.`,
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         // Sem localização em segundo plano, não há uso de atividade de movimento.
