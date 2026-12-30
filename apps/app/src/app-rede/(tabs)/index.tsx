@@ -1,12 +1,12 @@
 import { spacing } from "@farol/tokens/native";
 import { Link, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Botao, Cartao, Texto } from "../../agenda/componentes";
-import { abrirPagina } from "../../agenda/links";
 import { Paragrafo, Tela } from "../../agenda/ui";
 import { Ancora } from "../../org/Ancora";
 import { type Leitura, lerAgenda } from "../../org/agenda";
+import { Ligacao } from "../../org/Ligacao";
 import { CONTRATO } from "../../org/marca";
 import { urlLogin, useSessao } from "../../org/sessao";
 import { Tempo } from "../../org/Tempo";
@@ -34,28 +34,6 @@ const dataHora = (iso: string) =>
     minute: "2-digit",
     timeZone: "America/Sao_Paulo",
   });
-
-/** Link de texto para um evento do Farol (ou para a agenda dele); na web é um `<a>` em nova aba. */
-function Ligacao({ href, rotulo }: { href: string; rotulo: string }) {
-  // `href` e `hrefAttrs` são do react-native-web; os tipos do React Native não os conhecem.
-  const web: object = {
-    href,
-    hrefAttrs: { target: "_blank", rel: "noopener" },
-  };
-  return (
-    <Texto
-      {...web}
-      papel="corpo"
-      peso="600"
-      tom="acao"
-      accessibilityRole="link"
-      onPress={Platform.OS === "web" ? undefined : () => void abrirPagina(href)}
-      style={{ textDecorationLine: "underline" }}
-    >
-      {rotulo}
-    </Texto>
-  );
-}
 
 /** Barra de abas na web mantém as telas montadas: lê a agenda só com o Início em foco. */
 function useAgendaDaOrg(): Leitura | null {

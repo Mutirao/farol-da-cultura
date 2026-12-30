@@ -129,6 +129,11 @@ APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://lo
   publicado) e página estática `/app/offline` (`src/app-rede/offline.tsx`). Os estáticos vêm de
   `public-rede-app/`; o service worker é gerado por `src/servidor/pwa.ts` e guarda só a página
   offline, o manifest e os ícones (nunca `/app/api/*`, login, callback ou logout).
+- Aba Agora: `GET /app/api/agora` (`src/servidor/agora.ts`) junta as `fontes` do contrato
+  (`packages/tokens/org/<id>.json`) só em ordem de data, no `fuso` dele: 3 s de prazo e 300 s de
+  cache por fonte, e a que falha sai em `indisponiveis`. Fonte `null` não é consultada.
+  `APP_FAROL_*`, `APP_DECIDIM_URL`, `APP_LISTMONK_URL` e `APP_MUCUA_URL` trocam os endereços no
+  servidor.
 - Ponta a ponta: `bash apps/app/scripts/e2e-rede.sh <spec>` exporta, sobe o servidor na porta 4321,
   roda os specs do repositório `planejamento` e derruba o servidor no fim.
 

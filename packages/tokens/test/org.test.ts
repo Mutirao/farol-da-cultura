@@ -36,6 +36,7 @@ describe("contrato por organização", () => {
     expect(contratoDaOrg(null).oidc).toBeNull();
     expect(rotas("rede")).toEqual([
       "index",
+      "agora",
       "participar",
       "conversar",
       "minha-rede",
@@ -47,13 +48,23 @@ describe("contrato por organização", () => {
     expect(contratoDaOrg("rede").oidc?.clientId).toBe("app-rede");
   });
 
-  it.each(["marca", "abas", "pecas", "dominio", "oidc"])(
+  it.each(["marca", "abas", "pecas", "dominio", "oidc", "fuso", "fontes"])(
     "contrato sem `%s` é recusado",
     (campo) => {
       const { [campo]: _, ...sem } = redeJson as Record<string, unknown>;
       expect(() => lerContrato(sem)).toThrow(campo);
     },
   );
+
+  it("fuso desconhecido, fonte ausente e fonte que não é endereço são recusados", () => {
+    expect(() => lerContrato({ ...redeJson, fuso: "Brasil/Lugar" })).toThrow(
+      "fuso",
+    );
+    const { mucua: _, ...sem } = redeJson.fontes;
+    expect(() => lerContrato({ ...redeJson, fontes: sem })).toThrow("mucua");
+    const fontes = { ...redeJson.fontes, listmonk: "lista" };
+    expect(() => lerContrato({ ...redeJson, fontes })).toThrow("listmonk");
+  });
 
   it("aba desconhecida e lista de abas vazia são recusadas", () => {
     const aba = { rota: "fantasma", rotulo: "Fantasma" };

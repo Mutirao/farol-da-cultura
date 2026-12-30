@@ -58,10 +58,33 @@ export function configDaOrg(org: string) {
     urlMapas: (): string =>
       semBarraFinal(limpo(process.env.APP_MAPAS_URL) ?? "https://mapas.tec.br"),
 
-    urlDecidim: (): string =>
-      semBarraFinal(
-        limpo(process.env.APP_DECIDIM_URL) ?? "https://decide.caicara.dev",
-      ),
+    /** O Decidim do contrato, ou o de `APP_DECIDIM_URL`. Organização sem Decidim é erro. */
+    urlDecidim(): string {
+      const url = limpo(process.env.APP_DECIDIM_URL) ?? contrato.fontes.decidim;
+      if (!url) throw new Error(`organização sem Decidim: ${contrato.id}`);
+      return semBarraFinal(url);
+    },
+
+    /** Fuso da instância, para dias e horas da aba Agora. */
+    fuso: contrato.fuso,
+
+    /**
+     * Endereço de cada fonte da aba Agora: o do contrato, ou o da variável. null é fonte que a
+     * organização não usa: não é consultada nem aparece como indisponível.
+     */
+    fontesDoAgora() {
+      const { fontes } = contrato;
+      const url = (variavel: string | undefined, doContrato: string | null) => {
+        const valor = limpo(variavel) ?? doContrato;
+        return valor ? semBarraFinal(valor) : null;
+      };
+      return {
+        agenda: url(process.env.APP_FAROL_URL, fontes.agenda),
+        decidim: url(process.env.APP_DECIDIM_URL, fontes.decidim),
+        listmonk: url(process.env.APP_LISTMONK_URL, fontes.listmonk),
+        mucua: url(process.env.APP_MUCUA_URL, fontes.mucua),
+      };
+    },
 
     /** Base dos links da agenda do Farol, com barra final (os @id do contrato são relativos). */
     urlFarol: (): string =>

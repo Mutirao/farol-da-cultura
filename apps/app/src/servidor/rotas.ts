@@ -1,6 +1,7 @@
 // As rotas de servidor do app de uma organização. Os arquivos `+api.ts` de src/app-<org> só ligam
 // o método HTTP a uma função daqui.
 import { proximosEventos } from "./agenda";
+import { linhaDoTempo } from "./agora";
 import { configDaOrg } from "./config";
 import { espacosAbertos } from "./decidim";
 import {
@@ -106,6 +107,8 @@ export function rotasDaOrg(org: string) {
     });
     return lista;
   };
+
+  const lerLinhaDoTempo = linhaDoTempo(config);
 
   return {
     /** GET /login: começa o login com PKCE S256, state e nonce presos ao navegador por cookie. */
@@ -237,6 +240,15 @@ export function rotasDaOrg(org: string) {
         );
         return json(502, { farol: farolUrl });
       }
+    },
+
+    /**
+     * GET /api/agora: a linha do tempo pública da organização. É a mesma para qualquer pessoa: a
+     * rota não lê a sessão. Fonte fora do ar vai em `indisponiveis`, com 200 e o resto da lista.
+     */
+    async agora(request: Request): Promise<Response> {
+      if (config.origemRecusada(request)) return origemNaoPermitida();
+      return json(200, await lerLinhaDoTempo());
     },
 
     /**

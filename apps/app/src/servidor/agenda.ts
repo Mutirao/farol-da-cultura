@@ -24,7 +24,11 @@ export interface ProximoEvento {
 interface No {
   "@id": string;
   name?: string;
-  subEvent?: { startDate?: string; location?: { "@id"?: string } }[];
+  subEvent?: {
+    startDate?: string;
+    endDate?: string;
+    location?: { "@id"?: string };
+  }[];
 }
 interface Resposta {
   "@graph"?: No[];
@@ -78,6 +82,23 @@ async function feed(
   throw new Error(`${rpc}: mais de ${MAX_PAGINAS} páginas`);
 }
 
+/** Os eventos do recorte, com todas as ocorrências, e o nome de cada espaço por @id. */
+export async function lerRecorte(
+  opcoes: OpcoesDaAgenda,
+  signal: AbortSignal,
+): Promise<{ eventos: No[]; lugares: Map<string, string> }> {
+  if (!opcoes.supabaseUrl || !opcoes.chavePublicavel?.trim())
+    throw new Error("agenda do Farol não configurada");
+  const [eventos, espacos] = await Promise.all([
+    feed(opcoes, "agenda_eventos_jsonld", signal),
+    feed(opcoes, "agenda_espacos_jsonld", signal),
+  ]);
+  return {
+    eventos,
+    lugares: new Map(espacos.map((e) => [e["@id"], e.name ?? ""])),
+  };
+}
+
 /**
  * Até `limite` eventos do recorte, em ordem cronológica da próxima ocorrência futura (sem
  * ranking). Lança erro se o Farol falhar ou passar de 3 s. O cache fica em quem chama (rotas.ts),
@@ -86,17 +107,12 @@ async function feed(
 export async function proximosEventos(
   opcoes: OpcoesDaAgenda,
 ): Promise<ProximoEvento[]> {
-  const url = opcoes.supabaseUrl?.replace(/\/$/, "");
-  const chave = opcoes.chavePublicavel?.trim();
-  if (!url || !chave) throw new Error("agenda do Farol não configurada");
   const base = opcoes.farolUrl.replace(/\/?$/, "/");
   const agora = opcoes.agora ?? Date.now();
-  const signal = AbortSignal.timeout(TIMEOUT_MS);
-  const [eventos, espacos] = await Promise.all([
-    feed(opcoes, "agenda_eventos_jsonld", signal),
-    feed(opcoes, "agenda_espacos_jsonld", signal),
-  ]);
-  const lugares = new Map(espacos.map((e) => [e["@id"], e.name ?? ""]));
+  const { eventos, lugares } = await lerRecorte(
+    opcoes,
+    AbortSignal.timeout(TIMEOUT_MS),
+  );
   const lista: ProximoEvento[] = [];
   for (const e of eventos) {
     const comData = (e.subEvent ?? []).filter(

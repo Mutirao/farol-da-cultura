@@ -32,5 +32,12 @@
     "host": "farol.app.br",
     "base": ""
   },
-  "oidc": null
+  "oidc": null,
+  "fuso": "America/Sao_Paulo",
+  "fontes": {
+    "agenda": null,
+    "decidim": null,
+    "listmonk": null,
+    "mucua": null
+  }
 }

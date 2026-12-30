@@ -11,6 +11,7 @@ const Hex = z.string().regex(/^#[0-9A-F]{6}$/);
 /** Abas que o app sabe mostrar: cada uma tem ícone em `apps/app/src/org/abas.ts` e rota própria. */
 const RotaDeAba = z.enum([
   "index",
+  "agora",
   "agenda",
   "mapa",
   "favoritos",
@@ -20,6 +21,15 @@ const RotaDeAba = z.enum([
   "minha-rede",
 ]);
 export type RotaDeAba = z.infer<typeof RotaDeAba>;
+
+function fusoConhecido(fuso: string): boolean {
+  try {
+    new Intl.DateTimeFormat("pt-BR", { timeZone: fuso });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const ContratoOrgSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]+$/),
@@ -57,6 +67,18 @@ const ContratoOrgSchema = z.strictObject({
   oidc: z
     .strictObject({ issuer: z.url(), clientId: z.string().min(1) })
     .nullable(),
+  /** Fuso da instância (IANA): em que dia e hora as coisas da aba Agora acontecem. */
+  fuso: z.string().refine(fusoConhecido, "fuso desconhecido"),
+  /** De onde a aba Agora lê: o endereço público de cada fonte. null: a organização não a usa. */
+  fontes: z.strictObject({
+    /** Farol: base dos links. O recorte é o de `public.organizacoes`. */
+    agenda: z.url().nullable(),
+    decidim: z.url().nullable(),
+    /** Listmonk: o arquivo público de boletins (`/api/public/archive`). */
+    listmonk: z.url().nullable(),
+    /** Mucua da Baobáxia: quem está no ar (`/api/v3/canais/no-ar`). */
+    mucua: z.url().nullable(),
+  }),
 });
 export type ContratoOrg = z.infer<typeof ContratoOrgSchema>;
 

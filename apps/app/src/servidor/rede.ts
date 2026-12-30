@@ -10,4 +10,5 @@ export const {
   espacos,
   xmppToken,
   agenda,
+  agora,
 } = rotasDaOrg("rede");

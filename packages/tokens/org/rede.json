@@ -15,6 +15,10 @@
       "rotulo": "Início"
     },
     {
+      "rota": "agora",
+      "rotulo": "Agora"
+    },
+    {
       "rota": "participar",
       "rotulo": "Participar"
     },
@@ -43,5 +47,12 @@
   "oidc": {
     "issuer": "https://auth.caicara.dev",
     "clientId": "app-rede"
+  },
+  "fuso": "America/Sao_Paulo",
+  "fontes": {
+    "agenda": "https://farol.app.br",
+    "decidim": "https://decide.caicara.dev",
+    "listmonk": "https://lista.mutirao.org.br",
+    "mucua": null
   }
 }

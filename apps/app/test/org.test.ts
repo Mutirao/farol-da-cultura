@@ -231,6 +231,7 @@ describe("org=rede", () => {
     const { config } = await comOrg("rede", "app");
     expect(await abasNaTela()).toEqual([
       ["index", "Início"],
+      ["agora", "Agora"],
       ["participar", "Participar"],
       ["conversar", "Conversar"],
       ["minha-rede", "Minha Rede"],
