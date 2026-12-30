@@ -12,8 +12,16 @@ if (!readdirSync(join(tokens, "org")).includes(`${slugOrg}.json`))
   throw new Error(`EXPO_PUBLIC_ORG sem marca cadastrada: ${slugOrg}`);
 const lerJson = (arquivo: string) =>
   JSON.parse(readFileSync(join(tokens, arquivo), "utf8"));
-const { marca }: ContratoOrg = lerJson(`org/${slugOrg}.json`);
+const { marca, dominio }: ContratoOrg = lerJson(`org/${slugOrg}.json`);
 const outraOrg = slugOrg !== "farol";
+// Superfície do build de outra organização. Sem a variável é a agenda com a marca dela, igual à
+// publicada desde 63a2e58 (mesmas rotas e abas do Farol, SPA). `app` é o app da organização: rotas
+// próprias em src/app-<org>, API routes num servidor Node e a base do contrato (`/app`). No Farol a
+// variável não muda nada.
+const superficie = process.env.EXPO_PUBLIC_SUPERFICIE || "agenda";
+if (superficie !== "agenda" && superficie !== "app")
+  throw new Error(`EXPO_PUBLIC_SUPERFICIE inválida: ${superficie}`);
+const appDaOrg = outraOrg && superficie === "app";
 
 const variants = {
   development: { id: "br.com.farol.cultura.dev", name: "Farol Dev" },
@@ -66,7 +74,12 @@ const config: ExpoConfig = {
   // no cliente e /evento/[id] é dinâmico; pré-renderizar (static) não traria dados.
   // O HTML (título, idioma, descrição, ícones e tags de compartilhamento) vem de public/index.html
   // (public-<org>/index.html no build de outra organização).
-  web: { output: "single", favicon: "./assets/images/favicon.png" },
+  // O app da organização é `static`: uma página por rota mais as API routes (login, sessão), servidas
+  // por apps/app/server; o HTML dele vem de src/app-<org>/+html.tsx.
+  web: {
+    output: appDaOrg ? "static" : "single",
+    favicon: "./assets/images/favicon.png",
+  },
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: selected.id,
@@ -113,9 +126,11 @@ const config: ExpoConfig = {
       : {}),
   },
   plugins: [
-    // Cada rota vira um arquivo no build web: as da outra organização ficam em pasta própria
+    // Cada rota vira um arquivo no build web: as do app da organização ficam em pasta própria
     // (src/app-<org>), senão entrariam no build do Farol, que usa a raiz padrão (src/app).
-    outraOrg ? ["expo-router", { root: `src/app-${slugOrg}` }] : "expo-router",
+    appDaOrg
+      ? ["expo-router", { root: `src/app-${slugOrg}`, apiRoutes: true }]
+      : "expo-router",
     "expo-localization",
     // Cliente de desenvolvimento só nas variantes de desenvolvimento: no build de loja ele deixaria
     // no Info.plist as frases de rede local e movimento, sem uso no app.
@@ -142,6 +157,10 @@ const config: ExpoConfig = {
       },
     ],
   ],
-  experiments: { typedRoutes: true, reactCompiler: true },
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+    ...(appDaOrg && dominio.base ? { baseUrl: dominio.base } : {}),
+  },
 };
 export default config;

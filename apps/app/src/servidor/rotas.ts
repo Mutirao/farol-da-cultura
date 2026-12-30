@@ -1,0 +1,152 @@
+// As rotas de servidor do app de uma organização. Os arquivos `+api.ts` de src/app-<org> só ligam
+// o método HTTP a uma função daqui.
+import { configDaOrg } from "./config";
+import {
+  aleatorio,
+  trocarCode,
+  urlDeAutorizacao,
+  verificarIdToken,
+} from "./oidc";
+import {
+  abrirSessao,
+  apagarCookie,
+  destinoSeguro,
+  guardarLogin,
+  lerLogin,
+  sessaoDoPedido,
+} from "./sessao";
+
+/** Nenhuma resposta daqui pode ficar em cache: são da pessoa, ou mudam com a sessão dela. */
+function responder(
+  status: number,
+  corpo: string | null,
+  cabecalhos: Record<string, string>,
+  cookies: string[] = [],
+): Response {
+  const headers = new Headers({ "Cache-Control": "no-store", ...cabecalhos });
+  for (const c of cookies) headers.append("Set-Cookie", c);
+  return new Response(corpo, { status, headers });
+}
+
+const redirecionar = (destino: string, status: number, cookies: string[]) =>
+  responder(status, null, { Location: destino }, cookies);
+
+const json = (status: number, corpo: unknown) =>
+  responder(status, JSON.stringify(corpo), {
+    "Content-Type": "application/json",
+  });
+
+/** `org` é a organização da pasta de rotas que chama (`rede` em src/app-rede). */
+export function rotasDaOrg(org: string) {
+  const config = configDaOrg(org);
+
+  const loginNaoConcluido = (
+    motivo: string,
+    status: number,
+    cookies: string[],
+  ) =>
+    responder(
+      status,
+      `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Login não concluído</title>` +
+        `<p>Login não concluído: ${motivo}.</p>` +
+        `<p><a href="${config.caminho("/login")}">Tentar de novo</a></p></html>`,
+      { "Content-Type": "text/html; charset=utf-8" },
+      cookies,
+    );
+
+  const origemNaoPermitida = () => json(403, { erro: "origem não permitida" });
+
+  return {
+    /** GET /login: começa o login com PKCE S256, state e nonce presos ao navegador por cookie. */
+    async login(request: Request): Promise<Response> {
+      const next = new URL(request.url).searchParams.get("next");
+      const pendente = {
+        state: aleatorio(),
+        nonce: aleatorio(),
+        verificador: aleatorio(),
+        destino: destinoSeguro(config, next),
+      };
+      const dex = await urlDeAutorizacao(config.cliente(), {
+        redirectUri: config.redirectUri(request),
+        conector: config.conector(),
+        ...pendente,
+      });
+      const cookie = await guardarLogin(config, request, pendente);
+      return redirecionar(dex, 302, [cookie]);
+    },
+
+    /**
+     * GET /callback: a volta do Dex. Confere o state com o do cookie (de uso único), troca o code
+     * com o code_verifier, valida o id_token e abre a sessão.
+     */
+    async callback(request: Request): Promise<Response> {
+      const pendente = await lerLogin(config, request);
+      const usado = [apagarCookie(config, request, "login")];
+      if (!pendente)
+        return loginNaoConcluido(
+          "pedido de login inválido ou expirado",
+          400,
+          usado,
+        );
+
+      const parametros = new URL(request.url).searchParams;
+      const falha = parametros.get("error");
+      if (falha)
+        return loginNaoConcluido(
+          `o provedor respondeu "${falha.slice(0, 80).replace(/[<>&"]/g, "")}"`,
+          400,
+          usado,
+        );
+      const code = parametros.get("code");
+      if (!code) return loginNaoConcluido("resposta sem code", 400, usado);
+
+      let sessao: string;
+      try {
+        const cliente = config.cliente();
+        const idToken = await trocarCode(cliente, {
+          code,
+          redirectUri: config.redirectUri(request),
+          verificador: pendente.verificador,
+        });
+        const identidade = await verificarIdToken(cliente, idToken, {
+          nonce: pendente.nonce,
+        });
+        sessao = await abrirSessao(config, request, identidade);
+      } catch (e) {
+        // Só a mensagem: o erro pode carregar o corpo da resposta do provedor.
+        console.error(
+          "[app/callback]",
+          e instanceof Error ? e.message : "erro",
+        );
+        return loginNaoConcluido(
+          "não foi possível validar a resposta do provedor",
+          502,
+          usado,
+        );
+      }
+      return redirecionar(pendente.destino, 302, [...usado, sessao]);
+    },
+
+    /** POST /logout: sai do app (sessão local). POST, para um link de outro site não deslogar ninguém. */
+    async logout(request: Request): Promise<Response> {
+      if (config.origemRecusada(request)) return origemNaoPermitida();
+      return redirecionar(config.caminho("/"), 303, [
+        apagarCookie(config, request, "sessao"),
+      ]);
+    },
+
+    /**
+     * GET /api/sessao: quem está logado neste navegador, para as telas. Só o nome e o apelido;
+     * nunca o sub nem um token. Sem sessão a resposta é 200 com `pessoa: null`: não estar logado
+     * é um estado normal do app, não um erro.
+     */
+    async sessaoAtual(request: Request): Promise<Response> {
+      if (config.origemRecusada(request)) return origemNaoPermitida();
+      const sessao = await sessaoDoPedido(config, request);
+      return json(200, {
+        pessoa: sessao ? { nome: sessao.nome, usuario: sessao.usuario } : null,
+        mapas: config.urlMapas(),
+      });
+    },
+  };
+}

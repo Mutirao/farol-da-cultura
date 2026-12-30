@@ -97,7 +97,7 @@ Sem a variável, vazia ou `farol`, o build é o do Farol. Com `rede`, a agenda �
 EXPO_PUBLIC_ORG=rede npx expo export --platform web
 ```
 
-- Cores e nome: `packages/tokens/src/org.ts`. Textos: `packages/i18n`.
+- Cores e nome: `packages/tokens/org/<id>.json`. Textos: `packages/i18n`.
 - HTML inicial, prévia de link e manifest: `public-rede/`, escolhida por `app.config.ts`. Mudança
   de estrutura em `public/index.html` vale também para `public-rede/index.html`; `org.test.ts`
   falha se divergirem.
@@ -105,6 +105,27 @@ EXPO_PUBLIC_ORG=rede npx expo export --platform web
   e, em `public-rede/`, `favicon.ico`, `apple-touch-icon.png` e `icon-*.png`. A `og-image.png` da
   Rede é provisória, só com o nome em texto.
 - `pnpm web:publicar` recusa outra organização: ele publica o site do Farol.
+- Esse build é o site `agenda.soberania.digital`. `bash apps/app/scripts/compara-agenda-rede.sh`
+  confere que ele não mudou em relação ao código de 63a2e58.
+
+### App da organização (`EXPO_PUBLIC_SUPERFICIE=app`)
+
+Com `EXPO_PUBLIC_ORG=rede` e `EXPO_PUBLIC_SUPERFICIE=app`, o build é o app da Rede (ADR-0016): as
+abas do contrato, as rotas de `src/app-rede/`, export `static` com API routes e a base `/app`. Sem
+a segunda variável, o build continua sendo a agenda acima. No Farol ela não muda nada.
+
+```sh
+EXPO_PUBLIC_ORG=rede EXPO_PUBLIC_SUPERFICIE=app npx expo export --platform web
+APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://localhost:4321/app/
+```
+
+- Servidor: `server/index.mts` (express e `expo-server`); as variáveis estão no cabeçalho dele.
+- Login pela Conta da Rede (Dex, PKCE) e sessão em cookie cifrado: `src/servidor/`. A organização
+  das rotas de servidor vem de `src/servidor/rede.ts`, não do ambiente: o Expo não embute
+  `EXPO_PUBLIC_*` nas API routes.
+- O HTML das páginas vem de `src/app-rede/+html.tsx`; `public-rede/index.html` só vale para a agenda.
+- Ponta a ponta: `bash apps/app/scripts/e2e-rede.sh <spec>` exporta, sobe o servidor na porta 4321,
+  roda os specs do repositório `planejamento` e derruba o servidor no fim.
 
 ## Variantes e EAS
 

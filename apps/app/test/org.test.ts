@@ -135,9 +135,10 @@ const agenda = (org: string | null, s = servidor()) =>
   buscarAgenda(URL_SB, "publica-teste", signal, s.buscar, org);
 const ids = (eventos: Evento[]) => eventos.map((e) => e.id);
 
-/** Reimporta com a variável do build trocada, como o Metro faz ao embutir EXPO_PUBLIC_ORG. */
-async function comOrg(org: string | undefined) {
+/** Reimporta com as variáveis do build trocadas, como o Metro faz ao embutir EXPO_PUBLIC_*. */
+async function comOrg(org: string | undefined, superficie?: string) {
   vi.stubEnv("EXPO_PUBLIC_ORG", org);
+  vi.stubEnv("EXPO_PUBLIC_SUPERFICIE", superficie);
   vi.resetModules();
   return {
     marca: await import("../src/org/marca"),
@@ -181,6 +182,7 @@ const lerWeb = (pasta: string, arquivo: string) =>
 
 beforeEach(() => {
   vi.stubEnv("EXPO_PUBLIC_ORG", undefined);
+  vi.stubEnv("EXPO_PUBLIC_SUPERFICIE", undefined);
   vi.stubEnv("APP_VARIANT", "production");
   vi.stubEnv("EXPO_PUBLIC_WEB_URL", undefined);
   vi.stubEnv("EXPO_PUBLIC_FOLDER", undefined);
@@ -225,18 +227,47 @@ describe("org=rede", () => {
     expect(JSON.stringify(cfg.plugins)).toContain("O app da Rede usa");
   });
 
-  it("as abas são as do contrato, com as rotas em pasta própria", async () => {
-    const { config } = await comOrg("rede");
+  it("o app da Rede tem as abas do contrato, rotas em pasta própria e servidor", async () => {
+    const { config } = await comOrg("rede", "app");
     expect(await abasNaTela()).toEqual([
       ["index", "Início"],
       ["participar", "Participar"],
       ["conversar", "Conversar"],
       ["minha-rede", "Minha Rede"],
     ]);
-    expect((await config()).plugins).toContainEqual([
+    const cfg = await config();
+    expect(cfg.plugins).toContainEqual([
       "expo-router",
-      { root: "src/app-rede" },
+      { root: "src/app-rede", apiRoutes: true },
     ]);
+    expect(cfg.web?.output).toBe("static");
+    expect(cfg.experiments?.baseUrl).toBe(contratos.rede?.dominio.base);
+    expect(cfg.experiments?.baseUrl).toBe("/app");
+  });
+
+  it("sem EXPO_PUBLIC_SUPERFICIE é a agenda de sempre: abas do Farol, SPA, sem base", async () => {
+    for (const superficie of [undefined, "", "agenda"]) {
+      const { i18n, config } = await comOrg("rede", superficie);
+      expect(await abasNaTela()).toEqual([
+        ["index", i18n.t("tabs.inicio")],
+        ["agenda", i18n.t("tabs.agenda")],
+        ["mapa", i18n.t("tabs.mapa")],
+        ["favoritos", i18n.t("tabs.favoritos")],
+        ["conta", i18n.t("tabs.conta")],
+      ]);
+      const cfg = await config();
+      expect(cfg.plugins).toContain("expo-router");
+      expect(cfg.web?.output).toBe("single");
+      expect(cfg.experiments).toEqual({
+        typedRoutes: true,
+        reactCompiler: true,
+      });
+    }
+  });
+
+  it("superfície desconhecida falha no build", async () => {
+    const { config } = await comOrg("rede", "painel");
+    await expect(config()).rejects.toThrow(/EXPO_PUBLIC_SUPERFICIE/);
   });
 
   it("todo endereço do Farol continua abrindo no app da Rede", () => {
@@ -391,6 +422,22 @@ describe("sem EXPO_PUBLIC_ORG", () => {
       '"O Farol usa a sua localização para mostrar eventos perto de você. Ela fica só no aparelho e não é enviada."',
     );
     expect(await (await comOrg("farol")).config()).toEqual(semVariavel);
+  });
+
+  it("o export continua `single`, sem base nem servidor, mesmo com EXPO_PUBLIC_SUPERFICIE=app", async () => {
+    const semVariavel = await (await comOrg(undefined)).config();
+    expect(semVariavel.web?.output).toBe("single");
+    expect(semVariavel.experiments).toEqual({
+      typedRoutes: true,
+      reactCompiler: true,
+    });
+    expect(semVariavel.plugins).toContain("expo-router");
+    for (const org of [undefined, "farol"]) {
+      const { config, marca } = await comOrg(org, "app");
+      expect(await config()).toEqual(semVariavel);
+      expect(marca.APP_DA_ORG).toBe(false);
+      expect(marca.ABAS).toEqual(contratos.farol?.abas);
+    }
   });
 });
 
