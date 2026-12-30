@@ -5,6 +5,8 @@ name: Coleta
 # COLETA_ATIVA=true e configurar o ambiente "coleta". Ver workers/coleta/README.md.
 # Uma linha da matriz por fonte do catálogo: a que ainda está inativa sai com 0 sem importar,
 # e a ativação é só a migração que liga a linha em public.instancias_oficiais.
+# Fora da matriz: mapas-tec-br, cuja API recusa o GitHub Actions com 403. Quem a
+# coleta é o CronJob do cluster (imagem-coleta.yml).
 
 on:
   schedule:
@@ -33,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        instancia: [mapa-cultural-ce, rede-das-artes, mapas-tec-br]
+        instancia: [mapa-cultural-ce, rede-das-artes]
     env:
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
