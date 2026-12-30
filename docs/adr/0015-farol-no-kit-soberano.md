@@ -1,5 +1,6 @@
 # ADR-0015: Farol como peça "Agenda e espaços" do kit soberano
 
+- **Status atual:** Parcialmente substituído pelo [ADR-0016](0016-farol-no-base-mutirao.md) (P3, P4).
 - **Status:** Aceito quanto à direção (propostas P1 a P6). Lucas aceitou o plano em 24/12/2026 ("aceito, pode seguir com as recomendadas"). A implementação depende das tarefas e dos gates do plano. Este ADR não autoriza commit, push, deploy, migração no Supabase hospedado nem cliente novo no Dex.
 - **Data:** 2026-12-24
 - **Decisores:** Lucas

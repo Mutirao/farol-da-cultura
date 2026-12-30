@@ -97,6 +97,9 @@ if grep -Eiq 'service_role|sbp_[A-Za-z0-9]|SUPABASE_ACCESS_TOKEN|Bearer|eyJhbGci
 else ok; fi
 bad="$(jq -r '.mcpServers[] | .url? // empty | select(test("mcp\\.supabase\\.com")) | select((test("[?&]read_only=true(&|$)") and test("[?&]project_ref=")) | not)' "$mcp")"
 [[ -z "$bad" ]] && ok || ko ".mcp.json: URL do Supabase hospedado sem read_only=true/project_ref: $bad"
+# O MCP do Studio do base (túnel 127.0.0.1:58321) roda como superusuário: só com read_only=true.
+bad="$(jq -r '.mcpServers[] | .url? // empty | select(test(":58321/")) | select(test("[?&]read_only=true(&|$)") | not)' "$mcp")"
+[[ -z "$bad" ]] && ok || ko ".mcp.json: MCP do base sem read_only=true: $bad"
 
 echo "hooks: $pass ok, $fail falha(s)"
 [[ $fail -eq 0 ]]

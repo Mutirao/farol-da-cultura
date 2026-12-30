@@ -28,6 +28,27 @@ describe("validarAmbientePublico", () => {
       }),
     ).toEqual([]);
   });
+  it("aceita o Supabase próprio base.mutirao.org.br sem aviso", () => {
+    expect(
+      validarAmbientePublico({
+        url: "https://base.mutirao.org.br",
+        chave: CHAVE,
+        webUrl: WEB_OK,
+        exigirWebUrl: true,
+      }),
+    ).toEqual([]);
+  });
+  it("avisa quando o domínio não é o base nem *.supabase.co", () => {
+    for (const url of [
+      "https://outro.mutirao.org.br",
+      "https://base.mutirao.org.br.exemplo.com",
+    ]) {
+      const p = validarAmbientePublico({ url, chave: CHAVE });
+      expect(erros(p)).toEqual([]);
+      expect(p.map((x) => x.nivel)).toEqual(["aviso"]);
+      expect(p[0]?.mensagem).toContain("não é o base.mutirao.org.br");
+    }
+  });
   it.each([
     ["http://127.0.0.1:54321", "local"],
     ["http://localhost:54321", "local"],

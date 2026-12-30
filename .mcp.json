@@ -4,9 +4,9 @@
       "type": "http",
       "url": "http://localhost:54321/mcp"
     },
-    "supabase-dev": {
+    "supabase-base": {
       "type": "http",
-      "url": "https://mcp.supabase.com/mcp?project_ref=${SUPABASE_DEV_PROJECT_REF}&read_only=true"
+      "url": "http://127.0.0.1:58321/mcp?read_only=true"
     },
     "shadcn": {
       "type": "stdio",
