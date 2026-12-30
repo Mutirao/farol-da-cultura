@@ -5,7 +5,7 @@ Todo nó lê este arquivo inteiro antes de começar.
 
 ## Onde trabalhar
 
-- **Árvore do run (W):** `/mnt/data/code/farol/farol-da-cultura/.worktrees/app-unico`, branch `bot/app-unico`. Base do run: o commit que adicionou este arquivo (`git log --format=%H -1 -- docs/plans/app-unico/CONTEXTO.md`).
+- **Árvore do run (W):** `/mnt/data/code/farol/farol-da-cultura/.worktrees/app-unico`, branch `bot/app-unico`. Base do run para diffs e revisão: `63a2e58` (`origin/main` em 29/12/2026; os primeiros commits do branch são só documentos do plano).
 - **Nunca** mexer no checkout principal `/mnt/data/code/farol/farol-da-cultura` (tem trabalho de Lucas sem commit), nem nos outros worktrees.
 - **App Astro de hoje (só leitura):** `/mnt/data/code/soberania-digital/website-soberania-digital/.worktrees/agenda-farol` (branch `feat/agenda-farol` = publicado + agenda). Para a versão publicada: `git -C /mnt/data/code/soberania-digital/website-soberania-digital/new-website show deploy-rede:<caminho>`. Nunca `git checkout`/`switch` nesses repositórios.
 - **Juízes e2e (E):** `/mnt/data/code/soberania-digital/planejamento/integracao/e2e/`. Playwright: `PLAYWRIGHT_MODULE=/mnt/data/code/soberania-digital/crm/node_modules/playwright/index.mjs`. Rodar com `node --test <spec>`. Mudanças em E: só nos arquivos que o nó lista no escopo, **sem commit** (o pai commita no repositório `planejamento`). Os specs existentes são o juiz: adaptar só o necessário para o servidor novo (ex.: como subir o app), nunca afrouxar uma asserção.
@@ -22,7 +22,7 @@ Todo nó lê este arquivo inteiro antes de começar.
 
 ## O Farol não pode mudar
 
-O build sem `EXPO_PUBLIC_ORG` (ou `farol`) continua `web.output: "single"`, sem `baseUrl`, com as mesmas abas e o mesmo `index.html` (salvo nomes de bundles). Conferência: `bash scripts/app-org/compara-farol.sh` (criado na T0), que exporta a web do Farol nesta árvore e na base do run e compara a lista de arquivos e o `index.html`. Todo nó roda isso antes de terminar.
+O build sem `EXPO_PUBLIC_ORG` (ou `farol`) continua `web.output: "single"`, sem `baseUrl`, com as mesmas abas e o mesmo `index.html` (salvo nomes de bundles). Conferência: `bash scripts/app-org/compara-farol.sh` (criado na T0). Ele exporta a web do Farol nesta árvore e compara a lista de arquivos e o `index.html` (com os nomes de bundles normalizados) com a referência versionada em `scripts/app-org/referencia-farol/`, que a T0 gera **antes de qualquer mudança**, a partir do código de `63a2e58`. Todo nó roda isso antes de terminar.
 
 ## Contrato de caminhos do app da Rede (web, `baseUrl` `/app`)
 
