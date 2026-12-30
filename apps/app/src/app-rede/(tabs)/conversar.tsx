@@ -13,11 +13,11 @@ import { salaValida, tituloDaSala } from "../../org/salas";
 import { urlLogin, useSessao } from "../../org/sessao";
 import { jidDaSala, XMPP_WS_URL } from "../../org/xmpp";
 
-/** Endereço do token no mesmo servidor do app; no aparelho, o servidor público da organização. */
-const urlDoToken = (): string =>
+/** Endereço no servidor do app; no aparelho, o servidor público da organização. */
+const noServidor = (caminho: `/${string}`): string =>
   Platform.OS === "web"
-    ? `${CONTRATO.dominio.base}/api/xmpp-token`
-    : `https://${CONTRATO.dominio.host}${CONTRATO.dominio.base}/api/xmpp-token`;
+    ? `${CONTRATO.dominio.base}${caminho}`
+    : `https://${CONTRATO.dominio.host}${CONTRATO.dominio.base}${caminho}`;
 
 export default function Conversar() {
   const parametros = useLocalSearchParams<{ sala?: string | string[] }>();
@@ -119,7 +119,8 @@ export default function Conversar() {
           <Conversa
             sala={jidDaSala(sala)}
             nick={nick}
-            credentialsUrl={urlDoToken()}
+            converseUrl={noServidor("/converse")}
+            credentialsUrl={noServidor("/api/xmpp-token")}
             websocketUrl={XMPP_WS_URL}
           />
         ) : null}

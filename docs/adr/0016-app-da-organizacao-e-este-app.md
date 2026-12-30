@@ -61,6 +61,19 @@ A barra da Rede tem Agora, Território, Conversar, Participar e Minha Rede. São
 - Nessa rota, `Authorization` presente decide sozinho, e qualquer esquema que não seja Bearer dá 401. Um proxy com Basic auth na frente do app precisa tirar o cabeçalho antes de repassar, senão o Conversar não abre.
 - Sessão de outro emissor não vale. O identificador da pessoa no chat (JID) deriva do emissor e do `sub`: trocar o emissor do Dex encerra as sessões e muda o JID de todas as pessoas.
 
+### Conversar sem CDN
+
+Decisão de Lucas em 30/12/2026: o Converse.js é servido pelo próprio app, em `/app/converse/`. Antes vinha do jsDelivr com SRI só no arquivo principal, e os pedaços que ele importa rodavam sem conferência na mesma página da sessão.
+
+- `converse.js` é dependência exata (14.0.1), conferida pelo hash do lockfile. No build do app da Rede, `app.config.ts` copia do pacote para `public-rede-app/converse/` (fora do git) só o que a tela usa. O build do Farol e o da agenda não copiam nada.
+- O servidor manda `Content-Security-Policy` em todas as páginas, porque o app troca de tela sem recarregar: script só da própria origem, e os embutidos no HTML só pelo hash do export. A política não limita imagem, estilo nem conexão.
+- Imagem, áudio, vídeo e tocador citados numa mensagem aparecem como link. Carregados sozinhos, entregariam o IP de quem abre a sala a um servidor escolhido por quem escreveu.
+- O service worker não guarda esses arquivos. São estáticos e sem dado pessoal, mas a conversa não funciona sem rede.
+- Continuam saindo do app, em Conversar, o WebSocket do ejabberd e a leitura da agenda pública no Supabase, que o app faz em qualquer tela.
+- No celular, o componente DOM carrega o Converse.js do servidor público da organização (por isso `/app/converse/` aceita CORS). A CSP é do servidor web e não vale nesse WebView.
+
+O `app-chat.spec` falha se Conversar pedir algo a outro site e se a política deixar passar um script de fora.
+
 ### Boletins desligados na Rede
 
 `fontes.listmonk` da Rede é `null`. A instância `lista.mutirao.org.br` serve outras organizações, e o arquivo público dela não diz de que lista é cada boletim: um boletim alheio apareceria no Agora da Rede. O contrato aceita `fontes.listmonkLista` (UUID) para ler só uma lista, mas essa rota só existe no Listmonk 7 e não foi testada contra um Listmonk real.

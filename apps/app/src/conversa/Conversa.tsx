@@ -1,19 +1,15 @@
 "use dom";
 
-// Conversa na sala XMPP de um espaço do Decidim com o Converse.js 14.0.1 do jsDelivr.
+// Conversa na sala XMPP de um espaço do Decidim com o Converse.js, servido pelo próprio app (a
+// cópia do pacote é feita por app.config.ts). O arquivo principal importa os outros pedaços do
+// mesmo endereço: nenhum código vem de outro servidor.
 // Componente DOM do Expo (`use dom`, D4): na web renderiza direto na página; no aparelho roda no
 // WebView do Expo DOM, com o mesmo código. O login no ejabberd usa o JWT de /app/api/xmpp-token
 // (credentials_url): o navegador nunca vê o id_token nem a chave do ejabberd.
 //
-// Os props vêm de fora (tela Conversar): sala já em JID, apelido, endereço do token e WebSocket.
+// Os props vêm de fora (tela Conversar): sala já em JID, apelido e os endereços do Converse, do
+// token e do WebSocket.
 import { useEffect, useRef } from "react";
-
-const CONVERSE = "https://cdn.jsdelivr.net/npm/converse.js@14.0.1/dist/";
-// SRI de converse.min.js e converse.min.css 14.0.1 (sha384, conferido no arquivo do jsDelivr).
-const SRI_JS =
-  "sha384-qjSotZ+sxfcgmmNTG9D3FdMaXLi2dzKl90Y3Jv3/UbPoJJ8e5WVe3z0fXggTJOV3";
-const SRI_CSS =
-  "sha384-t/dOPrs/dFKPFiJNzq9NLkvv0/37jNN4twfGCPF01dsomHj+tpXkEsqwRd9aXnW/";
 
 type Converse = {
   initialize: (config: Record<string, unknown>) => unknown;
@@ -29,6 +25,8 @@ type Props = {
   /** JID da sala: `<sala>@salas.<domínio>`. */
   sala: string;
   nick: string;
+  /** Pasta do Converse no servidor do app, sem barra no fim. */
+  converseUrl: string;
   credentialsUrl: string;
   websocketUrl: string;
 };
@@ -41,10 +39,11 @@ const ESTILO = {
   boxShadow: "0 1px 3px rgba(0, 0, 0, 0.13)",
 } as const;
 
-/** Carrega o Converse com SRI e abre a conversa embutida na sala. */
+/** Carrega o Converse e abre a conversa embutida na sala. */
 export default function Conversa({
   sala,
   nick,
+  converseUrl,
   credentialsUrl,
   websocketUrl,
 }: Props) {
@@ -56,9 +55,7 @@ export default function Conversa({
 
     const css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = `${CONVERSE}converse.min.css`;
-    css.integrity = SRI_CSS;
-    css.crossOrigin = "anonymous";
+    css.href = `${converseUrl}/converse.min.css`;
     document.head.appendChild(css);
 
     if (!div.querySelector("converse-root")) {
@@ -72,7 +69,7 @@ export default function Conversa({
     const iniciar = () => {
       if (cancelado || !window.converse) return;
       window.converse.initialize({
-        assets_path: CONVERSE,
+        assets_path: converseUrl,
         view_mode: "embedded",
         singleton: true,
         authentication: "login",
@@ -89,6 +86,10 @@ export default function Conversa({
         persistent_store: "sessionStorage",
         clear_cache_on_logout: true,
         i18n: "pt_BR",
+        // Imagem, áudio, vídeo e tocador citados numa mensagem ficam como link: carregados
+        // sozinhos, entregariam o IP de quem abre a sala ao servidor que a mensagem escolher.
+        render_media: false,
+        embed_3rd_party_media_players: false,
         loglevel: "warn",
       });
     };
@@ -96,15 +97,14 @@ export default function Conversa({
     if (window.converse) {
       iniciar();
     } else {
+      const principal = `${converseUrl}/converse.min.js`;
       const existente = document.querySelector<HTMLScriptElement>(
-        `script[src="${CONVERSE}converse.min.js"]`,
+        `script[src="${principal}"]`,
       );
       const script = existente ?? document.createElement("script");
       if (!existente) {
         script.type = "module";
-        script.src = `${CONVERSE}converse.min.js`;
-        script.integrity = SRI_JS;
-        script.crossOrigin = "anonymous";
+        script.src = principal;
         document.head.appendChild(script);
       }
       script.addEventListener("load", iniciar);
@@ -118,7 +118,7 @@ export default function Conversa({
       cancelado = true;
       css.remove();
     };
-  }, [sala, nick, credentialsUrl, websocketUrl]);
+  }, [sala, nick, converseUrl, credentialsUrl, websocketUrl]);
 
   return <div id="conversa" ref={alvo} style={ESTILO} />;
 }

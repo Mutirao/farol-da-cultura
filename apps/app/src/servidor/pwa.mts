@@ -8,6 +8,9 @@
 // página offline. /app/api/*, /app/callback, /app/login, /app/logout e /entrar/* nem passam
 // pelo SW (o navegador cuida deles sozinho).
 //
+// O Converse.js (/app/converse/*) também não é guardado, embora seja estático e sem dado pessoal:
+// a conversa não funciona sem rede, então guardá-lo não serviria a ninguém. Fica só o cache HTTP.
+//
 // A versão muda a cada build/servidor; ao ativar, o SW apaga os caches das versões antigas.
 
 /** Prefixo dos caches deste app; o PWA publicado usava o mesmo (`rede-app-`). */

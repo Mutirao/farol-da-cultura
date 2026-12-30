@@ -245,6 +245,12 @@ describe("org=rede", () => {
     expect(cfg.experiments?.baseUrl).toBe(contratos.rede?.dominio.base);
     expect(cfg.experiments?.baseUrl).toBe("/app");
     expect(process.env.EXPO_PUBLIC_FOLDER).toBe("public-rede-app");
+    // O Converse.js do pacote fixado vai para a pasta pública: Conversar não usa CDN.
+    const pacote = lerWeb("node_modules/converse.js", "package.json");
+    expect(JSON.parse(pacote).version).toBe("14.0.1");
+    expect(lerWeb("public-rede-app/converse", "converse.min.js")).toBe(
+      lerWeb("node_modules/converse.js/dist", "converse.min.js"),
+    );
   });
 
   it("sem EXPO_PUBLIC_SUPERFICIE é a agenda de sempre: abas do Farol, SPA, sem base", async () => {

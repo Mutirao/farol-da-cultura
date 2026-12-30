@@ -42,6 +42,9 @@ example
 /ios
 /android
 
+# Converse.js, copiado do pacote por app.config.ts no build do app da Rede
+/public-rede-app/converse/
+
 # Chave de serviço da Google Play (eas submit): segredo, fica fora do repositório.
 *service-account*.json
 *play-store*.json

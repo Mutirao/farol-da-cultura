@@ -16,10 +16,11 @@
 //   APP_BASE         caminho em que o app está montado; o mesmo `dominio.base` do contrato (/app).
 //   APP_DIST         pasta do export (dist). PORT (4321) e HOST (127.0.0.1).
 //   As outras (OIDC, XMPP, Farol, Decidim, Mapas, Listmonk, mucua): tabela em apps/app/README.md.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createRequestHandler } from "expo-server/adapter/express";
 import express from "express";
+import { politicaDeScripts } from "../src/servidor/csp.mts";
 import { serviceWorker } from "../src/servidor/pwa.mts";
 
 function falhar(mensagem: string): never {
@@ -56,9 +57,20 @@ if (
   );
 const manifestDoPwa = readFileSync(arquivoDoManifest);
 const versaoDoSw = Date.now().toString(36);
+if (!existsSync(join(cliente, "converse/converse.min.js")))
+  falhar(`export do app sem o Converse.js em ${cliente}/converse`);
+const politica = politicaDeScripts(
+  readdirSync(join(dist, "server"), { recursive: true, encoding: "utf8" })
+    .filter((arquivo) => arquivo.endsWith(".html"))
+    .map((arquivo) => readFileSync(join(dist, "server", arquivo), "utf8")),
+);
 
 const app = express();
 app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.set("Content-Security-Policy", politica);
+  next();
+});
 app.get("/sw.js", (_req, res) => {
   res
     .set("Cache-Control", "no-cache")
@@ -72,6 +84,12 @@ app.get("/manifest.webmanifest", (_req, res) => {
     .send(manifestDoPwa);
 });
 app.use("/pwa", express.static(join(cliente, "pwa"), { index: false }));
+// O Converse.js (public-rede-app/converse, copiado por app.config.ts). No aparelho a conversa roda
+// num WebView de outra origem, e módulo, fonte e fetch de outra origem pedem CORS; é tudo público.
+app.use(`${base}/converse`, (_req, res, next) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  next();
+});
 // `index: false`: a página inicial é a que o Expo renderizou (dist/server), não o index.html da
 // pasta pública, que é o molde da agenda (SPA).
 app.use(base, express.static(cliente, { index: false, redirect: false }));

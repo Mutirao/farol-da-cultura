@@ -1,5 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import type { ContratoOrg } from "@farol/tokens/org";
 import type { ExpoConfig } from "expo/config";
 
@@ -41,6 +47,40 @@ if (outraOrg)
   process.env.EXPO_PUBLIC_FOLDER = appDaOrg
     ? `public-${slugOrg}-app`
     : `public-${slugOrg}`;
+
+// Conversar: o Converse.js sai do próprio app, em `<base>/converse/`, e não de um CDN (ADR-0016).
+// Vem do pacote fixado no lockfile para a pasta pública do app (fora do git), só com o que a tela
+// carrega: idioma pt_BR, sem mapas nem as versões não minificadas. Só escreve o que mudou, porque
+// o Expo lê este config várias vezes por export.
+if (appDaOrg) {
+  const pacote = join(__dirname, "node_modules/converse.js");
+  const destino = join(__dirname, `public-${slugOrg}-app/converse`);
+  for (const arquivo of [
+    "LICENSE",
+    "dist/converse.min.js",
+    "dist/converse.min.css",
+    "dist/emoji.json",
+    "dist/libomemo.esm.min.js",
+    "dist/curve25519_compiled.wasm",
+    "dist/chunkjs/locales/pt_BR-LC_MESSAGES-converse-po.js",
+    "dist/chunkjs/locales/dayjs/pt-br-js.js",
+    "dist/images/logo/conversejs-filled.svg",
+    "dist/images/custom_emojis/converse.png",
+    "dist/images/custom_emojis/xmpp.png",
+    "dist/sounds/msg_received.mp3",
+    "dist/sounds/msg_received.ogg",
+    "dist/webfonts/baumans.ttf",
+    "dist/webfonts/muli.ttf",
+  ]) {
+    const de = join(pacote, arquivo);
+    const para = join(destino, arquivo.replace(/^dist\//, ""));
+    if (existsSync(para) && readFileSync(de).equals(readFileSync(para)))
+      continue;
+    mkdirSync(dirname(para), { recursive: true });
+    copyFileSync(de, para);
+  }
+}
+
 // Identificador próprio: o app de outra organização nunca se instala por cima do Farol.
 const selected = outraOrg
   ? {

@@ -359,6 +359,8 @@ describe("service worker do PWA", () => {
       new PedidoFalso("https://outro.test/app/api/sessao"),
       new PedidoFalso("/app/_expo/static/js/web/entry-abc.js"),
       new PedidoFalso("/app/_expo/static/js/web/entry-abc.js?v=1"),
+      new PedidoFalso("/app/converse/converse.min.js"),
+      new PedidoFalso("/app/converse/emoji.json"),
     ]) {
       const { interceptou } = await amb.buscar(pedido);
       expect(interceptou, pedido.url).toBe(false);
