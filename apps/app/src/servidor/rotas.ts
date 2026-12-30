@@ -16,6 +16,7 @@ import {
   lerLogin,
   sessaoDoPedido,
 } from "./sessao";
+import { tokenXmpp, xmppConfigurado } from "./xmpp";
 
 /** Por quanto tempo a lista pública do Decidim vale sem perguntar de novo. */
 const CACHE_DOS_ESPACOS_MS = 60_000;
@@ -183,6 +184,49 @@ export function rotasDaOrg(org: string) {
           e instanceof Error ? e.message : "erro",
         );
         return json(502, { decidim: config.urlDecidim() });
+      }
+    },
+
+    /**
+     * GET/POST /api/xmpp-token: credenciais do ejabberd para o Converse.js. Sem cookie, vale um
+     * id_token no Authorization: Bearer (clientes sem a sessão do app); os dois são conferidos de
+     * novo aqui (assinatura no JWKS do Dex, iss, aud/azp, exp, sub). O navegador recebe só um JWT
+     * HS256 de 10 minutos com o JID derivado do sub; a chave XMPP_JWT_KEY não sai do servidor.
+     */
+    async xmppToken(request: Request): Promise<Response> {
+      if (config.origemRecusada(request)) return origemNaoPermitida();
+      const auth = request.headers.get("authorization");
+      const bearer = auth?.match(/^Bearer\s+(\S+)$/i)?.[1];
+      let sub: string;
+      let nickname: string;
+      if (bearer) {
+        try {
+          const identidade = await verificarIdToken(config.cliente(), bearer);
+          sub = identidade.sub;
+          nickname = identidade.usuario ?? identidade.nome ?? "";
+        } catch {
+          return json(401, { erro: "id_token inválido" });
+        }
+      } else {
+        const sessao = await sessaoDoPedido(config, request);
+        if (!sessao) return json(401, { erro: "sem sessão" });
+        sub = sessao.sub;
+        nickname = sessao.usuario ?? sessao.nome;
+      }
+      if (!xmppConfigurado())
+        return json(503, { erro: "XMPP não configurado no servidor" });
+      try {
+        const { jid, token, exp } = await tokenXmpp(
+          config.cliente().issuer,
+          sub,
+        );
+        return json(200, { jid, password: token, exp, nickname });
+      } catch (e) {
+        console.error(
+          "[app/api/xmpp-token]",
+          e instanceof Error ? e.message : "erro",
+        );
+        return json(503, { erro: "XMPP não configurado no servidor" });
       }
     },
   };

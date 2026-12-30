@@ -2,5 +2,5 @@
 // do app da Rede (as API routes de src/app-rede), e não no ambiente em que o servidor sobe.
 import { rotasDaOrg } from "./rotas";
 
-export const { login, callback, logout, sessaoAtual, espacos } =
+export const { login, callback, logout, sessaoAtual, espacos, xmppToken } =
   rotasDaOrg("rede");
