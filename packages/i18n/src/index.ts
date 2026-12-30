@@ -266,7 +266,7 @@ export const resources = {
           "A programação vem de instâncias oficiais do Mapas Culturais, como o Mapa Cultural do Ceará, da Secretaria da Cultura do Estado, e a Rede das Artes, da Funarte.",
         licenca: "É software livre, sob a licença AGPL-3.0.",
       },
-      // Daqui em diante, as telas do app da organização (apps/app/src/app-<org>, ADR-0016). O
+      // Daqui em diante, as telas do app da organização (apps/app/src/app-<org>, ADR-0017). O
       // rótulo das abas vem do contrato em packages/tokens/org/<id>.json.
       sessao: {
         entrar: "Entrar",

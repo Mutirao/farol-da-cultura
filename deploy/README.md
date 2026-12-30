@@ -156,6 +156,31 @@ pendente decidir se ela volta a um `skaffold.yaml` unificado (múltiplos
 artifacts) numa etapa futura, ou se o worker de coleta ganha seu próprio
 arquivo de configuração.
 
+## Função de borda no base
+
+A função `instancias-oficiais` roda no `edge-runtime` do serviço Supabase do Coolify que serve o
+`base.mutirao.org.br` ([ADR-0016](../docs/adr/0016-farol-no-base-mutirao.md)). Não há `supabase functions
+deploy` para ele: a função fica numa pasta em `volumes/functions/` do serviço, e o runtime só enxerga essa
+pasta. Por isso o código de `workers/coleta/src` que ela importa vai junto, em `coleta/`.
+
+```bash
+scripts/funcoes/publicar-base.sh             # monta a pasta, roda o deno check e empacota; não envia nada
+scripts/funcoes/publicar-base.sh --aplicar   # o mesmo e, depois, envia e troca a pasta no servidor (humano)
+```
+
+- A montagem copia `supabase/functions/instancias-oficiais` e `workers/coleta/src/*.ts` (sem testes,
+  `importar.ts` e `confirmar.ts`), troca `../../../workers/coleta/src/` por `./coleta/` e roda
+  `deno check --config deno.json index.ts`. Sem `--saida <pasta>`, monta numa pasta temporária.
+- `--aplicar` usa `ssh`/`scp` com `BatchMode` para `ubuntu@167.114.100.53` (`BASE_SSH`) e `sudo -n` no
+  servidor. A pasta anterior fica ao lado, em `instancias-oficiais.antes-<data>`; para voltar, troque as
+  pastas de novo.
+- Nenhum workflow publica a função: mudou `supabase/functions/instancias-oficiais` ou um dos arquivos de
+  `workers/coleta/src` que ela usa (`catalogo`, `contratoInstancias`, `fusos`, `instancias`, `mapaCultural`,
+  `procedencia`), rode o script com `--aplicar` depois do merge. Painel e função publicam juntos.
+- O `edge-runtime` lê a pasta ao criar cada worker da função. Se a resposta continuar a antiga, reinicie o
+  contêiner `supabase-edge-functions` pelo Coolify.
+- Conferir depois: `POST` sem token responde 401 e com a chave anon responde 403 `curador_necessario`.
+
 ## Pendências/gates humanos (não resolvidos aqui)
 
 - Registro de imagem e push real (`docker login` num registry, tag

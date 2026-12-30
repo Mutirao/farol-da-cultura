@@ -5,7 +5,7 @@
 //   3. export web em produção e varredura do bundle por segredos;
 //   4. `eas deploy --prod` e conferência do site publicado.
 // Uso (tudo por variável de ambiente, nada é impresso):
-//   EXPO_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co \
+//   EXPO_PUBLIC_SUPABASE_URL=https://base.mutirao.org.br \
 //   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_… \
 //   EXPO_PUBLIC_WEB_URL=https://<nome>.expo.app \
 //   node scripts/web/publicar.ts [--dev-domain <nome>] [--sem-verificar] [--so-exportar]

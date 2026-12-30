@@ -1,4 +1,4 @@
-# ADR-0016: O app da organização é este app
+# ADR-0017: O app da organização é este app
 
 - **Status:** Aceito. Lucas aceitou o plano e as decisões D1 a D6 em 29/12/2026. Substitui a P2 do [ADR-0015](0015-farol-no-kit-soberano.md); as outras propostas dele continuam valendo. Este ADR não autoriza merge na `main`, mudança no Dex de produção, troca do `/app` publicado nem envio às lojas.
 - **Data:** 2026-12-29. Atualizado em 30/12/2026 com o que a fase 1 (web) definiu.

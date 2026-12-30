@@ -46,7 +46,13 @@ async function importar(
     // 403 — a mesma busca passa no Deno da função de borda): sai limpo em vez
     // de pintar o job de vermelho todo dia. Sem retry e sem contorno (plano dos
     // crawlers §6.2); o caminho autorizado é o allowlist ou a função de borda.
-    if (e instanceof Error && e.message.includes("403")) {
+    // Onde o acesso é esperado (CronJob do cluster), FALHAR_COM_403=true faz o
+    // bloqueio falhar o Job em vez de terminar como concluído sem importar.
+    if (
+      process.env.FALHAR_COM_403 !== "true" &&
+      e instanceof Error &&
+      e.message.includes("403")
+    ) {
       console.log(
         JSON.stringify({
           fonte: i.slug,

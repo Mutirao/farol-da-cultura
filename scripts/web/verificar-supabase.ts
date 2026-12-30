@@ -1,6 +1,6 @@
 // Verificação SOMENTE LEITURA do Supabase hospedado, com a chave publicável (a mesma que o site usa).
 // Nada é escrito e nenhuma chave é impressa. Uso:
-//   EXPO_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co \
+//   EXPO_PUBLIC_SUPABASE_URL=https://base.mutirao.org.br \
 //   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_… node scripts/web/verificar-supabase.ts
 // (--permitir-local ensaia contra uma pilha local)
 // Sai com código 1 se algo bloqueia a publicação (tabela ausente, RLS aberta, sem eventos…).

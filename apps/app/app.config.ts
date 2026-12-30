@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import type { ContratoOrg } from "@farol/tokens/org";
 import type { ExpoConfig } from "expo/config";
 
-// Organização do app (ADR-0016), fixada no build. Sem a variável (ou `farol`) é o Farol. Este
+// Organização do app (ADR-0017), fixada no build. Sem a variável (ou `farol`) é o Farol. Este
 // arquivo roda no carregador de config do Expo/EAS, que não importa TypeScript do workspace: por
 // isso o contrato é lido do JSON, a mesma fonte de packages/tokens/src/org.ts (que o valida).
 const tokens = join(__dirname, "../../packages/tokens");
@@ -48,7 +48,7 @@ if (outraOrg)
     ? `public-${slugOrg}-app`
     : `public-${slugOrg}`;
 
-// Conversar: o Converse.js sai do próprio app, em `<base>/converse/`, e não de um CDN (ADR-0016).
+// Conversar: o Converse.js sai do próprio app, em `<base>/converse/`, e não de um CDN (ADR-0017).
 // Vem do pacote fixado no lockfile para a pasta pública do app (fora do git), só com o que a tela
 // carrega: idioma pt_BR, sem mapas nem as versões não minificadas. Só escreve o que mudou, porque
 // o Expo lê este config várias vezes por export.

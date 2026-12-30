@@ -48,6 +48,7 @@ npx -y skills@1.8.1 add shadcn-ui/ui@dd41d19e2f80ff6891951f7ced74c2c9a650b065 -s
 cat <<'MSG'
 
 bootstrap: pronto.
-- Para o MCP supabase-dev (só leitura): export SUPABASE_DEV_PROJECT_REF=<ref do farol-dev>
-- Depois de logar: /mcp no Claude Code (OAuth do Supabase, Expo e Context7). Nada de token em arquivo.
+- Para o MCP supabase-base (só leitura): abra o túnel SSH do Studio do base.mutirao.org.br em 127.0.0.1:58321
+  (ssh -N -L 127.0.0.1:58321:<ip do envoy>:8000 ubuntu@167.114.100.53). Sem o túnel o MCP só não responde.
+- Depois de logar: /mcp no Claude Code (OAuth do Expo e Context7). Nada de token em arquivo.
 MSG

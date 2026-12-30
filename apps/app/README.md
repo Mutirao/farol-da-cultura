@@ -115,7 +115,7 @@ EXPO_PUBLIC_ORG=rede npx expo export --platform web
 
 ### App da organização (`EXPO_PUBLIC_SUPERFICIE=app`)
 
-Com `EXPO_PUBLIC_ORG=rede` e `EXPO_PUBLIC_SUPERFICIE=app`, o build é o app da Rede (ADR-0016): as
+Com `EXPO_PUBLIC_ORG=rede` e `EXPO_PUBLIC_SUPERFICIE=app`, o build é o app da Rede (ADR-0017): as
 abas do contrato, as rotas de `src/app-rede/`, export `static` com API routes e a base `/app`. Sem
 a segunda variável, o build continua sendo a agenda acima. No Farol ela não muda nada.
 
@@ -154,7 +154,7 @@ APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://lo
   servidor.
 - Aba Território: `GET /app/api/territorio` (`src/servidor/territorio.ts`) lista os agentes do Mapas
   que estão no `recorteMapas` do contrato; os espaços vêm da agenda, como no Mapa do Farol. É uma
-  lista com "Ver no mapa", sem mapa desenhado (ADR-0016).
+  lista com "Ver no mapa", sem mapa desenhado (ADR-0017).
 - Boletins (Listmonk): desligados na Rede (`fontes.listmonk: null`), porque a instância
   `lista.mutirao.org.br` serve outras organizações e o arquivo público dela não separa por lista.
   Para religar: `fontes.listmonk` com o endereço e `fontes.listmonkLista` com o UUID da lista

@@ -101,7 +101,10 @@ pnpm supabase test db              # a função importar_agenda (pgTAP)
 ## Ativar a execução agendada
 
 O workflow [`coleta.yml`](../../.github/workflows/coleta.yml) roda todo dia às 05h17 de
-Fortaleza, uma linha da matriz por fonte do catálogo, mas chega desligado. Quem ativa é uma pessoa, nesta ordem:
+Fortaleza, uma linha da matriz por fonte do catálogo, mas chega desligado. A `mapas-tec-br` fica fora
+da matriz: a API dela recusa o GitHub Actions com 403, e quem a coleta é um CronJob no cluster
+(`imagem-coleta.yml` publica a imagem), com `FALHAR_COM_403=true` para o bloqueio falhar o Job. Quem
+ativa o workflow é uma pessoa, nesta ordem:
 
 1. Confirmar com a Secult a permissão de uso dos dados. O site do Mapa Cultural aponta a
    documentação da API, mas não declara termos de uso.

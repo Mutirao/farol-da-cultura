@@ -14,19 +14,42 @@ on:
     paths:
       - "workers/coleta/**"
       - "deploy/coleta.Dockerfile"
+  pull_request:
+    paths:
+      - "workers/coleta/**"
+      - "deploy/coleta.Dockerfile"
+      - ".github/workflows/imagem-coleta.yml"
   workflow_dispatch: {}
 
 permissions:
   contents: read
-  packages: write
 
+# Só o build de PR é cancelado por um push novo: interromper a publicação pode
+# deixar uma das tags sem subir.
 concurrency:
-  group: imagem-coleta
-  cancel-in-progress: true
+  group: imagem-coleta-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  testar-build:
+    name: build sem push
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: docker build -f deploy/coleta.Dockerfile .
+
   build:
     name: build e push
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

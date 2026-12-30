@@ -61,6 +61,9 @@ export function papelDoJwt(chave: string): string | null {
   }
 }
 
+/** Supabase próprio do Farol desde 29/12/2026 (ADR-0016), além dos projetos `*.supabase.co`. */
+const SUPABASE_PROPRIOS = new Set(["base.mutirao.org.br"]);
+
 /** Valida o que será embutido no bundle: URL do Supabase, chave publicável e URL pública do app. */
 export function validarAmbientePublico(env: {
   url?: string | undefined;
@@ -84,10 +87,14 @@ export function validarAmbientePublico(env: {
         mensagem:
           "EXPO_PUBLIC_SUPABASE_URL deve ser só a origem (sem caminho nem query)",
       });
-    if (!supabase.hostname.endsWith(".supabase.co") && !env.permitirLocal)
+    if (
+      !supabase.hostname.endsWith(".supabase.co") &&
+      !SUPABASE_PROPRIOS.has(supabase.hostname) &&
+      !env.permitirLocal
+    )
       problemas.push({
         nivel: "aviso",
-        mensagem: `domínio ${supabase.hostname} não é *.supabase.co: confirme que é o projeto hospedado`,
+        mensagem: `domínio ${supabase.hostname} não é o base.mutirao.org.br nem *.supabase.co: confirme que é o projeto hospedado`,
       });
   }
   const chave = env.chave?.trim();

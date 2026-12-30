@@ -1,6 +1,6 @@
 // A entrada do app da organização para quem está sem sessão: apresenta a conta única, leva ao login
 // e mostra os próximos eventos. É o Início e também Minha Rede sem sessão: no aparelho o Início
-// fica fora da barra, e Minha Rede é o caminho até o "Entrar" (ADR-0016).
+// fica fora da barra, e Minha Rede é o caminho até o "Entrar" (ADR-0017).
 import { t } from "@farol/i18n";
 import { spacing } from "@farol/tokens/native";
 import { useFocusEffect, useIsFocused } from "expo-router";

@@ -1,4 +1,4 @@
-// Contrato de organização do app (ADR-0016, D2): um JSON por organização em `org/<id>.json`, com
+// Contrato de organização do app (ADR-0017, D2): um JSON por organização em `org/<id>.json`, com
 // marca, abas, peças, domínio e cliente OIDC. Nada aqui é segredo: o cliente OIDC é público (PKCE).
 // O recorte de dados não mora aqui; continua em `public.organizacoes`.
 import { z } from "zod";

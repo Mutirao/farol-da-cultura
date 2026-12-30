@@ -38,7 +38,7 @@ marca é `hero`, e `sun` marca só "agora/aqui" (um por tela). Ver
 
 ## Contrato de organização (`org/<id>.json`)
 
-Um JSON por organização ([ADR-0016](../../docs/adr/0016-app-da-organizacao-e-este-app.md)): marca,
+Um JSON por organização ([ADR-0017](../../docs/adr/0017-app-da-organizacao-e-este-app.md)): marca,
 abas, peças, domínio e cliente OIDC público. É a única fonte da marca; nenhum segredo entra aqui.
 `src/org.ts` valida com zod e exporta `contratoDaOrg` e `marcaDaOrg`; `apps/app/app.config.ts` lê o
 mesmo arquivo com `fs`. Com `marca.cores: null` (o Farol) valem as cores de `tokens.json`.
