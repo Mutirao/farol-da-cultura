@@ -63,6 +63,31 @@ export function configDaOrg(org: string) {
         limpo(process.env.APP_DECIDIM_URL) ?? "https://decide.caicara.dev",
       ),
 
+    /** Base dos links da agenda do Farol, com barra final (os @id do contrato são relativos). */
+    urlFarol: (): string =>
+      `${semBarraFinal(limpo(process.env.APP_FAROL_URL) ?? "https://farol.app.br")}/`,
+
+    /**
+     * A agenda do Farol (contrato JSON-LD v1.1): URL e chave publicável do Supabase do Farol
+     * (nunca segredo), o recorte (`p_org`: a organização do contrato, salvo APP_FAROL_ORG) e o
+     * limite de eventos. Lidas a cada pedido.
+     */
+    agendaFarol: () => ({
+      supabaseUrl: limpo(process.env.APP_FAROL_SUPABASE_URL)?.replace(
+        /\/$/,
+        "",
+      ),
+      chavePublicavel: limpo(process.env.APP_FAROL_SUPABASE_CHAVE),
+      org: limpo(process.env.APP_FAROL_ORG) ?? contrato.id,
+      farolUrl: `${semBarraFinal(
+        limpo(process.env.APP_FAROL_URL) ?? "https://farol.app.br",
+      )}/`,
+      limite: Math.max(
+        1,
+        Number(limpo(process.env.APP_AGENDA_LIMITE) ?? 5) || 5,
+      ),
+    }),
+
     /** Tem de ser igual, letra por letra, a um redirect cadastrado no Dex. */
     redirectUri: (request: Request): string =>
       `${origemPublica(request)}${caminho("/callback")}`,

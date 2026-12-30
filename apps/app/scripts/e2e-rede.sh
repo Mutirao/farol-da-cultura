@@ -7,9 +7,10 @@
 #   bash apps/app/scripts/e2e-rede.sh app-perfil.spec.mjs [outro.spec.mjs ...]
 #
 # Os specs ficam em E2E_DIR (padrão: integracao/e2e do repositório planejamento) e usam o Playwright
-# de PLAYWRIGHT_MODULE. Eles entram pelo Dex e pelo Decidim de produção com as contas de teste de
-# ~/.config/decide-test-accounts. Variáveis EXPO_PUBLIC_* e APP_* de quem chama seguem para o export
-# e para o servidor; o .env.local não entra.
+# de PLAYWRIGHT_MODULE. Recebem BASE_URL e APP_DIST (o export desta execução, para subir instâncias
+# próprias com outra configuração). Eles entram pelo Dex e pelo Decidim de produção com as contas
+# de teste de ~/.config/decide-test-accounts. Variáveis EXPO_PUBLIC_* e APP_* de quem chama seguem
+# para o export e para o servidor; o .env.local não entra.
 #
 # Segredos só em memória, nunca em arquivo nem na saída: APP_SESSION_KEY é gerada a cada execução;
 # XMPP_JWT_KEY é lida do cluster (só leitura) quando o export tem a rota que a usa.
@@ -122,7 +123,7 @@ echo "e2e-rede: servidor em http://localhost:$porta/app/"
 falhas=0
 for spec in "$@"; do
   echo "e2e-rede: $spec"
-  BASE_URL="http://localhost:$porta" setsid node --test "$e2e/$spec" &
+  BASE_URL="http://localhost:$porta" APP_DIST="$tmp/dist" setsid node --test "$e2e/$spec" &
   pesado=$!
   if ! esperar "$spec"; then
     falhas=$((falhas + 1))

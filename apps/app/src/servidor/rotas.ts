@@ -1,5 +1,6 @@
 // As rotas de servidor do app de uma organização. Os arquivos `+api.ts` de src/app-<org> só ligam
 // o método HTTP a uma função daqui.
+import { proximosEventos } from "./agenda";
 import { configDaOrg } from "./config";
 import { espacosAbertos } from "./decidim";
 import {
@@ -20,6 +21,9 @@ import { tokenXmpp, xmppConfigurado } from "./xmpp";
 
 /** Por quanto tempo a lista pública do Decidim vale sem perguntar de novo. */
 const CACHE_DOS_ESPACOS_MS = 60_000;
+
+/** Por quanto tempo a agenda pública do Farol vale sem perguntar de novo (300 s, como no Astro). */
+const CACHE_DA_AGENDA_MS = 300_000;
 
 /** Nenhuma resposta daqui pode ficar em cache: são da pessoa, ou mudam com a sessão dela. */
 function responder(
@@ -73,6 +77,32 @@ export function rotasDaOrg(org: string) {
     espacosGuardados = novo;
     lista.catch(() => {
       if (espacosGuardados === novo) espacosGuardados = undefined;
+    });
+    return lista;
+  };
+
+  let agendaGuardada:
+    | { ate: number; chave: string; lista: ReturnType<typeof proximosEventos> }
+    | undefined;
+  /**
+   * Cache de 300 s da agenda do Farol. A chave leva a configuração lida no pedido (URL, chave,
+   * `p_org`, base e limite), para uma troca de variável não herdar a lista antiga; falha não fica
+   * guardada: o próximo pedido tenta de novo.
+   */
+  const lerAgendaDoFarol = () => {
+    const opcoes = config.agendaFarol();
+    const chave = JSON.stringify(opcoes);
+    if (
+      agendaGuardada &&
+      agendaGuardada.ate > Date.now() &&
+      agendaGuardada.chave === chave
+    )
+      return agendaGuardada.lista;
+    const lista = proximosEventos(opcoes);
+    const novo = { ate: Date.now() + CACHE_DA_AGENDA_MS, chave, lista };
+    agendaGuardada = novo;
+    lista.catch(() => {
+      if (agendaGuardada === novo) agendaGuardada = undefined;
     });
     return lista;
   };
@@ -184,6 +214,28 @@ export function rotasDaOrg(org: string) {
           e instanceof Error ? e.message : "erro",
         );
         return json(502, { decidim: config.urlDecidim() });
+      }
+    },
+
+    /**
+     * GET /api/agenda: os próximos eventos do recorte da organização, lidos do contrato JSON-LD
+     * v1.1 do Farol. É a mesma lista para qualquer pessoa: a rota não lê a sessão. Farol fora do
+     * ar ou organização inexistente é 502, só com o endereço do Farol.
+     */
+    async agenda(request: Request): Promise<Response> {
+      if (config.origemRecusada(request)) return origemNaoPermitida();
+      const { farolUrl } = config.agendaFarol();
+      try {
+        return json(200, {
+          eventos: await lerAgendaDoFarol(),
+          farol: farolUrl,
+        });
+      } catch (e) {
+        console.error(
+          "[app/api/agenda]",
+          e instanceof Error ? e.message : "erro",
+        );
+        return json(502, { farol: farolUrl });
       }
     },
 
