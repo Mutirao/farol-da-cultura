@@ -9,6 +9,14 @@ import { CONTRATO, MARCA } from "../org/marca";
 // só vale para a agenda (SPA). Roda só no export, em Node: sem estado e sem efeitos. O título vem
 // de cada tela (`TituloPagina`); a área logada não entra em buscador (`noindex`).
 const BASE = CONTRATO.dominio.base;
+// PWA: manifest, ícones e service worker ficam na raiz do site (antes de /app), nos mesmos
+// caminhos do PWA publicado, para quem já instalou não reinstalar.
+const RAIZ = BASE.replace(/\/app$/, "");
+const REGISTRO_DO_SW = `if ('serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register(${JSON.stringify(`${RAIZ}/sw.js`)}).catch(() => {});
+  });
+}`;
 const { light, dark } = MARCA.cores;
 
 // As abas viram uma pílula fixa no topo (CSS da biblioteca): em tela estreita elas não cabem com o
@@ -38,8 +46,16 @@ export default function Html({ children }: PropsWithChildren) {
         />
         <meta name="robots" content="noindex" />
         <meta name="theme-color" content={light.brand} />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Rede" />
         <link rel="icon" href={`${BASE}/favicon.ico`} sizes="any" />
-        <link rel="apple-touch-icon" href={`${BASE}/apple-touch-icon.png`} />
+        <link rel="manifest" href={`${RAIZ}/manifest.webmanifest`} />
+        <link
+          rel="apple-touch-icon"
+          href={`${RAIZ}/pwa/apple-touch-icon.png`}
+        />
+        <script>{REGISTRO_DO_SW}</script>
         <ScrollViewStyleReset />
         <style>{ESTILO}</style>
         {headNodes}

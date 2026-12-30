@@ -34,7 +34,13 @@ const farol = variants[variant as keyof typeof variants];
 
 // HTML inicial, prévia de link e manifest não passam pelo Metro: o Expo os copia desta pasta.
 // O config é lido antes da cópia, então qualquer `expo export`/`expo start` pega a pasta certa.
-if (outraOrg) process.env.EXPO_PUBLIC_FOLDER = `public-${slugOrg}`;
+// `public-<org>` é a pasta pública da agenda (site publicado, congelada); o app da organização
+// usa `public-<org>-app`, com o manifest e os ícones do PWA, para o export da agenda continuar
+// com exatamente os mesmos arquivos de antes (scripts/compara-agenda-rede.sh).
+if (outraOrg)
+  process.env.EXPO_PUBLIC_FOLDER = appDaOrg
+    ? `public-${slugOrg}-app`
+    : `public-${slugOrg}`;
 // Identificador próprio: o app de outra organização nunca se instala por cima do Farol.
 const selected = outraOrg
   ? {

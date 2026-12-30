@@ -12,10 +12,11 @@
 //   APP_BASE         caminho em que o app está montado; o mesmo `dominio.base` do contrato (/app).
 //   APP_DIST         pasta do export (dist). PORT (4321) e HOST (127.0.0.1).
 //   APP_OIDC_ISSUER, APP_OIDC_CLIENT_ID, OIDC_CONNECTOR_ID, APP_MAPAS_URL: ver src/servidor/config.ts.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createRequestHandler } from "expo-server/adapter/express";
 import express from "express";
+import { serviceWorker } from "../src/servidor/pwa.mts";
 
 function falhar(mensagem: string): never {
   console.error(`[app] ${mensagem}`);
@@ -37,14 +38,39 @@ const base = (process.env.APP_BASE ?? "/app").replace(/\/$/, "");
 const porta = Number(process.env.PORT || 4321);
 const host = process.env.HOST || "127.0.0.1";
 
+// PWA: manifest, ícones e service worker na raiz do site, nos mesmos caminhos do PWA publicado
+// (`/manifest.webmanifest`, `/pwa/*.png`, `/sw.js`) — quem já instalou não reinstala. Os
+// arquivos estáticos vêm do export (public-rede-app/manifest.webmanifest e public-rede-app/pwa/).
+const cliente = join(dist, "client");
+const arquivoDoManifest = join(cliente, "manifest.webmanifest");
+if (
+  !existsSync(arquivoDoManifest) ||
+  !existsSync(join(cliente, "pwa/icon-192.png"))
+)
+  falhar(
+    `export do app sem o manifest ou os ícones do PWA em ${cliente}: use public-rede-app no export`,
+  );
+const manifestDoPwa = readFileSync(arquivoDoManifest);
+const versaoDoSw = Date.now().toString(36);
+
 const app = express();
 app.disable("x-powered-by");
+app.get("/sw.js", (_req, res) => {
+  res
+    .set("Cache-Control", "no-cache")
+    .set("Content-Type", "text/javascript; charset=utf-8")
+    .send(serviceWorker(versaoDoSw));
+});
+app.get("/manifest.webmanifest", (_req, res) => {
+  res
+    .set("Cache-Control", "no-cache")
+    .set("Content-Type", "application/manifest+json; charset=utf-8")
+    .send(manifestDoPwa);
+});
+app.use("/pwa", express.static(join(cliente, "pwa"), { index: false }));
 // `index: false`: a página inicial é a que o Expo renderizou (dist/server), não o index.html da
 // pasta pública, que é o molde da agenda (SPA).
-app.use(
-  base,
-  express.static(join(dist, "client"), { index: false, redirect: false }),
-);
+app.use(base, express.static(cliente, { index: false, redirect: false }));
 app.use(base, createRequestHandler({ build: join(dist, "server") }));
 // Erro de rota: o registro fica no servidor; a resposta não leva pilha nem mensagem.
 app.use(

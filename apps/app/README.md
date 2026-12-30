@@ -100,7 +100,8 @@ EXPO_PUBLIC_ORG=rede npx expo export --platform web
 - Cores e nome: `packages/tokens/org/<id>.json`. Textos: `packages/i18n`.
 - HTML inicial, prévia de link e manifest: `public-rede/`, escolhida por `app.config.ts`. Mudança
   de estrutura em `public/index.html` vale também para `public-rede/index.html`; `org.test.ts`
-  falha se divergirem.
+  falha se divergirem. No app da organização, `public-rede-app/` (manifest com escopo `/app/` e
+  ícones em `pwa/`) substitui essa pasta no build, para a agenda continuar com os mesmos arquivos.
 - **Pendente de arte da Rede:** ainda são os do Farol o ícone e a splash nativos (`assets/images`)
   e, em `public-rede/`, `favicon.ico`, `apple-touch-icon.png` e `icon-*.png`. A `og-image.png` da
   Rede é provisória, só com o nome em texto.
@@ -124,6 +125,10 @@ APP_SESSION_KEY="$(openssl rand -base64 32)" node server/index.mts   # http://lo
   das rotas de servidor vem de `src/servidor/rede.ts`, não do ambiente: o Expo não embute
   `EXPO_PUBLIC_*` nas API routes.
 - O HTML das páginas vem de `src/app-rede/+html.tsx`; `public-rede/index.html` só vale para a agenda.
+- PWA: `/manifest.webmanifest`, `/pwa/*.png`, `/sw.js` (raiz do domínio, mesmos caminhos do PWA
+  publicado) e página estática `/app/offline` (`src/app-rede/offline.tsx`). Os estáticos vêm de
+  `public-rede-app/`; o service worker é gerado por `src/servidor/pwa.ts` e guarda só a página
+  offline, o manifest e os ícones (nunca `/app/api/*`, login, callback ou logout).
 - Ponta a ponta: `bash apps/app/scripts/e2e-rede.sh <spec>` exporta, sobe o servidor na porta 4321,
   roda os specs do repositório `planejamento` e derruba o servidor no fim.
 

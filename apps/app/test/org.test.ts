@@ -243,6 +243,7 @@ describe("org=rede", () => {
     expect(cfg.web?.output).toBe("static");
     expect(cfg.experiments?.baseUrl).toBe(contratos.rede?.dominio.base);
     expect(cfg.experiments?.baseUrl).toBe("/app");
+    expect(process.env.EXPO_PUBLIC_FOLDER).toBe("public-rede-app");
   });
 
   it("sem EXPO_PUBLIC_SUPERFICIE é a agenda de sempre: abas do Farol, SPA, sem base", async () => {
