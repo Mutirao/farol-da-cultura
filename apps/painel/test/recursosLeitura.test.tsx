@@ -184,7 +184,12 @@ describe("lista de eventos", () => {
     });
   });
 
-  it("restringe a seleção de curadoria à página atual", async () => {
+  // O runner de CI é bem mais lento que a máquina local (a suíte toda já mediu
+  // 33s contra 2,4s aqui) e a volta à página 1 remonta o Datagrid: o findBy*
+  // com o padrão de 1 s já flakeou o main. Orçamento folgado nas três esperas.
+  it("restringe a seleção de curadoria à página atual", {
+    timeout: 30000,
+  }, async () => {
     const getList = vi
       .fn<DataProvider["getList"]>()
       .mockImplementation(async (_resource, { pagination }) => {
@@ -208,7 +213,11 @@ describe("lista de eventos", () => {
         </ResourceContextProvider>
       </AdminContext>,
     );
-    const evento = await screen.findByRole("row", { name: /Evento 1/ });
+    const evento = await screen.findByRole(
+      "row",
+      { name: /Evento 1/ },
+      { timeout: 5000 },
+    );
     fireEvent.click(within(evento).getByRole("checkbox"));
     expect(
       screen.getByRole("button", { name: "Aprovar selecionados" }),
@@ -217,11 +226,15 @@ describe("lista de eventos", () => {
       screen.queryByRole("button", { name: "ra.action.select_all_button" }),
     ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "ra.navigation.next" }));
-    await screen.findByRole("row", { name: /Evento 51/ });
+    await screen.findByRole("row", { name: /Evento 51/ }, { timeout: 5000 });
     fireEvent.click(
       screen.getByRole("button", { name: "ra.navigation.previous" }),
     );
-    const primeiraPagina = await screen.findByRole("row", { name: /Evento 1/ });
+    const primeiraPagina = await screen.findByRole(
+      "row",
+      { name: /Evento 1/ },
+      { timeout: 5000 },
+    );
     const checkbox =
       within(primeiraPagina).getByRole<HTMLInputElement>("checkbox");
     expect(checkbox.checked).toBe(false);
