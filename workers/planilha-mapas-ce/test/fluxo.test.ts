@@ -3960,6 +3960,8 @@ describe("sondas da revisão no fluxo inteiro", () => {
         expect(celula(abas, l, RETORNO)).toMatch(/^recusado em .*; Status: /);
       }
     },
+    // Oito leituras da amostra inteira: no runner do GitHub passa dos 5 s padrão.
+    30_000,
   );
 
   it("R4 (N2): dez linhas protegidas em cima não seguram as cinco boas", async () => {
