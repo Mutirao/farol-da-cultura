@@ -112,6 +112,31 @@ describe("contrato por organização", () => {
     expect(() => lerContrato({ ...redeJson, abas: [] })).toThrow("abas");
   });
 
+  it("as peças são as do mapa do kit: a Rede cobre as seis direções, sem peça repetida", () => {
+    const { pecas } = contratoDaOrg("rede");
+    expect(new Set(pecas).size).toBe(pecas.length);
+    // Uma peça de cada direção: conversar, publicar, transmitir, decidir, sustentar e formação.
+    expect(pecas).toEqual(
+      expect.arrayContaining([
+        "xmpp",
+        "site",
+        "tv",
+        "decidim",
+        "apoie",
+        "cursos",
+      ]),
+    );
+    expect(contratoDaOrg(null).pecas).toEqual(["agenda", "mapas"]);
+  });
+
+  it("peça que saiu do kit e peça desconhecida são recusadas", () => {
+    // O Nextcloud saiu do kit em 30/12/2026: os arquivos são a peça `arquivos`.
+    for (const peca of ["nextcloud", "fantasma"])
+      expect(() => lerContrato({ ...redeJson, pecas: [peca] })).toThrow(
+        "pecas",
+      );
+  });
+
   it("organização sem contrato é erro", () => {
     expect(() => contratoDaOrg("fantasma")).toThrow(/sem marca/);
   });

@@ -45,7 +45,8 @@ mesmo arquivo com `fs`. Com `marca.cores: null` (o Farol) valem as cores de `tok
 
 Organização nova: o JSON, a linha em `contratos` (`src/org.ts`), a pasta de rotas e a pasta web em
 `apps/app`, e o recorte em `public.organizacoes`. Aba nova: o valor em `RotaDeAba`, o ícone em
-`apps/app/src/org/abas.ts` e o arquivo da rota.
+`apps/app/src/org/abas.ts` e o arquivo da rota. Peça nova: o valor em `Peca` (`src/org.ts`), com o
+nome da peça no mapa do kit, e não o do software.
 
 ## Uso
 

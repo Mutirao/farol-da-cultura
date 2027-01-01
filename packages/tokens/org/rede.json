@@ -32,13 +32,27 @@
     }
   ],
   "pecas": [
-    "agenda",
-    "mapas",
-    "decidim",
     "xmpp",
-    "baobaxia",
+    "reuniao",
+    "arquivos",
+    "senhas",
+    "codigo",
+    "projetos",
+    "site",
     "publicador",
-    "nextcloud"
+    "redes-abertas",
+    "tv",
+    "baobaxia",
+    "decidim",
+    "mapas",
+    "agenda",
+    "formularios",
+    "apoie",
+    "campanhas",
+    "loja",
+    "cursos",
+    "boletins",
+    "crm"
   ],
   "dominio": {
     "host": "rede.soberania.digital",
